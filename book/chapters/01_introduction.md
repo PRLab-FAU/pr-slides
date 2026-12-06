@@ -61,6 +61,8 @@ with a straight line -- still not perfectly.
 2. Set the cost of a mistake left of \(\theta\) to 5 and press *Best θ*: the threshold moves left -- more flowers go to the
    orange bucket.
 3. Choose petal length and petal width: the species almost separate. Feature choice matters more than the classifier.
+4. Watch the bar chart *flowers wrong* while you switch the features: it answers the question of this section -- two
+   features beat either one alone, but by how much depends on the pair.
 
 *Slides: Example, Example (cont.) (problem analysis, preprocessing, sepal length, sepal width, \(\boldsymbol x^T = [x_1,x_2]\))*
 
