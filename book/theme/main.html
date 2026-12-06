@@ -103,5 +103,7 @@
 {%- for script in config.extra_javascript %}
 {{ script | script_tag }}
 {%- endfor %}
+{#- the demo loader with the build version, so the library and the demos of one build are loaded together #}
+<script type="module" src="{{ 'assets/prdemo-loader.js' | url }}?v={{ config.extra.version }}"></script>
 </body>
 </html>

@@ -8,4 +8,8 @@ cd "$(dirname "$0")/.."
 mkdir -p book/slides
 cp chapters/*.pdf book/slides/ 2>/dev/null || echo "note: no chapter PDFs in chapters/ (run make chapters)"
 cp chapters/*.pptx book/slides/ 2>/dev/null || echo "note: no chapter PPTX in chapters/ (run make pptx)"
+# build version for the demo URLs (cache busting): the current commit, plus "-dirty" for uncommitted changes
+BOOK_VERSION=${BOOK_VERSION:-$(git rev-parse --short HEAD 2>/dev/null || date +%s)$(git diff --quiet 2>/dev/null || echo "-$(date +%s)")}
+export BOOK_VERSION
+echo "book version: $BOOK_VERSION"
 if [ "${1:-}" = serve ]; then exec mkdocs serve; else mkdocs build --strict; fi

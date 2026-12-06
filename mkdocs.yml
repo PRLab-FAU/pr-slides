@@ -41,8 +41,10 @@ extra_css:
 extra_javascript:
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
-  - path: assets/prdemo-loader.js
-    type: module
+
+# build version for the demo URLs (cache busting): set by scripts/build_book.sh to the git commit
+extra:
+  version: !ENV [BOOK_VERSION, "dev"]
 
 nav:
   - Home: index.md
