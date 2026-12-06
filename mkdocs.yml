@@ -1,0 +1,72 @@
+# Interactive companion book for the Pattern Recognition slides (GitHub Pages).
+# Build:  pip install -r book/requirements.txt && scripts/build_book.sh serve      (or: mkdocs build -> build/site)
+site_name: "Pattern Recognition: Interactive Companion"
+site_description: Interactive demos and short explanations for every slide deck of the FAU lecture Pattern Recognition
+site_url: https://prlab-fau.github.io/pr-slides/
+repo_url: https://github.com/PRLab-FAU/pr-slides
+repo_name: PRLab-FAU/pr-slides
+edit_uri: edit/main/book/
+copyright: "Slides and text: CC BY 4.0, code: MIT -- Pattern Recognition Lab, FAU Erlangen-Nürnberg"
+docs_dir: book
+site_dir: build/site
+exclude_docs: |
+  theme/
+  PLAN.md
+  AUTHORING.md
+  check_demos.mjs
+  requirements.txt
+
+theme:
+  name: null
+  custom_dir: book/theme   # Pattern Recognition Lab look, as agent-m (github.com/akmaier/agent-m)
+  locale: en
+
+plugins: []
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
+
+extra_css:
+  - assets/prbook.css
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
+  - path: assets/prdemo-loader.js
+    type: module
+
+nav:
+  - Home: index.md
+  - How to use: how-to-use.md
+  - Chapters:
+      - "01 Introduction": chapters/01_introduction.md
+      - "02 Pattern Recognition Basics": chapters/02_bayes_classifier.md
+      - "03 Logistic Regression I": chapters/03_logistic_regression.md
+      - "04 Logistic Regression II": chapters/04_logistic_regression_2.md
+      - "05 Naïve Bayes": chapters/05_naive_bayes.md
+      - "06 Discriminant Analysis I": chapters/06_discriminant_analysis.md
+      - "07 Discriminant Analysis II": chapters/07_discriminant_analysis_2.md
+      - "08 Norms and Norm Dependent Linear Regression": chapters/08_norms.md
+      - "09 Rosenblatt's Perceptron (1957)": chapters/09_perceptron.md
+      - "10 Multi-Layer Perceptrons": chapters/10_mlp.md
+      - "11 Optimization": chapters/11_optimization.md
+      - "12 Support Vector Machines I": chapters/12_svm.md
+      - "13 Duality in Optimization": chapters/13_optimization_2.md
+      - "14 Support Vector Machines II": chapters/14_svm_2.md
+      - "15 Kernels": chapters/15_kernels.md
+      - "16 Laplacian Support Vector Machines": chapters/16_lapsvm.md
+      - "17 The Expectation Maximization Algorithm": chapters/17_em.md
+      - "18 Adaptive Segmentation of MRI Data": chapters/18_em_applications.md
+      - "19 Independent Component Analysis": chapters/19_ica.md
+      - "20 Model Assessment": chapters/20_model_assessment.md
+      - "21 AdaBoost": chapters/21_adaboost.md
+  - Programming exercise: exercises/knn-toolbox.md

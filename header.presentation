@@ -1,2 +1,2 @@
-\documentclass[aspectratio=43,t,10pt]{beamer}
-\def\shadow{true}
+\documentclass[aspectratio=169,t,xcolor={pdftex,dvipsnames}]{beamer}
+\def\shadow{false}

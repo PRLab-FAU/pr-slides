@@ -35,7 +35,7 @@
 \put(3331,479){\makebox(0,0)[lb]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$-\nabla f$}%
 }}}}
 %  text 
-\put(2206,254){\makebox(0,0)[rb]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}$\Delta x$}%
+\put(2206,254){\makebox(0,0)[rb]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}$\Delta x$}%
 }}}}
 %  text 
 \put(2311,-3078){\makebox(0,0)[b]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$x_1$}%

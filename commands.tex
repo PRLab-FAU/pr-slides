@@ -31,6 +31,7 @@
 \def\tablename{Tab.}
 
 %set colors
+\colorlet{faublue}{FAUBlue}
 \setbeamercolor{block title}{bg=faublue!20,fg=faublue}
 \setbeamercolor{block body}{bg=faublue!10,fg=black}
 \setbeamertemplate{blocks}[shadow=false]
@@ -126,3 +127,65 @@
     }
   \fi
 }
+
+
+% Geek Break: background intermissions (same look as in the Software Engineering lecture).
+% Usage:
+%   \begin{frame}[t,geekbreak]{\geekbreak}{<hook>}
+%   ... short background, max. 3 bullets or one figure ...
+%   \geeklink{<url>}{<label>}      % QR code + link, e.g. to a video or slide sources
+%   \punchline{... \textbf{PR lesson:} ...}
+%   \end{frame}
+\makeatletter
+\define@key{beamerframe}{geekbreak}[true]{%
+  \setbeamercolor{background canvas}{bg=PhilOrange!7}%
+}
+\makeatother
+\newcommand{\geekbreak}{\smash{\textcolor{PhilOrange}{\Coffeecup}}\ Geek Break}
+% punchline, revealed on overlay #1 (default 2)
+\newcommand{\punchline}[2][2]{\vfill\onslide<#1->{%
+  \begin{tcolorbox}[colback=PhilOrange!18,colframe=PhilOrange,boxrule=0.6pt,arc=2pt,left=4pt,right=4pt,top=2pt,bottom=2pt]\small #2\end{tcolorbox}}}
+% QR code with a clickable label underneath
+\newcommand{\geeklink}[2]{%
+  \begin{tabular}{@{}c@{}}
+    \href{#1}{\colorbox{white}{\qrcode[height=1.6cm,nolink]{#1}}}\\[-1pt]
+    {\tiny\href{#1}{\textcolor{BaseColor}{#2}}}
+  \end{tabular}}
+
+% Book references for Geek Breaks (both open access)
+\newcommand{\vibebookurl}{https://link.springer.com/book/9783032399069}
+\newcommand{\fiftyyearsurl}{https://link.springer.com/book/9783032435385}
+% \fngeekbox{<chapter>}{<geek box title>}: footnote pointing to the full story in the Vibe Coding book
+\newcommand{\fngeekbox}[2]{\footnote{\scriptsize\textcolor{gray}{Full story: Geek Box ``#2'', Ch.~#1 in
+  A.~Maier, C.~Bergler, S.~Bayer, M.~Zaiss (eds.): \emph{Vibe Coding: Software Engineering in the Age of AI},
+  Springer 2027 (open access), \href{\vibebookurl}{\textcolor{BaseColor}{Link}}}}}
+
+% FAU color scheme for all figures (same as the Software Engineering lecture): the standard xcolor
+% names used in TikZ/pgfplots figures are mapped to the FAU / faculty colors, so tints like blue!10 follow too.
+\definecolor{blue}{RGB}{0,47,108}       % FAUBlue
+\definecolor{cyan}{RGB}{0,163,224}      % MedBlue
+\definecolor{teal}{RGB}{0,97,160}       % MedDarkBlue
+\definecolor{green}{RGB}{67,176,42}     % NatGreen
+\definecolor{red}{RGB}{200,16,46}       % RWRed
+\definecolor{magenta}{RGB}{151,27,47}   % RWDarkRed
+\definecolor{orange}{RGB}{232,119,34}   % PhilOrange
+\definecolor{yellow}{RGB}{255,184,28}   % PhilYellow
+\definecolor{purple}{RGB}{65,116,141}   % TechDarkMetallic
+\definecolor{violet}{RGB}{0,97,160}     % MedDarkBlue
+
+% Links from a slide to its interactive demo in the companion book (GitHub Pages, book/ in this repository):
+%   \demolink{<chapter file>}{<anchor>}   e.g. \demolink{09_perceptron}{perceptron-learning}
+% anywhere inside a frame. The link is printed in the bottom-right corner of the slide, above the footer, so
+% the frame's own layout does not change; the PowerPoint export keeps it clickable.
+\newcommand{\demobaseurl}{https://prlab-fau.github.io/pr-slides/chapters/}
+\gdef\prdemourl{}
+\newcommand{\demolink}[2]{\gdef\prdemourl{\demobaseurl #1/\##2}}
+\BeforeBeginEnvironment{frame}{\gdef\prdemourl{}}
+% drawn on the finished page (shipout hook): the FAU theme resets the background template for every frame
+\AddToHook{shipout/foreground}{%
+  \ifx\prdemourl\empty\else
+    \begin{tikzpicture}[remember picture, overlay]
+      \node[anchor=south east, inner sep=0pt] at ([xshift=-.04\paperwidth, yshift=.085\paperheight]current page.south east)
+        {\href{\prdemourl}{\colorbox{white}{\scriptsize\textcolor{FAUBlue}{$\blacktriangleright$\,Interactive demo}}}};
+    \end{tikzpicture}%
+  \fi}

@@ -30,7 +30,7 @@
 }}}}
 \put(1351,-1231){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}recording}%
 }}}}
-\put(2881,-61){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}Lecture \emph{Introduction to Pattern Recognition}}%
+\put(2881,-61){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}Lecture \emph{Introduction to Pattern Recognition}}%
 }}}}
 \put(6211,-2176){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{1,1,1}training}%
 }}}}

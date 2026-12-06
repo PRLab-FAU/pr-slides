@@ -1,5 +1,10 @@
 {
-\usebackgroundtemplate{\includegraphics[width=\paperwidth]{png/nextTime.png}}
+% 4:3 image on the 16:9 page: full height and centred instead of cropping the bottom.
+% The PNG has ~13px more white space on the left than on the right; the negative
+% \hspace shifts it so that the visible content is centred.
+\usebackgroundtemplate{\makebox[\paperwidth][c]{\hspace*{-.0366\paperheight}\includegraphics[height=\paperheight]{png/nextTime.png}}}
+%> Closing slide: thank the students, say which chapter comes next time and ask for remaining
+%> questions. Mention where the recording and the slides are available (StudOn / FAU.tv).
 \begin{frame}[plain]
 \end{frame}
 }

@@ -1,6 +1,20 @@
+%> Chapter overview: Introduction. History of pattern recognition in Erlangen, the classic pattern recognition
+%> pipeline, the Iris flower example (features, decision boundaries, overfitting and generalization), the postulates
+%> of pattern recognition, and performance evaluation (confusion matrix, recall and precision, F-measure, ROC and
+%> AUC).
+%>
+%> Why it matters: it sets up the vocabulary and the evaluation tools that every later chapter uses.
 \section{Introduction}
 
 
+%> Key point: this lecture has a long tradition at the Pattern Recognition Lab in Erlangen.
+%>
+%> Introduce the three people from left to right: Heinrich Niemann founded the lab in 1975 and gave the first version
+%> of this lecture; Joachim Hornegger was head of the lab from 2005 to 2015, gave the lecture its shape, and has been
+%> FAU president since 2015; Stefan Steidl taught the lecture for many years and polished slides and proofs.
+%>
+%> The bullet: more than 50 years of pattern recognition in Erlangen with hands-on experience on many sensors (CT,
+%> cameras, microphones, wearables). One minute is enough for this slide.
 \begin{frame}
    \frametitle{Pattern Recognition in Erlangen}
 
@@ -11,14 +25,84 @@
          \includegraphics[height=2.7cm]{\pngdir/stefan_frei_bw.\png}   \\
          \tiny Prof.\ Dr.\ Heinrich Niemann                          &
          \tiny Prof.\ Dr.\ Joachim Hornegger                         &
-         \tiny PD\ Dr.\ Stefan Steidl                                  \\
+         \tiny PD\ Dr.\ Stefan Steidl                                  \\[-.05cm]
+         \tiny\color{gray} founded the lab in 1975,                    &
+         \tiny\color{gray} head of the lab 2005--2015,                 &
+         \tiny\color{gray} taught this lecture for many years,         \\[-.1cm]
+         \tiny\color{gray} first version of this lecture               &
+         \tiny\color{gray} gave the lecture its shape;                 &
+         \tiny\color{gray} polished slides and proofs                  \\[-.1cm]
+                                                                       &
+         \tiny\color{gray} FAU president since 2015                    &
+                                                                       \\
       \end{tabular}
    \end{center}
+   \begin{itemize}
+      \item More than 50 years of pattern recognition in Erlangen -- hands-on experience with many sensors:
+            CT, cameras, microphones, wearables, \ldots
+   \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 1-2 min): the open-access book "50 Years of Pattern Recognition: The History and Future
+%> of the FAU Pattern Recognition Lab" (H. Niemann, J. Hornegger, A. Maier, J. Oelhaf, eds., Springer LNCS 16500,
+%> 2027); the QR code/link on the right leads to it.
+%>
+%> It traces the history from nuclear medicine and knowledge-based vision to speech understanding, medical imaging and
+%> deep learning. The timeline below shows the dates from the previous slide: 1975 lab founded, 2005 Hornegger head of
+%> the lab (blue bar until 2015), 2015 FAU president, 2025 fifty years of PR in Erlangen.
+%>
+%> Step 2 reveals the PR lesson: the classics in this lecture are the foundation the applications were built on. Can
+%> be skipped if time is short.
+\begin{frame}[t,geekbreak]{\geekbreak}{Where does all this come from?}
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.72\textwidth}
+         \small
+         \begin{itemize}
+            \setlength\itemsep{0.1cm}
+            \item \structure{50 Years of Pattern Recognition: The History and Future of the FAU Pattern Recognition Lab}
+                  -- H.~Niemann, J.~Hornegger, A.~Maier, J.~Oelhaf (eds.), Springer LNCS 16500, 2027
+            \item From nuclear medicine and knowledge-based vision to speech understanding, medical imaging
+                  and deep learning: the history behind many methods of this lecture
+            \item \structure{Open access} -- free to read and download
+         \end{itemize}
+      \end{column}
+      \begin{column}{.25\textwidth}
+         \centering
+         \geeklink{\fiftyyearsurl}{50 Years of PR (Springer)}
+      \end{column}
+   \end{columns}
+
+   % dates as on the slide "Pattern Recognition in Erlangen"; x = (year - 1975)/5.6 cm
+   \begin{center}
+      \begin{tikzpicture}[x=1cm, font=\scriptsize, >=stealth]
+         \draw[->, thick, gray] (0,0) -- (9.4,0) node[right] {year};
+         \foreach \yr/\lab/\an/\dy in {1975/{lab founded (H.~Niemann)}/south/.1, 2005/{J.~Hornegger head of the lab}/north/-.1,
+               2015/{J.~Hornegger FAU president}/south/.1, 2025/{50 years of PR in Erlangen}/north/-.1} {
+            \pgfmathsetmacro{\xx}{(\yr-1975)/5.6}
+            \fill[PhilOrange] (\xx,0) circle (2pt);
+            \node[anchor=\an, align=center] at (\xx,\dy) {\textbf{\yr}: \lab};
+         }
+         \draw[BaseColor, very thick] ({(2005-1975)/5.6},-.09) -- ({(2015-1975)/5.6},-.09);
+      \end{tikzpicture}
+   \end{center}
+
+   \punchline{\textbf{PR lesson:} the classics in this lecture are not museum pieces -- they are the foundation
+      that 50 years of applications were built on.}
 \end{frame}
 
 
 \subsection{Topics of the Lecture}
 
+%> Key point: the classic pattern recognition pipeline, and which part of it this lecture covers.
+%>
+%> Step 1 shows the diagram. Classification phase (top): the recorded signal f goes through preprocessing and feature
+%> extraction; the feature vector c goes into the classifier, which outputs a class Ω_κ. Learning phase (bottom): a
+%> set ω of training samples is used to train the classifier.
+%>
+%> Step 2 highlights recording, preprocessing and feature extraction: the topic of the introductory lecture
+%> ("Introduction to Pattern Recognition"). Step 3 highlights classification and training: the topic of this lecture,
+%> Pattern Recognition. So here we usually start from a given feature vector.
 \begin{frame}
    \frametitle{Lecture Topics}
 
@@ -36,7 +120,69 @@
    \end{center}
 \end{frame}
 
+%> Key point: the same pipeline in today's terms -- modular blocks, and even deep networks still mirror them.
+%>
+%> Walk along the blocks: recording turns the sensor signal into a digital signal (sampling and quantization) -- f;
+%> preprocessing stays in the signal domain (image in, image out) -- here called h; feature extraction maps the signal
+%> to numbers, a feature vector c in R^d; classification outputs Ω_κ, trained with the sample set ω. The gray brace
+%> marks the part covered by the introductory course, the blue brace this lecture. The orange brace: a deep network
+%> learns preprocessing and feature extraction end to end, but its architecture still mirrors these blocks.
+%>
+%> Bullets: blocks can be swapped and reused (also pre-trained ones); knowing the sensor and data still saves
+%> parameters and gives better algorithms; this lecture asks: given c, how do we classify and train?
+%>
+%> Note: the next chapter calls the preprocessed signal g instead of h -- same thing.
+\begin{frame}[t]
+   \frametitle{The Pipeline Today}
+   \demolink{01_introduction}{pipeline}
+
+   \begin{center}
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[>=stealth, font=\scriptsize,
+            blk/.style={draw,thick,minimum width=2.1cm,minimum height=.75cm,align=center,fill=white},
+            dom/.style={gray,align=center,font=\tiny}]
+         % blocks
+         \node[blk] (rec) at (0,0)   {recording};
+         \node[blk] (pre) at (3,0)   {preprocessing};
+         \node[blk] (fea) at (6,0)   {feature\\extraction};
+         \node[blk,draw=BaseColor,fill=BaseColor!10] (cla) at (9,0) {classification};
+         \node[blk,draw=BaseColor,fill=BaseColor!10] (tra) at (9,-1.5) {training};
+         \draw[->,thick] (rec) -- node[above]{$\vec f$} (pre);
+         \draw[->,thick] (pre) -- node[above]{$\vec h$} (fea);
+         \draw[->,thick] (fea) -- node[above]{$\vec c$} (cla);
+         \draw[->,thick] (cla) -- (11,0) node[right]{$\Omega_\kappa$};
+         \draw[->,thick] (tra) -- (cla);
+         \draw[->,thick] (7.2,-1.5) node[left]{$\omega$} -- (tra);
+         % what each block does to the data
+         \node[dom] at (0,-.7) {sensor $\to$ digital signal\\(sampling, quantization)};
+         \node[dom] at (3,-.7) {stays in the signal domain:\\image in $\to$ image out};
+         \node[dom] at (6,-.7) {signal $\to$ numbers:\\feature vector $\vec c\in\real^d$};
+         % which lecture covers what
+         \draw[decorate,decoration={brace,amplitude=4pt},thick,gray] (-1.05,.55) -- (7.05,.55)
+         node[midway,above=4pt,gray]{\textit{Introduction to Machine Learning}};
+         \draw[decorate,decoration={brace,amplitude=4pt},thick,BaseColor] (7.95,.55) -- (10.05,.55)
+         node[midway,above=4pt,BaseColor]{\textbf{this lecture}};
+         % deep learning
+         \draw[decorate,decoration={brace,amplitude=4pt,mirror},thick,PhilOrange] (1.95,-1.25) -- (6.95,-1.25)
+         node[midway,below=5pt,PhilOrange,align=center]{deep network: learned end to end --\\
+            but its architecture still mirrors these blocks};
+      \end{tikzpicture}}
+   \end{center}
+
+   \begin{itemize}
+      \item \structure{Modular}: blocks can be swapped, mixed, and reused -- also pre-trained ones
+      \item Understanding the \structure{sensor and the data} still pays off: it saves parameters and gives
+            better algorithms
+      \item This lecture: given a feature vector $\vec c$ -- how do we \structure{classify} and \structure{train}?
+   \end{itemize}
+\end{frame}
+
 \ifnosummary
+   %> Key point: the list of topics of the semester.
+   %>
+   %> Generative and discriminative classifiers on the left (Bayes, naive Bayes, logistic regression, discriminant
+   %> analysis, perceptrons, SVMs), tools and further methods on the right (norms, optimization, kernel methods,
+   %> expectation maximization, AdaBoost). No need to read the list -- the next slide shows how the topics connect.
    \begin{frame}
       \frametitle{Lecture Topics}
 
@@ -63,7 +209,71 @@
       \end{columns}
    \end{frame}
 
+   %> Key point: a map of the semester -- everything starts from the optimal Bayes classifier and shares one toolbox.
+   %>
+   %> Left: the Bayes classifier (optimal, next chapter). Upper row, blue: generative methods that model how the data
+   %> is generated, p(x|y): naive Bayes and the Gaussian classifier, then discriminant analysis (for K classes, K-1
+   %> dimensions suffice). Lower row, orange: discriminative methods that model the decision boundary, p(y|x):
+   %> logistic regression, the perceptron (Rosenblatt, 1958), support vector machines (convex, hence a global
+   %> optimum), and kernel methods. The gray double arrow says the Gaussian classifier and logistic regression are
+   %> linked by Bayes' rule.
+   %>
+   %> Right: expectation maximization and AdaBoost (ensembles, still used today); deep networks are dashed as an
+   %> outlook, reached from the perceptron and kernel methods. Bottom box: the common toolbox -- norms, optimization
+   %> and convexity, probability theory.
+   %>
+   %> Students will not know most terms yet; say this map will make sense step by step.
+   \begin{frame}[t]
+      \frametitle{Lecture Topics -- How They Connect}
 
+      \begin{center}
+         \resizebox{\linewidth}{!}{%
+         \begin{tikzpicture}[>=stealth, font=\small,
+               box/.style={draw,thick,rounded corners=2pt,align=center,minimum height=.9cm,fill=white},
+               note/.style={black!60,align=center,font=\footnotesize}]
+            \node[box,draw=BaseColor] (bay) at (0,0) {Bayes classifier\\(optimal)};
+            % generative row
+            \node[box,draw=BaseColor] (nb)  at (3.6,1.1)  {(Na\"ive) Bayes,\\Gaussian classifier};
+            \node[box,draw=BaseColor] (lda) at (7.2,1.1)  {discriminant\\analysis};
+            \node[note] at (3.6,2.05) {model the data generation:\\ $p(\vec x\,|\,y)$};
+            \node[note] at (7.2,2.05) {$K$ classes:\\ $K-1$ dimensions suffice};
+            % discriminative row
+            \node[box,draw=PhilOrange] (lr)  at (3.6,-1.1) {logistic\\regression};
+            \node[box,draw=PhilOrange] (per) at (7.2,-1.1) {perceptron};
+            \node[box,draw=PhilOrange] (svm) at (10.4,-1.1) {support vector\\machines};
+            \node[note] at (3.6,-2.05) {model the decision boundary:\\ $p(y\,|\,\vec x)$};
+            \node[note] at (7.2,-2.05) {Rosenblatt, 1958};
+            \node[note] at (10.4,-2.05) {convex:\\ global optimum};
+            % right column
+            \node[box] (ker) at (13.4,-1.1) {kernel\\methods};
+            \node[box] (em)  at (10.4,1.1)  {expectation\\maximization};
+            \node[box] (ada) at (13.4,1.1)  {AdaBoost};
+            \node[note] at (13.4,2.05) {ensembles --\\ still used today};
+            \node[box,dashed,draw=gray,text=gray] (dl) at (13.4,0) {deep networks};
+            % edges
+            \draw[->,thick] (bay) -- (nb);
+            \draw[->,thick] (bay) -- (lr);
+            \draw[<->,thick,gray] (nb) -- node[right,font=\footnotesize,black!60]{Bayes' rule} (lr);
+            \draw[->,thick] (nb) -- (lda);
+            \draw[->,thick] (per) -- (svm);
+            \draw[->,thick] (svm) -- (ker);
+            \draw[->,thick] (lr) -- (per);
+            \draw[->,dashed,gray] (per) -- (dl);
+            \draw[->,dashed,gray] (ker) -- (dl);
+            % common toolbox
+            \draw[thick,fill=gray!10,draw=gray] (-1.2,-2.75) rectangle (14.6,-3.35);
+            \node at (6.7,-3.05) {\textbf{common toolbox:} norms \;$\cdot$\; optimization and convexity
+               \;$\cdot$\; probability theory};
+         \end{tikzpicture}}
+      \end{center}
+   \end{frame}
+
+
+   %> Key point: pattern recognition is everywhere.
+   %>
+   %> Read the examples: speech recognition, image processing, fingerprint identification, optical character
+   %> recognition, industrial workflows such as quality control and sorting. Ask the audience for their own examples
+   %> (e.g. medical diagnosis, spam filtering) to get them engaged.
    \begin{frame}
       \frametitle{Pattern Recognition -- What For?}
 
@@ -85,6 +295,11 @@
 
 \subsection{Example: Iris Flower Classification}
 
+%> Key point: the running example of this chapter -- determine the species of an Iris flower with optical sensing.
+%>
+%> The picture shows the sorting task; the data is the classic Iris data set (citations at the bottom: Fisher 1936,
+%> Anderson 1936). The second bullet gives the motivation: if the species are sold interchangeably, customers are
+%> annoyed -- so there is a cost for mistakes, which will matter for where we put the decision boundary.
 \begin{frame}
    \frametitle{Example}
 
@@ -95,7 +310,7 @@
         \begin{figure}
            \copyrightbox[b]{
               \makebox[.8\linewidth]{
-                 \includegraphics[width=.8\linewidth]{\pngdir/sorting.\png}
+                 \includegraphics[width=.8\linewidth,height=.5\textheight,keepaspectratio]{\pngdir/sorting.\png}
               }
            }{1. Fisher 36, "The use of multiple measurements in taxonomic problems". \newline
               2. Anderson 36, "The species problem in Iris". Annals of the Missouri Botanical Garden.}
@@ -107,18 +322,26 @@
    \end{itemize}
 \end{frame}
 
+%> Key point: anatomy of a flower, so that the feature names on the next slides make sense.
+%>
+%> Point to the sepals (the outer, leaf-like parts below the blossom) and the petals (the colored inner leaves). The
+%> features will be the length and width of sepals and petals. Students often mix up sepal and petal -- clarify here.
 \begin{frame}
    \frametitle{Example \cont}
    \begin{figure}
       \copyrightbox[b]{
          \makebox[.8\linewidth]{
-            \includegraphics[width=.8\linewidth]{\pngdir/1280px-Mature_flower_diagram.\png}
+            \includegraphics[width=.8\linewidth,height=.75\textheight,keepaspectratio]{\pngdir/1280px-Mature_flower_diagram.\png}
          }
       }{ \href{https://commons.wikimedia.org/wiki/File:Mature_flower_diagram.svg} {LadyofHats}, Public domain, via Wikimedia Commons}
    \end{figure}
 \end{frame}
 
 
+%> Key point: problem analysis -- set up a camera, take sample images, and collect candidate features.
+%>
+%> Candidate features: sepal length, sepal width, petal length, petal width, color, and so on. The last bullet
+%> stresses that this is only the set of features to explore -- not all of them will turn out to be useful.
 \begin{frame}
    \frametitle{Example \cont}
 
@@ -134,21 +357,29 @@
            \item Petal Width
            \item Color, etc.
         \end{itemize}
-      \item The is the set of all suggested \structure{features} to explore for use in our classifier!
+      \item This is the set of all suggested \structure{features} to explore for use in our classifier!
    \end{itemize}
 \end{frame}
 
 
+%> Key point: the three processing steps of the pipeline applied to the flowers.
+%>
+%> Preprocessing: segmentation isolates the flowers from each other and from the background; the output stays in the
+%> signal domain (image in, image out). Feature extraction maps the single-flower image to numbers, a feature vector;
+%> this is a data reduction. Mention the curse of dimensionality: the more features, the more training data is needed
+%> to fill the feature space. Classification: the feature vector goes into a trained classifier.
 \begin{frame}
    \frametitle{Example \cont}
 
    \begin{itemize}
       \item \structure{Preprocessing}
         \begin{itemize}
-           \item Segmentation operation: isolate flowers from one another and from the background\\[.5cm]
+           \item Segmentation operation: isolate flowers from one another and from the background
+           \item Output stays in the \structure{signal domain}: image in $\to$ image out\\[.5cm]
         \end{itemize}
       \item \structure{Feature extraction:} extract best features from single flower image
         \begin{itemize}
+           \item Maps the signal to \structure{numbers}: a feature vector
            \item Data reduction
            \item Curse of dimensionality\\[.5cm]
         \end{itemize}
@@ -157,8 +388,14 @@
 \end{frame}
 
 
+%> Key point: sepal length alone is a poor feature.
+%>
+%> The histogram shows sepal length (in cm) for Iris versicolor (blue) and Iris virginica (orange), with a vertical
+%> decision line. Point out how strongly the two histograms overlap: whatever threshold we choose, many flowers end up
+%> on the wrong side. Transition: maybe another feature is better?
 \begin{frame}
    \frametitle{Example \cont}
+   \demolink{01_introduction}{iris-features}
 
    \structure{Classification}
 
@@ -167,7 +404,7 @@
    \end{itemize}
    %      
    \begin{center}
-      \includegraphics[width=.75\linewidth, trim={0  0.9cm 0 0},clip]{\pngdir/sepallength1.\png}\newline%
+      \includegraphics[width=.75\linewidth,height=.55\textheight,keepaspectratio, trim={0  0.9cm 0 0},clip]{\pngdir/sepallength1.\png}\newline%
       \scriptsize{Sepal length in cm}\hspace{1.5cm}$\quad$
    \end{center}
    %    
@@ -177,6 +414,15 @@
 \end{frame}
 
 
+%> Key point: the position of the decision boundary depends on the costs of the two kinds of mistakes.
+%>
+%> The histogram shows sepal width: versicolor (blue) tends to narrower sepals, virginica (orange) to wider ones, the
+%> black line is a threshold at about 3 cm. Still a lot of overlap. Then the cost question: if orange flowers in the
+%> blue bucket (orange samples left of the line) are worse, lower the boundary, i.e. move it left, so that more
+%> flowers go to the orange bucket. If blue flowers in the orange bucket are worse, raise it.
+%>
+%> Last bullet: the optimal decision always depends on the cost function -- this is formalized in the next chapter
+%> (slide "Unequal Costs Move the Threshold").
 \begin{frame}
    \frametitle{Example \cont}
 
@@ -185,21 +431,26 @@
       \item Another possible feature: \structure{Sepal Width}
 
         \begin{center}
-           \includegraphics[width=.75\linewidth, trim={0  1.4cm 0 0.3cm},clip]{\pngdir/width.\png}\newline%
+           \includegraphics[width=.75\linewidth,height=.4\textheight,keepaspectratio, trim={0  1.4cm 0 0.3cm},clip]{\pngdir/width.\png}\newline%
            \scriptsize{Sepal width in cm}\hspace{1.5cm}$\quad$
         \end{center}
 
       \item Relationship between \structure{decision boundary} and \structure{costs}!
       \item  What is worse?
         \begin{itemize}
-           \item Red flowers in the blue bucket? $\Rightarrow$ Lower decision boundary!
-           \item Blue flowers in the red bucket? $\Rightarrow$ Raise decision boundary!
+           \item Orange flowers in the blue bucket? $\Rightarrow$ Lower decision boundary!
+           \item Blue flowers in the orange bucket? $\Rightarrow$ Raise decision boundary!
         \end{itemize}
       \item Optimum decision always depends on definition of cost function
    \end{itemize}
 \end{frame}
 
 
+%> Key point: combine both features into a feature vector x^T = [x_1, x_2] (sepal length, sepal width).
+%>
+%> The scatter plot shows sepal length on the horizontal and sepal width on the vertical axis; the background colors
+%> show the regions of a linear classifier (blue: versicolor, orange: virginica). A straight line separates the
+%> classes much better than each feature alone -- still not perfectly, a few samples lie on the wrong side.
 \begin{frame}
    \frametitle{Example \cont}
 
@@ -212,48 +463,334 @@
    \end{displaymath}
 
    \begin{center}
-      \includegraphics[width=.65\linewidth]{\pngdir/irislinear.\png}
+      \includegraphics[width=.65\linewidth,height=.56\textheight,keepaspectratio]{\pngdir/irislinear.\png}
    \end{center}
 \end{frame}
 
 
+%> Key point: two features that each overlap strongly can still separate well jointly.
+%>
+%> This is a synthetic illustration. Two elongated, correlated clusters (ellipses: one and two standard deviations),
+%> blue above and orange below the decision boundary x_2 = x_1. The curves on top and on the right are the marginal
+%> densities, i.e. the projections of the scatter plot onto each axis -- each one overlaps strongly (means at plus and
+%> minus 0.5, standard deviation 1). Summing up the columns of the 2-D plot gives back the distribution of x_1.
+%>
+%> Last bullet: samples close to the boundary are the uncertain ones, but the distance to the boundary is only a
+%> surrogate for confidence, not a calibrated probability -- posteriors come in the next chapter.
+\begin{frame}[t]
+   \frametitle{Why a Second Feature Helps}
+   \demolink{01_introduction}{second-feature}
+
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.44\textwidth}
+         \centering
+         \begin{tikzpicture}[scale=.58, >=stealth]
+            % decision boundary x2 = x1
+            \fill[BaseColor!6]   (-3,-3) -- (-3,3) -- (3,3) -- cycle;
+            \fill[PhilOrange!6]  (-3,-3) -- (3,-3) -- (3,3) -- cycle;
+            \draw[->] (-3,-3) -- (3.3,-3) node[below left,font=\scriptsize]{$x_1$};
+            \draw[->] (-3,-3) -- (-3,3.3) node[below left,font=\scriptsize]{$x_2$};
+            \draw[thick] (-3,-3) -- (3,3) node[pos=.8,sloped,below,font=\tiny]{decision boundary};
+            % 1- and 2-sigma ellipses of the two classes
+            \draw[BaseColor,thick,rotate around={45:(-.5,.5)}] (-.5,.5) ellipse (1.378 and .316);
+            \draw[BaseColor,rotate around={45:(-.5,.5)}] (-.5,.5) ellipse (2.757 and .632);
+            \draw[PhilOrange,thick,rotate around={45:(.5,-.5)}] (.5,-.5) ellipse (1.378 and .316);
+            \draw[PhilOrange,rotate around={45:(.5,-.5)}] (.5,-.5) ellipse (2.757 and .632);
+            % samples
+            \foreach \p in {(-0.76,0.49),(-0.73,0.16),(-1.43,-0.43),(0.61,1.69),(0.54,1.54),(-0.11,0.94),
+                  (-2.17,-0.63),(0.01,1.17),(-2.19,-1.78),(-1.39,-0.50),(-0.19,0.75),(0.02,0.69),(-1.16,0.65)}
+               \fill[BaseColor] \p circle (2.6pt);
+            \foreach \p in {(1.06,0.52),(-0.12,-1.38),(0.16,-0.86),(1.13,0.18),(0.05,-1.32),(-0.02,-0.44),
+                  (-0.31,-1.12),(0.93,-0.77),(0.55,0.11),(-1.51,-2.45),(0.39,-0.95),(1.00,-0.08),(-0.96,-1.46)}
+               \fill[PhilOrange] \p circle (2.6pt);
+            % marginal densities (projections onto the axes): N(-+0.5, 1)
+            \draw[BaseColor,thick,domain=-3:3,samples=50]
+               plot (\x,{3.3+4*exp(-(\x+.5)^2/2)/sqrt(2*pi)});
+            \draw[PhilOrange,thick,domain=-3:3,samples=50]
+               plot (\x,{3.3+4*exp(-(\x-.5)^2/2)/sqrt(2*pi)});
+            \draw[BaseColor,thick,domain=-3:3,samples=50]
+               plot ({3.3+4*exp(-(\x-.5)^2/2)/sqrt(2*pi)},\x);
+            \draw[PhilOrange,thick,domain=-3:3,samples=50]
+               plot ({3.3+4*exp(-(\x+.5)^2/2)/sqrt(2*pi)},\x);
+            \draw[gray] (-3,3.3) -- (3,3.3);
+            \draw[gray] (3.3,-3) -- (3.3,3);
+         \end{tikzpicture}
+      \end{column}
+      \begin{column}{.54\textwidth}
+         \begin{itemize}
+            \setlength\itemsep{0.15cm}
+            \item Each histogram is a \structure{projection} of the 2-D scatter plot: summing up the
+                  columns gives back the distribution of $x_1$ alone
+            \item Each feature alone: the classes \structure{overlap} strongly
+            \item Both features \structure{jointly}: two compact clusters, separated by a line
+            \item Samples close to the decision boundary are the uncertain ones -- but the distance to
+                  the boundary is only a \structure{surrogate} for confidence, not a calibrated probability
+         \end{itemize}
+      \end{column}
+   \end{columns}
+\end{frame}
+
+
+%> Key point: a flexible decision boundary can classify every training sample correctly -- this looks optimal.
+%>
+%> First bullet: more features can help, but uncorrelated "noisy features" can also reduce performance. Then point to
+%> the figure: the boundary bends around single samples and creates small islands so that every training sample is on
+%> the right side. Ask the students whether this is the classifier they would deploy -- the answer is on the next
+%> slide.
 \begin{frame}
    \frametitle{Example \cont}
+   \demolink{01_introduction}{overfitting}
 
    \begin{itemize}
       \item We might add other features that are not correlated with the ones \\
         we already have.
         A precaution should be taken not to reduce the \\
         performance by adding such ``noisy features''.
-      \item Ideally, the best decision boundary should be the one which provides an \structure{optimal performance} such as in the following figure:
+      \item A flexible decision boundary can classify \structure{every training sample} correctly
+            -- this looks like the \structure{optimal performance}:
    \end{itemize}
 
    \begin{center}
-      \includegraphics[width=.65\linewidth]{\pngdir/irisoverfit.\png}
+      \includegraphics[width=.65\linewidth,height=.46\textheight,keepaspectratio]{\pngdir/irisoverfit.\png}
    \end{center}
 \end{frame}
 
 
+%> Key point: what counts is the performance on novel input -- generalization.
+%>
+%> The flexible boundary with its holes and islands explains the training samples, not the underlying class
+%> distributions (overfitting). The figure shows a simpler, smooth boundary that makes a few training errors but is
+%> likely to do better on new flowers. Pitfall to mention: performance must always be measured on data that was not
+%> used for training.
 \begin{frame}
    \frametitle{Example \cont}
 
    \begin{itemize}
       \item However, our satisfaction is premature because the central aim of designing a classifier is to correctly classify \structure{novel} input.\\[.3cm]
-      \item Issue of \structure{generalization}!
+      \item Issue of \structure{generalization}! The flexible boundary with its holes and islands explains
+            the training samples, not the underlying class distributions -- a simpler boundary may do better on new data.
    \end{itemize}
 
    \begin{center}
-      \includegraphics[width=.65\linewidth]{\pngdir/irisgeneral.\png}
+      \includegraphics[width=.65\linewidth,height=.46\textheight,keepaspectratio]{\pngdir/irisgeneral.\png}
    \end{center}
+\end{frame}
+
+
+%> Optional Geek Break (about 3 min, together with part 2 about 5 min): can more data fix the errors? If time is
+%> short, show only the plot and the idea box.
+%>
+%> Setting: one feature x (e.g. sepal length), two classes with equal priors, class densities N(-0.5, 1) (blue) and
+%> N(0.5, 1) (orange) -- the marginals of the slide "Why a Second Feature Helps". Where both densities are high, the
+%> same x comes from both classes, so any decision for that x is wrong for some samples. The best boundary is x = 0
+%> (dashed); the remaining error is the gray area under the lower curve, here 30.9 percent. This is the Bayes error,
+%> defined in the next chapter.
+%>
+%> Step 2 reveals the idea: if the classes overlap, even infinitely many samples cannot push the error below the
+%> overlap.
+\begin{frame}[t,geekbreak]{\geekbreak}{More data? (1/2) Overlap sets an error floor}
+   \demolink{01_introduction}{error-floor}
+
+   % classes N(x;-0.5,1) and N(x;0.5,1), equal priors (marginals of "Why a Second Feature Helps")
+   % best boundary x = 0; Bayes error = Phi(-0.5) = 0.309 (scipy.stats.norm.cdf)
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \small
+         \begin{itemize}
+            \item \structure{Why here:} the flexible boundary failed on new data -- so should we simply collect more samples?
+            \item One feature $x\in\real$ (e.\,g.\ sepal length), two classes with equal priors and
+                  class densities $p(x|y)$: how often value $x$ occurs in class $y$
+            \item Where both densities are high, the \emph{same} $x$ comes from both classes -- every decision
+                  for this $x$ is wrong for some of the samples
+            \item The best possible rule still errs with probability = area under the \structure{lower} curve:
+                  here $30.9\,\%$ (the \structure{Bayes error}, next chapter)
+         \end{itemize}
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=5.6cm, height=4.2cm, axis lines=left, xmin=-3.5, xmax=3.5, ymin=0, ymax=0.48,
+                  xtick={-2,0,2}, ytick=\empty, tick label style={font=\tiny}, xlabel={\scriptsize $x$},
+                  ylabel={\scriptsize $p(x|y)$}, xlabel style={yshift=5pt}, ylabel style={yshift=-8pt},
+                  clip=false, samples=81]
+               \addplot[draw=none, fill=gray!40, domain=-3.5:0] {exp(-(x-0.5)^2/2)/2.5066} \closedcycle;
+               \addplot[draw=none, fill=gray!40, domain=0:3.5] {exp(-(x+0.5)^2/2)/2.5066} \closedcycle;
+               \addplot[very thick, BaseColor, domain=-3.5:3.5] {exp(-(x+0.5)^2/2)/2.5066};
+               \addplot[very thick, PhilOrange, domain=-3.5:3.5] {exp(-(x-0.5)^2/2)/2.5066};
+               \draw[thick, dashed] (axis cs:0,0) -- (axis cs:0,0.45) node[above, font=\tiny] {best boundary};
+               \node[font=\tiny, BaseColor] at (axis cs:-2.4,0.3) {class 1};
+               \node[font=\tiny, PhilOrange] at (axis cs:2.4,0.3) {class 2};
+               \node[font=\tiny, anchor=west] (lab) at (axis cs:1.5,0.17) {$30.9\,\%$};
+               \draw[gray, ->, >=stealth] (lab.west) -- (axis cs:0.5,0.06);
+            \end{axis}
+         \end{tikzpicture}\\
+         {\scriptsize gray: samples on the ``wrong'' side of the best boundary}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} if the classes overlap, even infinitely many samples cannot push the error below
+      the overlap.}
+\end{frame}
+
+%> Optional Geek Break (about 2-3 min): continued from part 1.
+%>
+%> The plot (log axis of the number of training samples m): a simple rule that estimates the two class means and
+%> decides for the closer one. Blue, one feature: the test error drops from about 42 percent at m = 2 to the floor of
+%> 30.9 percent at about m = 100 -- and then stays there. Orange, a second, independent feature with the same
+%> separation: the floor drops to 24.0 percent, because the class means are now further apart. New information, not
+%> more of the same.
+%>
+%> Third bullet: sanity check with humans ("Man is the measure of all things", Protagoras) -- if experts cannot tell
+%> the classes apart, the information may not be in the data; then you need a new feature or sensor, e.g. an
+%> ultraviolet image of the flower. Step 2 reveals the PR lesson: more data is not more information.
+\begin{frame}[t,geekbreak]{\geekbreak}{More data? (2/2) Data reaches the floor, features lower it}
+
+   % nearest-class-mean rule, class means estimated from m samples (m/2 per class), true error averaged over
+   % 4000 runs (numpy, seed 0); 1 feature: N(-+0.5, 1); 2 features: independent, N(-+0.5, 1) in each feature
+   % floors: Phi(-0.5) = 0.309 and Phi(-sqrt(2)/2) = 0.240
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{itemize}
+            \item Learn the rule from $m$ training samples (estimate the class means, decide for the closer one):
+                  the error drops with $m$ -- but only down to the \structure{floor}
+            \item A second, independent feature $x_2$ with the same separation: the floor drops from $30.9\,\%$
+                  to $24.0\,\%$ -- \structure{new information}, not more of the same
+            \item Sanity check: show the data to \structure{humans} (``Man is the measure of all things'' --
+                  Protagoras). If experts cannot tell the classes apart, the information may not be in the data
+            \item Then you need a \structure{new feature or sensor}, e.\,g.\ an ultraviolet image of the flower
+         \end{itemize}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{semilogxaxis}[width=6cm, height=4.6cm, xmin=2, xmax=1000, ymin=0.2, ymax=0.44,
+                  xlabel={\scriptsize training samples $m$}, ylabel={\scriptsize test error},
+                  ytick={0.2,0.24,0.309,0.4}, yticklabels={$20\,\%$,$24\,\%$,$31\,\%$,$40\,\%$},
+                  tick label style={font=\tiny}, xlabel style={yshift=4pt}, ylabel style={yshift=-4pt}]
+               \addplot[gray, dashed, domain=2:1000] {0.309};
+               \addplot[gray, dashed, domain=2:1000] {0.240};
+               \addplot[BaseColor, thick, mark=*, mark size=1.2pt] coordinates {(2,0.419) (4,0.383) (6,0.361)
+                  (10,0.336) (20,0.319) (40,0.311) (100,0.309) (200,0.309) (1000,0.309)};
+               \addplot[PhilOrange, thick, mark=*, mark size=1.2pt] coordinates {(2,0.376) (4,0.331) (6,0.306)
+                  (10,0.279) (20,0.258) (40,0.248) (100,0.243) (200,0.241) (1000,0.240)};
+               \node[font=\tiny, BaseColor, anchor=south] at (axis cs:150,0.312) {feature $x_1$ only};
+               \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:150,0.243) {features $x_1, x_2$};
+            \end{semilogxaxis}
+         \end{tikzpicture}\\
+         {\scriptsize dashed: Bayes error (the floor)}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} more data is not more information -- first check whether the information
+      is in the signal at all.}
+\end{frame}
+
+
+%> Key point: a classifier is defined by a few ingredients -- choose them differently and you get a different method.
+%>
+%> Go through the table row by row: model of the decision boundary, loss or norm, optimization. Logistic regression:
+%> linear (or lifted to more features), log-likelihood, convex, Newton's method. Perceptron: linear, distances of the
+%> misclassified samples, iterative updates. SVM: linear in a (kernel) feature space, hinge loss plus a norm of the
+%> parameter vector α, a convex quadratic program. AdaBoost: weighted sum of weak classifiers, exponential loss,
+%> greedy stage-wise. Neural network: nested nonlinear functions, e.g. cross-entropy, non-convex, gradient descent.
+%>
+%> The terms are new to the students -- present this as the roadmap and promise to come back to it at the end of the
+%> course. Bullets: neural networks are high-dimensional regression with particular functions, norms and regularizers;
+%> knowing the ingredients lets you understand and design new methods.
+\begin{frame}[t]
+   \frametitle{One Recipe, Many Classifiers}
+
+   A classifier is defined by a few \structure{ingredients} -- choose them differently and you get a different method:
+   \vspace{.2cm}
+
+   \begin{center}
+      \small
+      \begin{tabular}{l l l l}
+         \hline
+         \structure{method}  & \structure{model of the decision boundary} & \structure{loss / norm} & \structure{optimization} \\
+         \hline
+         logistic regression & linear (or lifted)                         & log-likelihood          & convex, Newton           \\
+         perceptron          & linear                                     & distances of misclassified samples & iterative updates \\
+         SVM                 & linear in a (kernel) feature space         & hinge loss + norm of $\vec\alpha$ & convex, quadratic program \\
+         AdaBoost            & weighted sum of weak classifiers           & exponential loss        & greedy, stage-wise       \\
+         neural network      & nested nonlinear functions                 & e.g.\ cross-entropy     & non-convex, gradient descent \\
+         \hline
+      \end{tabular}
+   \end{center}
+
+   \begin{itemize}
+      \item Neural networks are high-dimensional regression with particular functions, norms, and regularizers
+      \item Knowing the ingredients well lets you understand -- and design -- new methods
+   \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 3 min): the ingredients of a classifier (sensor, data, model, evaluation) also form a
+%> checklist for claims you read online.
+%>
+%> Story as on the slide: around Christmas 2025 a viral post on X claimed that commodity Wi-Fi "sees" people through
+%> walls, including pose, breathing and heart rate; the RuView repository collected about 44k GitHub stars. But there
+%> are no pre-trained weights and no reproducible pipeline, and a community note disputes the claims -- popularity is
+%> not validation. The footnote points to the full story in a Geek Box of the Vibe Coding book.
+%>
+%> Right: the three questions applied to RuView. Physically plausible? Only in labs (the body attenuates radio
+%> signals; through-wall pose works only in controlled setups with fixed antennas and camera-supervised training).
+%> Model, data and evaluation available? No weights. Reproduced by someone else? No. Step 2 reveals the PR lesson. Do
+%> not add details beyond the slide.
+\begin{frame}[t,geekbreak]{\geekbreak}{Can Wi-Fi see your body pose through the wall?\fngeekbox{2}{AI Slop Case Study: RuView and WiFi DensePose Claims}}
+
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \small
+         \begin{itemize}
+            \setlength\itemsep{0.1cm}
+            \item \structure{Why here:} sensor, data, model, evaluation -- the ingredients of a classifier are also a
+                  \structure{checklist} for claims you read online
+            \item Christmas 2025, a viral post on X: commodity Wi-Fi ``sees'' people through walls -- pose,
+                  breathing, heart rate. The \structure{RuView} repository collects about 44k GitHub stars
+            \item No \structure{pre-trained weights}, no reproducible pipeline; a community note disputes the
+                  claims. \structure{Popularity is not validation}
+         \end{itemize}
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}[font=\scriptsize, q/.style={draw=gray, fill=white, rounded corners=2pt,
+                  text width=2.9cm, align=left, inner sep=3pt, minimum height=.75cm},
+               a/.style={font=\scriptsize\bfseries, anchor=west}]
+            \node[q] (q1) at (0,0)     {\textbf{1} Physically plausible for this kind of sensor?};
+            \node[q] (q2) at (0,-.95)  {\textbf{2} Model, data and evaluation available?};
+            \node[q] (q3) at (0,-1.9)  {\textbf{3} Reproduced by someone else?};
+            \node[a, PhilOrange] at (q1.east) {\,only in labs};
+            \node[a, RWRed] at (q2.east) {\,no weights};
+            \node[a, RWRed] at (q3.east) {\,no};
+         \end{tikzpicture}\\[.1cm]
+         {\scriptsize the three questions applied to RuView. Research: the body attenuates radio signals;
+         through-wall pose works only in controlled setups (fixed antennas, camera-supervised training)}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} ask the pattern recognition questions -- is it physically plausible for this
+      sensor? Are model, data and evaluation available? Has anyone reproduced it? Then you spot AI slop
+      within minutes.}
 \end{frame}
 
 
 \subsection{Pattern Recognition Task}
 
+%> Key point: the steps of a pattern recognition task before the classifier.
+%>
+%> Read top to bottom: collect representative data -- and labels for supervised learning; record the input signal
+%> (camera, microphone, x-ray, ...); digitize it (sampling and quantization); preprocess; compute features.
+%>
+%> The slide after this one is the "next time" slide: if the first lecture ends here, close with it; otherwise skip it
+%> and continue with the postulates.
 \begin{frame}
    \frametitle{Feature Extraction}
+   \demolink{01_introduction}{sampling}
 
    \begin{itemize}
+      \item Collect representative data -- and \structure{labels} for supervised learning\\[.3cm]
       \item Recorded input signal
         \begin{itemize}
            \item Camera, microphone, x-ray signal, etc. \\[.5cm]
@@ -266,6 +803,15 @@
 
 \input{nextTime.tex}
 
+%> Key point: the postulates state when building a classifier makes sense at all.
+%>
+%> Step 1, postulate 1: there must be a representative sample ω of N patterns from the problem domain Ω. Notation: the
+%> left superscript i numbers the patterns; f(x) is a pattern as a function of position x, e.g. the image intensity at
+%> pixel x -- here x is a coordinate, not yet the feature vector. Step 2, postulate 2: a simple pattern has features
+%> that characterize its membership in a class Ω_κ.
+%>
+%> The gray text is important for students: they need not recite the postulates, but understand them -- without a
+%> representative labeled sample, or with only noise instead of features, no classifier can be built.
 \begin{frame}
    \frametitle{Postulates for Pattern Recognition}
 
@@ -283,9 +829,20 @@
       \item A (simple) pattern has \structure{features}, which characterize \\
         its membership in a certain class $\Omega_\kappa$.
    \end{enumerate}
+   \vspace{.3cm}
+   {\small\color{gray} No need to recite the postulates -- understand them: they state when building a
+      classifier makes sense at all (no representative labeled sample, or only noise instead of
+      features $\Rightarrow$ no classifier).}
 \end{frame}
 
 
+%> Key point: postulate 3 -- features of the same class form compact domains, and different classes are reasonably
+%> separable: small intra-class distance, high inter-class distance.
+%>
+%> Figure: walk through the six small feature spaces from compact, well-separated clusters (top left) to increasingly
+%> less compact domains -- elongated, interleaved and curved shapes, and finally classes scattered over the whole
+%> space (bottom right). The further along, the harder classification becomes; in the last case simple classifiers
+%> fail.
 \begin{frame}
    \frametitle{Postulates for Pattern Recognition \cont}
 
@@ -300,11 +857,20 @@
    \end{enumerate}
 
    \begin{center}
-      \includegraphics[width=.70\linewidth, trim={0  3cm 7cm 0cm},clip]{images/featurespace.pdf}
+      \includegraphics[width=.70\linewidth,height=.45\textheight,keepaspectratio, trim={0  3cm 7cm 0cm},clip]{images/featurespace.pdf}
    \end{center}
 \end{frame}
 
 
+%> Key point: postulates 4 and 5 are about complex patterns -- they consist of simpler constituents with relations.
+%>
+%> Step 1, postulate 4: a complex pattern can be decomposed into simpler constituents that relate to each other. Step
+%> 2, postulate 5: a complex pattern has structure -- not every arrangement of constituents is a valid pattern.
+%> Figure: two circuit diagrams built from the same few components; in the right one a musical note sits in place of a
+%> component, so it is not a valid circuit and should be rejected. Many patterns can be represented with relatively
+%> few constituents.
+%>
+%> This structural view is mostly background; this lecture works with simple patterns and feature vectors.
 \begin{frame}
    \frametitle{Postulates for Pattern Recognition \cont}
 
@@ -313,15 +879,21 @@
       \item A (complex) pattern consists of \structure{simpler constituents}, which have certain relations to each other. A pattern may be decomposed into these constituents.\\[.3cm]
         \pause
       \item A (complex) pattern $\vec{f}(\vec{x}) \in \Omega$ has a certain \structure{structure}.
-        Not any arrangement of simple constituents is a valid pattern. Many patterns may be represented with relatively few constituents.
+        Not any arrangement of simple constituents is a valid pattern (a musical note inside a circuit
+        diagram is not -- reject it). Many patterns may be represented with relatively few constituents.
    \end{enumerate}
 
    \begin{center}
-      \includegraphics[width=\linewidth, trim={2cm 10cm 5cm 0cm},clip]{images/circuit.pdf}
+      \includegraphics[width=\linewidth,height=.35\textheight,keepaspectratio, trim={2cm 10cm 5cm 0cm},clip]{images/circuit.pdf}
    \end{center}
 \end{frame}
 
 
+%> Key point: postulate 6 -- two patterns are similar if their features or simpler constituents differ only slightly.
+%>
+%> Bullets: the goal for a feature space is that patterns of the same class are mapped close to each other and
+%> patterns of different classes far apart. These properties can be written down mathematically and used to construct
+%> feature spaces -- e.g. discriminant analysis later in this lecture.
 \begin{frame}
    \frametitle{Postulates for Pattern Recognition \cont}
 
@@ -329,15 +901,31 @@
       \setcounter{enumi}{5}
       \item Two patterns are \structure{similar} if their features or simpler constituents differ only lightly.
    \end{enumerate}
+   \vspace{.5cm}
+   \begin{itemize}
+      \item Goal for the feature space: patterns of the \structure{same} class are mapped close to each other,
+            patterns of \structure{different} classes far apart
+      \item These properties can be written down mathematically -- and used to \structure{construct}
+            feature spaces (e.g.\ discriminant analysis later in this lecture)
+   \end{itemize}
 \end{frame}
 
 
+%> Key point: the confusion matrix counts how the classifier decides for each true class.
+%>
+%> The classifier gets a feature vector and outputs a discrete class index. In the table, rows are the reference (the
+%> true class), columns the hypothesis (the decision). Entry n_ij counts the samples of true class Ω_i that were
+%> classified as Ω_j; the gray diagonal holds the correct decisions. Row sums N_κ are the numbers of samples per true
+%> class, N is the total.
+%>
+%> Pitfall: some books and tools put the truth in the columns -- always check which convention is used.
 \begin{frame}[fragile]
    \frametitle{Performance Evaluation}
+   \demolink{01_introduction}{confusion-matrix}
 
    \begin{itemize}
       \item Feature vectors are used as input for the classifier
-      \item Classifaction results in a discrete class index
+      \item Classification results in a discrete class index
       \item Confusion matrix:
    \end{itemize}
 
@@ -365,6 +953,14 @@
 \end{frame}
 
 
+%> Key point: measures computed from the confusion matrix.
+%>
+%> Step 1: recognition rate (accuracy) RR = sum of the diagonal divided by N, times 100 percent. Step 2: recall of
+%> class κ = n_κκ divided by its row sum N_κ (how many of the true class κ we find); precision of class κ = n_κκ
+%> divided by its column sum (how many of the decisions for κ are right). Step 3: unweighted average recall (UAR) =
+%> the mean of the class recalls, so every class gets the same weight regardless of its size.
+%>
+%> Transition: the next slide shows why this difference matters.
 \begin{frame}[fragile]
    \frametitle{Performance Evaluation \cont}
 
@@ -397,6 +993,66 @@
 \end{frame}
 
 
+%> Key point: with a rare class, the recognition rate prefers a useless classifier; the UAR does not.
+%>
+%> Setting: 1000 patients, 10 ill (Ω_1), 990 healthy (Ω_2). Classifier A always says "healthy": RR = 990/1000 = 99
+%> percent, but UAR = (0/10 + 990/990)/2 = 50 percent, i.e. chance level. Classifier B finds 8 of the 10 ill patients
+%> but also raises 50 false alarms: RR = 948/1000 = 94.8 percent, UAR about 87.5 percent.
+%>
+%> Still, B's precision for the ill class is only 8/58, about 14 percent -- most of its alarms are wrong. Why
+%> precision collapses for rare classes is explained in the base-rate Geek Break of the Bayes chapter. Measuring
+%> performance is an art in itself.
+\begin{frame}[t]
+   \frametitle{Performance Evaluation \cont}
+
+   \structure{Worked example: a rare class} -- 1000 patients, 10 of them ill ($\Omega_1$), 990 healthy ($\Omega_2$)
+
+   \vspace{.2cm}
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.48\textwidth}
+         \centering
+         \textbf{A}: always says ``healthy''\\[.15cm]
+         \small
+         \begin{tabular}{c|cc|c}
+                         & hyp.\ $\Omega_1$ & hyp.\ $\Omega_2$ & $\sum$ \\ \hline
+            ref.\ $\Omega_1$ & 0          & 10          & 10     \\
+            ref.\ $\Omega_2$ & 0          & 990         & 990    \\
+         \end{tabular}\\[.25cm]
+         $\mathsf{RR} = \frac{990}{1000} = \alert{99\,\%}$\\[.1cm]
+         $\mathsf{UAR} = \frac12\left(\frac{0}{10}+\frac{990}{990}\right) = 50\,\%$
+      \end{column}
+      \begin{column}{.48\textwidth}
+         \centering
+         \textbf{B}: finds 8 of the 10 ill patients\\[.15cm]
+         \small
+         \begin{tabular}{c|cc|c}
+                         & hyp.\ $\Omega_1$ & hyp.\ $\Omega_2$ & $\sum$ \\ \hline
+            ref.\ $\Omega_1$ & 8          & 2           & 10     \\
+            ref.\ $\Omega_2$ & 50         & 940         & 990    \\
+         \end{tabular}\\[.25cm]
+         $\mathsf{RR} = \frac{948}{1000} = 94.8\,\%$\\[.1cm]
+         $\mathsf{UAR} = \frac12\left(\frac{8}{10}+\frac{940}{990}\right) \approx \alert{87.5\,\%}$
+      \end{column}
+   \end{columns}
+
+   \vspace{.3cm}
+   \begin{itemize}
+      \item The recognition rate prefers the useless classifier A -- the UAR gives every class the same weight
+      \item Still: precision of B for $\Omega_1$ is only $\frac{8}{58}\approx 14\,\%$ -- measuring performance is an art in itself\\
+            {\footnotesize\color{gray}(why precision collapses for rare classes: see the base-rate Geek Break in \emph{Bayes Classifier})}
+   \end{itemize}
+\end{frame}
+
+
+%> Key point: for two classes the confusion matrix has four cells: true positive, false negative, false positive, true
+%> negative (rows: reference, columns: hypothesis).
+%>
+%> Go through the measures: true positive rate (also hit rate, recall, sensitivity) = TP/(TP+FN); false positive rate
+%> (false alarm rate, fall-out) = FP/(FP+TN); positive predictive value (precision) = TP/(TP+FP); negative predictive
+%> value = TN/(TN+FN); true negative rate (specificity) = TN/(FP+TN) = 1 minus the false positive rate.
+%>
+%> Remark: the many names come from different communities -- medicine says sensitivity and specificity, information
+%> retrieval says recall and precision.
 \begin{frame}[fragile]
    \frametitle{Performance Evaluation \cont}
 
@@ -406,12 +1062,12 @@
       \centering
       \small
       \begin{tabular}{c c | c c |}
-          & \multicolumn{1}{c}{}  & \multicolumn{2}{c}{\structure{Reference}}                         \\
+          & \multicolumn{1}{c}{}  & \multicolumn{2}{c}{\structure{Hypothesis}}                        \\
           &                       & {\color{gr3}Positive}                     & {\color{gr3}Negative} \\
          \cline{2-4}
-         \multirow{2}{*}{\rotatebox{90}{\structure{Hyp.}}}
-          & {\color{gr3}Positive} & True Positive                             & False Positive        \\
-          & {\color{gr3}Negative} & False Negative                            & True Negative         \\
+         \multirow{2}{*}{\rotatebox{90}{\structure{Ref.}}}
+          & {\color{gr3}Positive} & True Positive                             & False Negative        \\
+          & {\color{gr3}Negative} & False Positive                            & True Negative         \\
          \cline{2-4}
       \end{tabular}
    \end{table}
@@ -424,13 +1080,114 @@
       \item False positive rate (false alarm rate, fall-out): $\frac{\#\mathsf{FP}}{\#\mathsf{FP} + \#\mathsf{TN}}$
       \item Positive predictive value (\structure{precision}): $\frac{\#\mathsf{TP}}{\#\mathsf{TP} + \#\mathsf{FP}}$
       \item Negative predictive value: $\frac{\#\mathsf{TN}}{\#\mathsf{TN} + \#\mathsf{FN}}$
-      \item True negative rate (\structure{specifity}): $\frac{\#\mathsf{TN}}{\#\mathsf{FP} + \#\mathsf{TN}}$ = 1 $-$ false positive rate
+      \item True negative rate (\structure{specificity}): $\frac{\#\mathsf{TN}}{\#\mathsf{FP} + \#\mathsf{TN}}$ = 1 $-$ false positive rate
    \end{itemize}
 \end{frame}
 
 
+%> Key point: recall and specificity normalize by a row (the truth), precision by a column (the decision).
+%>
+%> Use classifier B: TP = 8, FN = 2, FP = 50, TN = 940. In each mini-matrix the dark cells are the numerator, the
+%> light cells the rest of the denominator. Recall 8/10 = 0.80 (row of the ill); specificity 940/990 = 0.95 (row of
+%> the healthy); precision 8/58 = 0.14 (column of the positive decisions); accuracy (8+940)/1000 (diagonal over all).
+%>
+%> Second bullet: only the column mixes both classes, so only precision depends on how rare the positive class is --
+%> the Bayes view of this follows in the next chapter.
+\begin{frame}[t]
+   \frametitle{Which Cells Over Which Cells?}
+
+   \structure{Classifier B} from the worked example: rows = reference, columns = hypothesis;
+   \textcolor{BaseColor}{dark}: numerator, \textcolor{BaseColor!60}{light}: rest of the denominator
+
+   \vspace{.25cm}
+   \begin{center}
+      \begin{tabular}{cccc}
+      \begin{tikzpicture}[scale=.78, font=\scriptsize]
+         \fill[BaseColor] (0,1) rectangle (1,2);
+         \fill[BaseColor!25] (1,1) rectangle (2,2);
+         \fill[white] (0,0) rectangle (1,1);
+         \fill[white] (1,0) rectangle (2,1);
+         \draw[gray] (0,0) grid (2,2);
+         \node[font=\scriptsize,white] at (0.5,1.5) {8};
+         \node[font=\scriptsize] at (1.5,1.5) {2};
+         \node[font=\scriptsize] at (0.5,0.5) {50};
+         \node[font=\scriptsize] at (1.5,0.5) {940};
+         \node[font=\tiny,gray] at (1,2.25) {hypothesis};
+         \node[font=\tiny,gray,rotate=90] at (-.25,1) {reference};
+         \node[font=\tiny,gray] at (.5,-.2) {$+$}; \node[font=\tiny,gray] at (1.5,-.2) {$-$};
+         \node[font=\tiny,gray] at (2.2,1.5) {$+$}; \node[font=\tiny,gray] at (2.2,.5) {$-$};
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.78, font=\scriptsize]
+         \fill[white] (0,1) rectangle (1,2);
+         \fill[white] (1,1) rectangle (2,2);
+         \fill[BaseColor!25] (0,0) rectangle (1,1);
+         \fill[BaseColor] (1,0) rectangle (2,1);
+         \draw[gray] (0,0) grid (2,2);
+         \node[font=\scriptsize] at (0.5,1.5) {8};
+         \node[font=\scriptsize] at (1.5,1.5) {2};
+         \node[font=\scriptsize] at (0.5,0.5) {50};
+         \node[font=\scriptsize,white] at (1.5,0.5) {940};
+         \node[font=\tiny,gray] at (1,2.25) {hypothesis};
+         \node[font=\tiny,gray,rotate=90] at (-.25,1) {reference};
+         \node[font=\tiny,gray] at (.5,-.2) {$+$}; \node[font=\tiny,gray] at (1.5,-.2) {$-$};
+         \node[font=\tiny,gray] at (2.2,1.5) {$+$}; \node[font=\tiny,gray] at (2.2,.5) {$-$};
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.78, font=\scriptsize]
+         \fill[BaseColor] (0,1) rectangle (1,2);
+         \fill[white] (1,1) rectangle (2,2);
+         \fill[BaseColor!25] (0,0) rectangle (1,1);
+         \fill[white] (1,0) rectangle (2,1);
+         \draw[gray] (0,0) grid (2,2);
+         \node[font=\scriptsize,white] at (0.5,1.5) {8};
+         \node[font=\scriptsize] at (1.5,1.5) {2};
+         \node[font=\scriptsize] at (0.5,0.5) {50};
+         \node[font=\scriptsize] at (1.5,0.5) {940};
+         \node[font=\tiny,gray] at (1,2.25) {hypothesis};
+         \node[font=\tiny,gray,rotate=90] at (-.25,1) {reference};
+         \node[font=\tiny,gray] at (.5,-.2) {$+$}; \node[font=\tiny,gray] at (1.5,-.2) {$-$};
+         \node[font=\tiny,gray] at (2.2,1.5) {$+$}; \node[font=\tiny,gray] at (2.2,.5) {$-$};
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.78, font=\scriptsize]
+         \fill[BaseColor] (0,1) rectangle (1,2);
+         \fill[BaseColor!25] (1,1) rectangle (2,2);
+         \fill[BaseColor!25] (0,0) rectangle (1,1);
+         \fill[BaseColor] (1,0) rectangle (2,1);
+         \draw[gray] (0,0) grid (2,2);
+         \node[font=\scriptsize,white] at (0.5,1.5) {8};
+         \node[font=\scriptsize] at (1.5,1.5) {2};
+         \node[font=\scriptsize] at (0.5,0.5) {50};
+         \node[font=\scriptsize,white] at (1.5,0.5) {940};
+         \node[font=\tiny,gray] at (1,2.25) {hypothesis};
+         \node[font=\tiny,gray,rotate=90] at (-.25,1) {reference};
+         \node[font=\tiny,gray] at (.5,-.2) {$+$}; \node[font=\tiny,gray] at (1.5,-.2) {$-$};
+         \node[font=\tiny,gray] at (2.2,1.5) {$+$}; \node[font=\tiny,gray] at (2.2,.5) {$-$};
+      \end{tikzpicture} \\[.1cm]
+         \small \structure{recall} & \small \structure{specificity} & \small \structure{precision} & \small \structure{accuracy} \\
+         \footnotesize $\frac{\mathsf{TP}}{\mathsf{TP}+\mathsf{FN}} = \frac{8}{10} = 0.80$ &
+         \footnotesize $\frac{\mathsf{TN}}{\mathsf{FP}+\mathsf{TN}} = \frac{940}{990} = 0.95$ &
+         \footnotesize $\frac{\mathsf{TP}}{\mathsf{TP}+\mathsf{FP}} = \frac{8}{58} = 0.14$ &
+         \footnotesize $\frac{\mathsf{TP}+\mathsf{TN}}{\mathrm{all}} = \frac{948}{1000}$ \\
+      \end{tabular}
+   \end{center}
+
+   \vspace{.2cm}
+   \begin{itemize}
+      \item Recall and specificity normalize by a \structure{row} (the truth), precision by a \structure{column}
+            (the decision)
+      \item Only the column mixes both classes -- so only precision depends on how rare the positive class is
+            (Bayes view: see \emph{Bayes Classifier})
+   \end{itemize}
+\end{frame}
+
+
+%> Key point: two more summary measures.
+%>
+%> Accuracy = (TP + TN) divided by all samples -- for two classes the same as the recognition rate. F-measure = the
+%> harmonic mean of recall and precision, 2 · recall · precision / (recall + precision). For classifier B it is about
+%> 0.235. Natural question: why the harmonic mean and not the ordinary average? The following Geek Break answers it.
 \begin{frame}[fragile]
    \frametitle{Performance Evaluation \cont}
+   \demolink{01_introduction}{f-measure}
 
    \structure{More performance measures:} \\[.3cm]
 
@@ -453,24 +1210,194 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6-8 min for all three parts; if short on time, show this part and the punchline of part
+%> 2).
+%>
+%> Recall r = share of the ill we find, precision p = share of our alarms that are right, both between 0 and 1. The
+%> trivial rule "everyone is ill" finds all 10 ill (r = 1), but p = 10/1000 = 0.01. Classifier B: r = 0.8, p = 0.14.
+%>
+%> Bar chart: the arithmetic mean gives 0.505 for the useless rule and 0.469 for B -- it prefers the useless rule. The
+%> geometric mean (0.100 vs 0.332) and the harmonic mean F (0.020 vs 0.235) both prefer B. Step 2 reveals the idea: a
+%> summary measure must punish a classifier that is bad at one of the two goals.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why not average? (1/3) The trivial classifier wins}
+
+   % worked example: 10 ill, 990 healthy. "all ill": r = 1, p = 10/1000; B: r = 0.8, p = 8/58
+   % means (numpy): all ill A = 0.505, G = 0.100, H = 0.020; B: A = 0.469, G = 0.332, H = 0.235
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{itemize}
+            \item \structure{Why here:} the F-measure is the \emph{harmonic} mean of recall and precision --
+                  why not the ordinary (arithmetic) mean $\frac12(r+p)$?
+            \item Recall $r = \frac{\mathsf{TP}}{\mathsf{TP}+\mathsf{FN}}\in[0,1]$ (share of the ill we find),
+                  precision $p = \frac{\mathsf{TP}}{\mathsf{TP}+\mathsf{FP}}\in[0,1]$ (share of our alarms that are right)
+            \item Worked example (10 ill, 990 healthy), the trivial rule \structure{``everyone is ill''}:
+                  all 10 found, $r = 1$, but $p = \frac{10}{1000} = 0.01$
+            \item Classifier B: $r = 0.8$, $p = \frac{8}{58} = 0.14$. The arithmetic mean prefers the
+                  useless rule: $0.505 > 0.469$
+         \end{itemize}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=5.8cm, height=4.4cm, ybar, bar width=8pt, ymin=0, ymax=0.75,
+                  symbolic x coords={arith, geom, harm}, xtick=data,
+                  xticklabels={arithmetic, geometric, harmonic $F$}, ytick={0,0.25,0.5},
+                  tick label style={font=\tiny}, enlarge x limits=0.25,
+                  nodes near coords, nodes near coords style={font=\tiny, /pgf/number format/fixed,
+                     /pgf/number format/precision=3},
+                  legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none}, area legend]
+               \addplot[fill=PhilOrange, draw=none] coordinates {(arith,0.505) (geom,0.100) (harm,0.020)};
+               \addplot[fill=BaseColor, draw=none] coordinates {(arith,0.469) (geom,0.332) (harm,0.235)};
+               \legend{``everyone is ill'', classifier B}
+            \end{axis}
+         \end{tikzpicture}\\
+         {\scriptsize three ways to average $r$ and $p$}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} a summary measure must punish the classifier that is bad at one of the two
+      goals -- the arithmetic mean does not.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> The harmonic mean is: invert, average, invert back, which gives F = 2rp/(r+p). A small value has a huge inverse and
+%> dominates the average: 1/1 = 1 and 1/0.01 = 100, average 50.5, so F = 1/50.5, about 0.02. In general min ≤ harmonic
+%> ≤ geometric ≤ arithmetic ≤ max, so F is high only if both r and p are high.
+%>
+%> Figure (recall on the horizontal, precision on the vertical axis): the blue curves are lines of constant F (0.2,
+%> 0.5, 0.8); they hug the axes. The gray dashed straight lines are lines of constant arithmetic mean (0.2, 0.5, 0.8).
+%> The orange point "all ill" at (1, 0.01) sits right on the dashed 0.5 line but far below the F = 0.2 curve; B lies
+%> close to F = 0.2. Step 2 reveals the idea: the harmonic mean is a "soft minimum".
+\begin{frame}[t,geekbreak]{\geekbreak}{Why not average? (2/3) The smaller value decides}
+
+   % iso-F lines: p = F r / (2 r - F) for F = 0.2, 0.5, 0.8; iso-lines of (r + p)/2 dashed
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.6\textwidth}
+         \small
+         \begin{itemize}
+            \item Harmonic mean = invert, average, invert back:
+                  \begin{displaymath}
+                     F = \frac{1}{\frac12\left(\frac1r + \frac1p\right)} = \frac{2\,r\,p}{r+p}
+                  \end{displaymath}
+            \item A small value has a \structure{huge} inverse and dominates the average:
+                  $\frac11 = 1$, $\frac{1}{0.01} = 100$ $\Rightarrow$ $F = \frac{1}{50.5} = 0.02$
+            \item Always $\min \le \text{harmonic} \le \text{geometric} \le \text{arithmetic} \le \max$:
+                  $F$ is high only if \structure{both} $r$ and $p$ are high
+            \item Figure: along a blue line $F$ is constant -- it hugs the axes, so a tiny $p$ cannot be bought
+                  back with a large $r$
+         \end{itemize}
+      \end{column}
+      \begin{column}{.38\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=4.6cm, height=4.6cm, xmin=0, xmax=1, ymin=0, ymax=1,
+                  xlabel={\scriptsize recall}, ylabel={\scriptsize precision},
+                  xtick={0,0.5,1}, ytick={0,0.5,1}, tick label style={font=\tiny},
+                  xlabel style={yshift=4pt}, ylabel style={yshift=-6pt}]
+               \addplot[BaseColor, thick, domain=0.1111:1, samples=40] {0.2*x/(2*x-0.2)};
+               \addplot[BaseColor, thick, domain=0.3333:1, samples=40] {0.5*x/(2*x-0.5)};
+               \addplot[BaseColor, thick, domain=0.6667:1, samples=40] {0.8*x/(2*x-0.8)};
+               \addplot[gray, dashed, domain=0:0.4] {0.4-x};
+               \addplot[gray, dashed, domain=0:1] {1-x};
+               \addplot[gray, dashed, domain=0.6:1] {1.6-x};
+               \node[font=\tiny, BaseColor] at (axis cs:0.9,0.17) {$0.2$};
+               \node[font=\tiny, BaseColor] at (axis cs:0.9,0.42) {$0.5$};
+               \node[font=\tiny, BaseColor] at (axis cs:0.9,0.79) {$0.8$};
+               \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(1,0.01)};
+               \addplot[only marks, mark=*, mark size=1.5pt, FAUBlue] coordinates {(0.8,0.138)};
+               \node[font=\tiny, PhilOrange, anchor=south east] at (axis cs:1,0.01) {all ill};
+               \node[font=\tiny, FAUBlue, anchor=east] at (axis cs:0.78,0.14) {B};
+            \end{axis}
+         \end{tikzpicture}\\
+         {\tiny\color{BaseColor} iso-$F$ lines} {\tiny\color{gray} vs.\ dashed iso-lines of the arithmetic mean}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} the harmonic mean behaves like a ``soft minimum'' of recall and precision.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> Walk through the three steps: write 1/r = (TP+FN)/TP and 1/p = (TP+FP)/TP; add them and invert to get F = 2TP /
+%> (2TP + FP + FN). Classifier B: 16/(16+50+2) = 0.235. The true negatives (940) do not appear at all.
+%>
+%> In segmentation: with the true region R and the predicted region S as pixel sets, F = 2 |R ∩ S| / (|R| + |S|), the
+%> Dice coefficient. The Venn diagram shows it: the overlap is TP, R only is FN, S only is FP, everything outside is
+%> TN and ignored. Step 2 reveals the PR lesson: always check a measure on the trivial classifiers "always positive"
+%> and "always negative".
+\begin{frame}[t,geekbreak]{\geekbreak}{Why not average? (3/3) In counts: the Dice coefficient}
+
+   % classifier B: TP = 8, FP = 50, FN = 2: F = 16/68 = 0.235
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \small
+         \begin{enumerate}
+            \item Write the inverses with counts:
+                  $\frac1r = \frac{\mathsf{TP}+\mathsf{FN}}{\mathsf{TP}}$, \;
+                  $\frac1p = \frac{\mathsf{TP}+\mathsf{FP}}{\mathsf{TP}}$
+            \item Add them: $\frac1r + \frac1p = \frac{2\,\mathsf{TP}+\mathsf{FN}+\mathsf{FP}}{\mathsf{TP}}$, then
+                  \begin{displaymath}
+                     F = \frac{2}{\frac1r + \frac1p} = \frac{2\,\mathsf{TP}}{2\,\mathsf{TP}+\mathsf{FP}+\mathsf{FN}}
+                  \end{displaymath}
+            \item Classifier B: $F = \frac{16}{16+50+2} = 0.235$ -- the true negatives (940) do not appear at all
+         \end{enumerate}
+         In segmentation: true region $R$, predicted region $S$ (sets of pixels):
+         $F = \frac{2\,|R\cap S|}{|R|+|S|}$, the \structure{Dice coefficient}
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}[font=\scriptsize]
+            \fill[BaseColor!25] (0,0) circle (1);
+            \fill[PhilOrange!35] (1.2,0) circle (1);
+            \begin{scope}
+               \clip (0,0) circle (1);
+               \fill[NatGreen!45] (1.2,0) circle (1);
+            \end{scope}
+            \draw[BaseColor, thick] (0,0) circle (1);
+            \draw[PhilOrange, thick] (1.2,0) circle (1);
+            \node at (-.45,0) {$\mathsf{FN}$};
+            \node at (.6,0) {$\mathsf{TP}$};
+            \node at (1.65,0) {$\mathsf{FP}$};
+            \node[BaseColor, anchor=south] at (-.3,1.0) {true region $R$};
+            \node[PhilOrange, anchor=south] at (1.5,1.0) {prediction $S$};
+            \node[gray] at (.6,-1.35) {outside both: $\mathsf{TN}$ (ignored)};
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} a good summary measure must not be fooled by the trivial classifier --
+      check yours on ``always positive'' and ``always negative''.}
+\end{frame}
+
+
+%> Key point: a classifier with a fixed threshold is a single point in the ROC graph.
+%>
+%> Axes: horizontal 1 minus specificity = false positive rate, vertical sensitivity = true positive rate. Go through
+%> the numbered points: (1) top left corner, perfect -- all positives found, no false positives; (2) on the diagonal,
+%> random decision -- here half of the positives and half of the negatives correct, and in general every point on the
+%> diagonal is guessing; (3) low true positive rate but even lower false positive rate -- a conservative classifier
+%> whose positive decisions are strong evidence; (4) below the diagonal -- something goes really wrong, flipping its
+%> decisions would mirror it above the diagonal. The corners (0,0) and (1,1) are "always negative" and "always
+%> positive"; the unnumbered point is just another reasonable classifier.
 \begin{frame}[fragile]
    \frametitle{Performance Evaluation \cont}
 
    \structure{Receiver Operating Characteristic (ROC) Curves}
 
    \begin{itemize}
-      \item A classifier defines a single 2-d point in the ROC graph. \\[.7cm]
+      \item A classifier defines a single 2-d point in the ROC graph.
    \end{itemize}
 
-   \begin{columns}
-      \column{.4\linewidth}
-      \resizebox{1.4\linewidth}{!}{
+   \begin{columns}[c]
+      \column{.45\linewidth}
+      \resizebox{!}{.68\textheight}{
          \input{\texfigdir/roc.pstex_t}
       }
       %     
-      \column{.6\linewidth}
+      \column{.55\linewidth}
       \footnotesize
-      \vspace{-4.0cm}
       \begin{itemize}
          \item[(1)] Perfect classifier: no false positives, all negatives are classified as negatives
          \item[(2)] Random decision: half of positives are classified correctly, half of negatives are classified
@@ -483,22 +1410,143 @@
 
 
 
+%> Key point: a real example where one number, the eye pressure x, is thresholded.
+%>
+%> The two curves are the densities of the eye pressure for y = -1 (healthy, left) and y = +1 (glaucoma, right) with a
+%> threshold θ. Point at the four regions: true negatives (healthy below θ), false positives (healthy above θ), false
+%> negatives (ill below θ), true positives (ill above θ). Moving θ shrinks one error and grows the other -- the next
+%> Geek Break makes this quantitative.
 \begin{frame}
    \frametitle{Performance Evaluation \cont}
 
    \structure{Example:} Classification of glaucoma based on eye pressure
 
    \begin{center}
-      \includegraphics[width=.8\linewidth]{\jpgdir/gauss1d.\jpg}
+      \includegraphics[width=.8\linewidth,height=.62\textheight,keepaspectratio]{\jpgdir/gauss1d.\jpg}
    \end{center}
 \end{frame}
 
 
+%> Optional Geek Break (about 4 min for both parts; if short on time show only part 2's plot and punchline).
+%>
+%> Synthetic version of the glaucoma example: negatives N(0, 1) in orange, positives N(2.5, 1) in blue; decide
+%> "positive" (ill) if x > θ. False negatives: ill but x ≤ θ, the blue area left of θ. False positives: healthy but x
+%> > θ, the orange area right of θ. For θ = 1.6: 18 percent of the ill are missed and 5 percent of the healthy get a
+%> false alarm. The double arrow at the top: moving θ shrinks one area and grows the other. Step 2 reveals the idea:
+%> as long as the classes overlap, no threshold removes both errors.
+\begin{frame}[t,geekbreak]{\geekbreak}{Which mistake is worse? (1/2) One threshold, two errors}
+
+   % negatives N(x;0,1), positives N(x;2.5,1), threshold 1.6: FNR = Phi(-0.9) = 0.18, FPR = 1 - Phi(1.6) = 0.05
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.38\textwidth}
+         \centering
+         \begin{tikzpicture}[xscale=.68, yscale=5.6, >=stealth, font=\scriptsize]
+            % negatives N(0,1), positives N(2.5,1); threshold at 1.6
+            \fill[PhilOrange!40,domain=1.6:4,samples=30]
+               (1.6,0) -- plot (\x,{exp(-(\x)^2/2)/sqrt(2*pi)}) -- (4,0) -- cycle;
+            \fill[BaseColor!40,domain=-1.5:1.6,samples=30]
+               (-1.5,0) -- plot (\x,{exp(-(\x-2.5)^2/2)/sqrt(2*pi)}) -- (1.6,0) -- cycle;
+            \draw[PhilOrange,thick,domain=-3:4,samples=60] plot (\x,{exp(-(\x)^2/2)/sqrt(2*pi)});
+            \draw[BaseColor,thick,domain=-1.5:6,samples=60] plot (\x,{exp(-(\x-2.5)^2/2)/sqrt(2*pi)});
+            \draw[->] (-3,0) -- (6.3,0) node[below left]{$x$};
+            \draw[thick,dashed] (1.6,0) -- (1.6,.48) node[above]{$\theta$};
+            \draw[<->] (.9,.47) -- (2.3,.47);
+            \node[PhilOrange] at (-1.9,.32) {negative};
+            \node[BaseColor] at (4.9,.32) {positive};
+            \node[align=center] (fn) at (-.6,-.09) {false\\negatives};
+            \node[align=center] (fp) at (4.2,-.09) {false\\positives};
+            \draw[->,gray] (fn) -- (1.1,.03);
+            \draw[->,gray] (fp) -- (2.1,.03);
+         \end{tikzpicture}
+      \end{column}
+      \begin{column}{.6\textwidth}
+         \small
+         \begin{itemize}
+            \item \structure{Why here:} the glaucoma example decides by a single number -- and every
+                  choice of the threshold makes mistakes
+            \item Feature $x\in\real$ (eye pressure), threshold $\theta\in\real$: decide
+                  ``positive'' (ill) if $x > \theta$
+            \item \structure{False negative:} ill, but $x\le\theta$ -- area of the blue curve left of $\theta$;
+                  \structure{false positive:} healthy, but $x>\theta$ -- orange area right of $\theta$
+            \item Example $\theta = 1.6$: $18\,\%$ of the ill are missed, $5\,\%$ of the healthy get a false alarm.
+                  Moving $\theta$ shrinks one area and grows the other
+         \end{itemize}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} as long as the classes overlap, no threshold removes both errors.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> Two examples: in cancer screening a false alarm costs stress and further exams, but a missed early-stage tumor can
+%> cost a life. For casting gears, rejecting a good gear costs little (melt it and cast it again), but a missed flaw
+%> in an aircraft gear is catastrophic. The math treats both errors alike; the application sets the costs, often
+%> together with domain and ethics experts.
+%>
+%> Plot: the rate of missed ill (blue) grows with θ, the false alarm rate (orange) falls. With equal costs (and equal
+%> class frequencies) the best θ is 1.25, where the curves cross; if a miss costs ten times more, the best θ moves
+%> down to 0.33. Why costs move the boundary is derived in the Bayes chapter. Step 2 reveals the PR lesson.
+\begin{frame}[t,geekbreak]{\geekbreak}{Which mistake is worse? (2/2) The application decides}
+
+   % FNR(theta) = Phi(theta - 2.5), FPR(theta) = 1 - Phi(theta) (scipy.stats.norm.cdf), equal priors
+   % minimum of c_FN FNR + c_FP FPR: theta* = 1.25 - ln(c_FN/c_FP)/2.5 -> 1.25 (1:1), 0.33 (10:1)
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{itemize}
+            \item \structure{Cancer screening:} a false alarm costs stress and further exams --
+                  a missed early-stage tumor can cost a life
+            \item \structure{Casting gears:} rejecting a good gear costs little (melt it, cast it again) --
+                  a missed flaw in an aircraft gear is catastrophic
+            \item The math treats both errors alike; the \structure{application} sets the costs and thus
+                  $\theta$, often with domain and ethics experts: if a miss costs $10\times$ more, the best
+                  $\theta$ moves from $1.25$ to $0.33$
+            \item {\footnotesize\color{gray}(why costs move the boundary: see \emph{Unequal Costs Move the Threshold}
+                  in \emph{Bayes Classifier})}
+         \end{itemize}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=6cm, height=4.6cm, xmin=-1, xmax=4, ymin=0, ymax=1.05, axis lines=left,
+                  xlabel={\scriptsize threshold $\theta$}, ylabel={\scriptsize error rate},
+                  xtick={0,0.33,1.25,2,3,4}, xticklabels={$0$,,$1.25$,$2$,$3$,$4$}, ytick={0,0.5,1},
+                  tick label style={font=\tiny}, xlabel style={yshift=4pt}, ylabel style={yshift=-6pt}, clip=false]
+               \addplot[BaseColor, thick] coordinates {(-1.00,0.000) (-0.75,0.001) (-0.50,0.001) (-0.25,0.003)
+                  (0.00,0.006) (0.25,0.012) (0.50,0.023) (0.75,0.040) (1.00,0.067) (1.25,0.106) (1.50,0.159)
+                  (1.75,0.227) (2.00,0.309) (2.25,0.401) (2.50,0.500) (2.75,0.599) (3.00,0.691) (3.25,0.773)
+                  (3.50,0.841) (3.75,0.894) (4.00,0.933)};
+               \addplot[PhilOrange, thick] coordinates {(-1.00,0.841) (-0.75,0.773) (-0.50,0.691) (-0.25,0.599)
+                  (0.00,0.500) (0.25,0.401) (0.50,0.309) (0.75,0.227) (1.00,0.159) (1.25,0.106) (1.50,0.067)
+                  (1.75,0.040) (2.00,0.023) (2.25,0.012) (2.50,0.006) (2.75,0.003) (3.00,0.001) (3.25,0.001)
+                  (3.50,0.000) (3.75,0.000) (4.00,0.000)};
+               \draw[gray, dashed] (axis cs:1.25,0) -- (axis cs:1.25,0.95) node[above, font=\tiny, align=center] {equal\\costs};
+               \draw[NatGreen!70!black, dashed, thick] (axis cs:0.33,0) -- (axis cs:0.33,0.95)
+                  node[above, font=\tiny, align=center] {miss costs\\$10\times$};
+               \node[font=\tiny, BaseColor, anchor=north west] at (axis cs:2.9,0.6) {missed ill};
+               \node[font=\tiny, PhilOrange, anchor=south west] at (axis cs:-0.95,0.84) {false alarms};
+            \end{axis}
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} no threshold removes both errors -- shifting $\theta$ trades false negatives
+      against false positives, and the cost function decides.}
+\end{frame}
+
+
+%> Key point: sweeping the threshold produces the ROC curve.
+%>
+%> Classification is a threshold decision -- in general on the posterior with θ = 0.5, but here we threshold the eye
+%> pressure directly. For every θ between 0 and 40 we compute true and false positive rate. Lower thresholds give more
+%> hits but also more false alarms. Plotting all these points (sensitivity over 1 minus specificity) gives the ROC
+%> curve in the figure, which runs above the diagonal.
 \begin{frame}
    \frametitle{Performance Evaluation \cont}
 
    \begin{itemize}
-      \item Classification is a threshold decision (in general $\theta = 0.5$)
+      \item Classification is a threshold decision (on posteriors in general $\theta = 0.5$; here we threshold the eye pressure directly)
       \item The true positive rate and the false positive rate can be computed for different thresholds $\theta \in [0,40]$
       \item Higher true positive rates for lower thresholds, \\
         but then higher false positive rates, too!
@@ -506,40 +1554,311 @@
    \end{itemize}
 
    \begin{center}
-      \resizebox{.35\linewidth}{!}{
+      \resizebox{!}{.45\textheight}{
          \input{\texfigdir/roc1.pstex_t}
       }
    \end{center}
 \end{frame}
 
 
+%> Key point: each threshold is one point on the ROC curve; the curve itself is fixed by the two class densities.
+%>
+%> Same densities as the Geek Break: negatives N(0, 1) orange, positives N(2.5, 1) blue. Right plot: true positive
+%> rate 1 - Φ(θ - 2.5) over false positive rate 1 - Φ(θ), where Φ is the standard normal cumulative distribution; the
+%> shaded area is the AUC, about 0.96. Step 2: θ_1 = 0.5 gives the point (0.31, 0.98), and the first bullet appears --
+%> lowering θ moves the point up and to the right. Step 3: θ_2 = 1.6 gives (0.05, 0.82), the example from the Geek
+%> Break. Step 4: θ_3 = 2.5 gives (0.01, 0.50), and the second bullet: θ only picks a point on the fixed curve.
+%>
+%> Pitfall: θ increases from 1 to 3, but the points move down and to the left.
+\begin{frame}[t]
+   \frametitle{From Threshold to ROC Curve}
+   \demolink{01_introduction}{roc}
+
+   Negatives $\mathcal{N}(x;0,1)$ (\textcolor{PhilOrange}{orange}), positives $\mathcal{N}(x;2.5,1)$
+   (\textcolor{BaseColor}{blue}) -- the densities of ``Which mistake is worse?''; decide positive if $x > \theta$
+
+   \vspace{.1cm}
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.5\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=6.2cm, height=4.4cm, xmin=-3, xmax=5.5, ymin=0, ymax=0.5,
+                  axis lines=left, xlabel={\scriptsize $x$}, ytick=\empty, xtick={-2,0,2,4},
+                  tick label style={font=\tiny}, xlabel style={yshift=5pt}, clip=false]
+               \addplot[PhilOrange, thick, domain=-3:5.5, samples=80] {exp(-x^2/2)/sqrt(2*pi)};
+               \addplot[BaseColor, thick, domain=-3:5.5, samples=80] {exp(-(x-2.5)^2/2)/sqrt(2*pi)};
+               \only<2->{\draw[dashed, thick] (axis cs:0.5,0) -- (axis cs:0.5,0.45) node[above, font=\tiny]{1};}
+               \only<3->{\draw[dashed, thick] (axis cs:1.6,0) -- (axis cs:1.6,0.45) node[above, font=\tiny]{2};}
+               \only<4->{\draw[dashed, thick] (axis cs:2.5,0) -- (axis cs:2.5,0.45) node[above, font=\tiny]{3};}
+               \only<2->{\node[font=\tiny, anchor=west] at (axis cs:3.6,0.42) {$\theta_1 = 0.5$};}
+               \only<3->{\node[font=\tiny, anchor=west] at (axis cs:3.6,0.36) {$\theta_2 = 1.6$};}
+               \only<4->{\node[font=\tiny, anchor=west] at (axis cs:3.6,0.30) {$\theta_3 = 2.5$};}
+            \end{axis}
+         \end{tikzpicture}
+      \end{column}
+      \begin{column}{.5\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=4.6cm, height=4.6cm, xmin=0, xmax=1, ymin=0, ymax=1.02,
+                  xlabel={\scriptsize FPR $= 1-\Phi(\theta)$}, ylabel={\scriptsize TPR $= 1-\Phi(\theta-2.5)$},
+                  xtick={0,0.5,1}, ytick={0,0.5,1}, tick label style={font=\tiny},
+                  xlabel style={yshift=4pt}, ylabel style={yshift=-6pt}]
+               \addplot[draw=none, fill=BaseColor!15] coordinates {(0.000,0.000) (0.000,0.001) (0.000,0.003) (0.000,0.006) (0.000,0.012) (0.000,0.023) (0.000,0.040) (0.000,0.067) (0.000,0.106) (0.000,0.159) (0.001,0.227) (0.001,0.309) (0.003,0.401) (0.006,0.500) (0.012,0.599) (0.023,0.691) (0.040,0.773) (0.067,0.841) (0.106,0.894) (0.159,0.933) (0.227,0.960) (0.309,0.977) (0.401,0.988) (0.500,0.994) (0.599,0.997) (0.691,0.999) (0.773,0.999) (0.841,1.000) (0.933,1.000) (1.000,1.000)} \closedcycle;
+               \addplot[gray, dashed, domain=0:1] {x};
+               \addplot[BaseColor, thick] coordinates {(0.000,0.000) (0.000,0.001) (0.000,0.003) (0.000,0.006) (0.000,0.012) (0.000,0.023) (0.000,0.040) (0.000,0.067) (0.000,0.106) (0.000,0.159) (0.001,0.227) (0.001,0.309) (0.003,0.401) (0.006,0.500) (0.012,0.599) (0.023,0.691) (0.040,0.773) (0.067,0.841) (0.106,0.894) (0.159,0.933) (0.227,0.960) (0.309,0.977) (0.401,0.988) (0.500,0.994) (0.599,0.997) (0.691,0.999) (0.773,0.999) (0.841,1.000) (0.933,1.000) (1.000,1.000)};
+               \node[font=\scriptsize] at (axis cs:0.6,0.45) {AUC $\approx 0.96$};
+               \only<2->{\addplot[only marks, mark=*, mark size=1.6pt] coordinates {(0.309,0.977)};
+                  \node[font=\tiny, anchor=north west] at (axis cs:0.309,0.97) {1: $(0.31, 0.98)$};}
+               \only<3->{\addplot[only marks, mark=*, mark size=1.6pt] coordinates {(0.055,0.816)};
+                  \node[font=\tiny, anchor=west] at (axis cs:0.07,0.80) {2: $(0.05, 0.82)$};}
+               \only<4->{\addplot[only marks, mark=*, mark size=1.6pt] coordinates {(0.006,0.500)};
+                  \node[font=\tiny, anchor=west] at (axis cs:0.03,0.55) {3: $(0.01, 0.50)$};}
+            \end{axis}
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \vspace{.1cm}
+   \begin{itemize}
+      \item<2-> Lowering $\theta$ moves the point \structure{up and to the right} (more hits, more false alarms)
+      \item<4-> The curve is fixed by the two densities -- $\theta$ only picks a point on it
+   \end{itemize}
+\end{frame}
+
+
+%> Key point: the area under the ROC curve (AUC) summarizes the curve in one number.
+%>
+%> AUC = 1 is a perfect classifier, 0.5 is random guessing (the diagonal). Below 0.5 is worse than a coin flip;
+%> flipping all decisions gives 1 - AUC, so something went wrong. Interpretation: the AUC is the probability that a
+%> random positive sample gets a higher score than a random negative one -- the next Geek Break shows why.
+%>
+%> Last two bullets: true and false positive rates are each computed within one class, so they do not depend on how
+%> many samples each class has; hence the ROC curve is independent of the class priors, unlike recall-precision
+%> curves. Note: choosing the operating point on the curve still depends on priors and costs.
 \begin{frame}
    \frametitle{Performance Evaluation \cont}
 
    \begin{itemize}
-      \item Performance measure: \structure{area under curve} (AUC) \\[.3cm]
+      \item Performance measure: \structure{area under curve} (AUC)
+        \begin{itemize}
+           \item $\mathsf{AUC} = 1$: perfect classifier; $\mathsf{AUC} = 0.5$: random guessing (diagonal)
+           \item $\mathsf{AUC} < 0.5$: worse than a coin flip -- flipping the decisions gives $1-\mathsf{AUC}$;
+                 something went wrong
+           \item Interpretation: probability that a random positive sample gets a higher score than a random negative one
+        \end{itemize}
+        \vspace{.3cm}
       \item The true positive rate and the false positive rate do not depend on the total number of samples.
       \item Hence, the ROC curve is independent of the priors of both classes \\
         (as opposed to recall-precision-curves).
    \end{itemize}
 \end{frame}
 
+
+%> Optional Geek Break (about 6-8 min for all three parts; part 2 and part 3 can be skipped if short on time).
+%>
+%> The classifier gives each sample a score s (high means probably positive). Toy test set: positives with scores 0.9,
+%> 0.7, 0.4 (blue dots), negatives with 0.8, 0.3, 0.2 (orange squares). Form all 3 · 3 = 9 pairs of one positive and
+%> one negative. Green solid lines: the positive has the higher score, ranked correctly (7 pairs); red dashed lines:
+%> wrong order, 0.7 vs 0.8 and 0.4 vs 0.8. So a random pair is ranked correctly with probability 7/9, about 0.78. Step
+%> 2 reveals the claim: the area under this test set's ROC curve is exactly 7/9.
+\begin{frame}[t,geekbreak]{\geekbreak}{AUC as a probability (1/3) Count the ranked pairs}
+   \demolink{01_introduction}{auc}
+
+   % toy test set: positives 0.9, 0.7, 0.4; negatives 0.8, 0.3, 0.2 -> 7 of 9 pairs ranked correctly
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{itemize}
+            \item \structure{Why here:} the last slide claims that an \emph{area} is a \emph{probability} --
+                  let us check it on a tiny example
+            \item The classifier gives each sample a \structure{score} $s\in\real$ (high = ``probably positive'');
+                  test set with $n_+ = 3$ positives and $n_- = 3$ negatives
+            \item Form all $n_+\cdot n_- = 9$ pairs (one positive, one negative). A pair is
+                  \structure{ranked correctly} if the positive has the higher score: $s_+ > s_-$
+            \item Here $7$ of $9$ pairs are correct, only $0.7 < 0.8$ and $0.4 < 0.8$ are not:
+                  a random pair is correct with probability $\frac79 = 0.78$
+         \end{itemize}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}[x=5.2cm, y=1cm, font=\scriptsize, >=stealth]
+            \draw[->, gray] (0.12,-.35) -- (1.0,-.35) node[below left] {score $s$};
+            \foreach \t in {0.2,0.4,0.6,0.8} \draw[gray] (\t,-.3) -- (\t,-.4) node[below, font=\tiny] {\t};
+            \foreach \pp/\nn in {0.9/0.8,0.9/0.3,0.9/0.2,0.7/0.3,0.7/0.2,0.4/0.3,0.4/0.2}
+               \draw[NatGreen!70!black] (\pp,1.6) -- (\nn,.3);
+            \foreach \pp/\nn in {0.7/0.8,0.4/0.8}
+               \draw[RWRed, thick, dashed] (\pp,1.6) -- (\nn,.3);
+            \foreach \v in {0.9,0.7,0.4} \fill[BaseColor] (\v,1.6) circle (3pt) node[above=2pt, BaseColor] {$\v$};
+            \foreach \v in {0.8,0.3,0.2} {\fill[PhilOrange] (\v,.3) +(-3pt,-3pt) rectangle +(3pt,3pt);
+               \node[PhilOrange, below=3pt] at (\v,.3) {$\v$};}
+            \node[BaseColor, anchor=east] at (0.15,1.6) {positives};
+            \node[PhilOrange, anchor=east] at (0.15,.3) {negatives};
+         \end{tikzpicture}\\[.1cm]
+         {\scriptsize \textcolor{NatGreen!70!black}{solid}: $s_+ > s_-$ (7 pairs), \textcolor{RWRed}{dashed}: wrong order (2 pairs)}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Claim:} the area under the ROC curve of this test set is exactly $\frac79$.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> Sort the scores: 0.9 (positive), 0.8 (negative), 0.7 (+), 0.4 (+), 0.3 (-), 0.2 (-). Lower θ past one score after
+%> the other: a positive moves the curve up by 1/3, a negative to the right by 1/3. The curve is up, right, up, up,
+%> right, right. The unit square splits into 3 × 3 cells, one per (positive, negative) pair: columns are negatives,
+%> rows positives. A cell lies under the curve exactly if its positive came first. Green cells: 1 + 3 + 3 = 7; red:
+%> the two pairs with 0.8. Each cell has area 1/9, so AUC = 7/9.
+%>
+%> Step 2 reveals the idea: area under the staircase = fraction of correctly ranked pairs = Mann-Whitney U statistic
+%> divided by n_+ n_-. Likely question: ties? A tied pair counts one half (the curve goes diagonally through the
+%> cell).
+\begin{frame}[t,geekbreak]{\geekbreak}{AUC as a probability (2/3) The ROC staircase}
+
+   % same toy test set, sorted: 0.9+ 0.8- 0.7+ 0.4+ 0.3- 0.2-; cells under the curve: 1 + 3 + 3 = 7 of 9
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{enumerate}
+            \item Sort the scores from high to low and lower the threshold $\theta$ past one score after the other
+            \item A positive passes: $\mathsf{TPR}$ grows by $\frac1{n_+}$ -- \structure{step up};
+                  a negative passes: $\mathsf{FPR}$ grows by $\frac1{n_-}$ -- \structure{step right}
+            \item The unit square splits into $n_+\times n_-$ cells, one per (positive, negative) pair.
+                  A cell lies under the curve exactly if its positive came \structure{first}, i.\,e.\ $s_+ > s_-$
+            \item Each cell has area $\frac1{n_+ n_-}$, so
+                  $\mathsf{AUC} = \frac{\#\text{correct pairs}}{n_+ n_-} = \frac79$
+         \end{enumerate}
+         {\scriptsize\color{gray} Wilcoxon 1945, Mann \& Whitney 1947; AUC link: Hanley \& McNeil, \emph{Radiology} 1982}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}[scale=1.15, font=\scriptsize]
+            \fill[NatGreen!30] (0,0) rectangle (1,1);
+            \fill[NatGreen!30] (1,0) rectangle (3,3);
+            \fill[RWRed!20] (0,1) rectangle (1,3);
+            \draw[gray!60] (0,0) grid (3,3);
+            \draw[very thick, BaseColor] (0,0) -- (0,1) -- (1,1) -- (1,3) -- (3,3);
+            \foreach \x/\l in {0.5/0.8, 1.5/0.3, 2.5/0.2} \node[PhilOrange, below] at (\x,0) {$\l$};
+            \foreach \y/\l in {0.5/0.9, 1.5/0.7, 2.5/0.4} \node[BaseColor, left] at (0,\y) {$\l$};
+            \node[below] at (1.5,-.35) {$\mathsf{FPR}$ (negatives)};
+            \node[rotate=90, above] at (-.45,1.5) {$\mathsf{TPR}$ (positives)};
+            \node[RWRed!80!black, font=\tiny, align=center] at (.5,2) {$0.7, 0.4$\\below\\$0.8$};
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} area under the staircase = fraction of correctly ranked pairs -- the
+      Mann--Whitney $U$ statistic divided by $n_+ n_-$.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> With infinitely many samples we have score densities p(s|+) and p(s|-), TPR(θ) = P(s_+ > θ), FPR(θ) = P(s_- > θ).
+%> Lowering θ by a tiny dθ lets the negatives in that strip pass, so the curve moves right by p(θ|-) dθ, at height
+%> TPR(θ). Summing these thin strips (height times width) gives the integral of P(s_+ > θ) p(θ|-) dθ = P(s_+ > s_-).
+%>
+%> Right: with the Gaussians from "From Threshold to ROC Curve", the difference s_+ - s_- is Gaussian with mean 2.5
+%> and variance 1 + 1 = 2. The green area right of 0 is 0.961 = Φ(2.5/√2), the AUC from before; the red area 0.039 are
+%> the wrongly ranked pairs. Step 2 reveals the PR lesson: the AUC only depends on the ranking -- any monotone
+%> rescaling of the scores, and the priors, leave it unchanged.
+\begin{frame}[t,geekbreak]{\geekbreak}{AUC as a probability (3/3) Many samples: densities}
+
+   % s_+ ~ N(2.5,1), s_- ~ N(0,1) (densities of "From Threshold to ROC Curve"): s_+ - s_- ~ N(2.5, 2)
+   % AUC = Phi(2.5/sqrt 2) = 0.961 (scipy.stats.norm.cdf)
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \small
+         \begin{itemize}
+            \item Infinitely many samples: score densities $p(s|+)$, $p(s|-)$ and
+                  $\mathsf{TPR}(\theta) = P(s_+ > \theta)$, $\mathsf{FPR}(\theta) = P(s_- > \theta)$
+            \item Lower $\theta$ by a tiny $d\theta$: the negatives in that strip pass, the curve moves right by
+                  $d\,\mathsf{FPR} = p(\theta|-)\,d\theta$ -- a thin strip of height $\mathsf{TPR}(\theta)$
+            \item Sum the strips (``height $\times$ width''):
+                  \begin{displaymath}
+                     \mathsf{AUC} = \int_{-\infty}^{\infty} \underbrace{P(s_+ > \theta)}_{\text{positive above}}\,
+                     \underbrace{p(\theta|-)\,d\theta}_{\text{negative at }\theta} = P(s_+ > s_-)
+                  \end{displaymath}
+         \end{itemize}
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=5.6cm, height=4.2cm, axis lines=left, xmin=-3, xmax=7, ymin=0, ymax=0.34,
+                  xtick={0,2.5,5}, ytick=\empty, tick label style={font=\tiny},
+                  xlabel={\scriptsize $s_+ - s_-$}, xlabel style={yshift=5pt}, clip=false, samples=81]
+               \addplot[draw=none, fill=NatGreen!35, domain=0:7] {exp(-(x-2.5)^2/4)/3.5449} \closedcycle;
+               \addplot[draw=none, fill=RWRed!25, domain=-3:0] {exp(-(x-2.5)^2/4)/3.5449} \closedcycle;
+               \addplot[very thick, BaseColor, domain=-3:7] {exp(-(x-2.5)^2/4)/3.5449};
+               \draw[thick] (axis cs:0,0) -- (axis cs:0,0.3);
+               \node[font=\tiny, NatGreen!70!black] at (axis cs:3.6,0.08) {$0.961$};
+               \node[font=\tiny, RWRed, anchor=east] at (axis cs:-0.3,0.12) {$0.039$};
+               \node[font=\tiny, anchor=west] at (axis cs:0.1,0.31) {$s_+ > s_-$: correct};
+            \end{axis}
+         \end{tikzpicture}\\
+         {\scriptsize two Gaussians: $s_+ - s_-$ has mean $2.5$, variance $1 + 1 = 2$, so
+         $\mathsf{AUC} = \Phi(2.5/\sqrt2) \approx 0.96$ as on \emph{From Threshold to ROC Curve}
+         ($\Phi$: area under the standard normal curve up to its argument)}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} the AUC only depends on the ranking of the scores -- any monotone rescaling of
+      the classifier output leaves it unchanged, and so do the priors.}
+\end{frame}
+
+%> Key point: classifiers can be categorized in several ways, and the categories are not mutually exclusive.
+%>
+%> Statistical: describe the data by probability distributions. Parametric: a model with parameters, e.g. a line or a
+%> Gaussian with mean μ and covariance Σ. Nonparametric: use the training data directly, e.g. the k-nearest-neighbor
+%> classifier. Linear vs. nonlinear. A Gaussian classifier is both statistical and parametric.
+%>
+%> Figure: the query point x in the middle. Dashed circle: its single nearest neighbor is a blue sample (an outlier
+%> inside the orange region), so 1-NN says blue. Solid circle: the three nearest neighbors vote 2:1 for orange. 1-NN
+%> creates islands around single samples, k-NN smooths them; an odd k avoids ties for two classes.
 \begin{frame}
    \frametitle{Types of Classifiers}
+   \demolink{01_introduction}{knn}
 
    \structure{Different types of classifiers:}
 
-   \begin{itemize}
-      \item Statistical
-      \item Parametric
-      \item Nonparametric
-      \item Linear
-      \item Nonlinear
-      \item etc.
-   \end{itemize}
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \begin{itemize}
+            \item Statistical: describe the data by probability distributions
+            \item Parametric: a model with parameters, e.g.\ a line, or a Gaussian ($\vec\mu$, $\mat\Sigma$)
+            \item Nonparametric: use the training data directly, e.g.\ the \structure{(k-)nearest neighbor} classifier
+            \item Linear
+            \item Nonlinear
+            \item etc.
+         \end{itemize}
+         \vspace{.2cm}
+         The categories are \structure{not mutually exclusive}: a Gaussian classifier is statistical and parametric.
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}[scale=1.1, font=\tiny]
+            \foreach \p in {(0.62,0.3),(-0.25,0.62),(1.5,1.0),(1.3,-1.1),(0.9,1.5)}
+               \fill[PhilOrange] \p circle (2.2pt);
+            \foreach \p in {(0.3,-0.3),(-1.2,-0.5),(-1.0,-1.2),(-1.6,0.6),(-0.3,-1.4)}
+               \fill[BaseColor] \p circle (2.2pt);
+            \draw[thick] (-.07,-.07) -- (.07,.07) (-.07,.07) -- (.07,-.07);
+            \node[above left=-1pt,font=\scriptsize] at (0,0) {$\vec x$};
+            \draw[dashed,gray] (0,0) circle (.45);
+            \draw[gray] (0,0) circle (.78);
+            \node[black!70,font=\scriptsize,anchor=west] at (-1.8,-1.85) {dashed: 1-NN $\Rightarrow$ \textcolor{BaseColor}{blue} (outlier)};
+            \node[black!70,font=\scriptsize,anchor=west] at (-1.8,-2.15) {solid: 3-NN vote 2:1 $\Rightarrow$ \textcolor{PhilOrange}{orange}};
+         \end{tikzpicture}\\[.1cm]
+         \scriptsize 1-NN gives islands around single samples; $k$-NN smooths them (odd $k$ avoids ties for 2 classes)
+      \end{column}
+   \end{columns}
 \end{frame}
 
 
+%> Key point: the classifier is only as good as its training samples.
+%>
+%> More training samples are better. Supervised vs. unsupervised learning (formal definitions at the start of the next
+%> chapter). The computational cost of a classifier can depend on the training set size -- e.g. k-NN must store and
+%> search all samples. More data allows more parameters and more flexible models, at the cost of compute. Fewer
+%> parameters with the same performance are only possible by injecting knowledge about the task: the inductive bias.
+%> Transition: did deep learning make this knowledge obsolete?
 \begin{frame}
    \frametitle{Learning Phase}
 
@@ -547,8 +1866,219 @@
       \item Classifier is only as good as the training samples
       \item The more training samples the better! \\[.5cm]
       \item Distinction between \structure{supervised} and \structure{unsupervised} learning\\[.5cm]
-      \item Computational complexity of the classifier may depend on the size of the training set
+      \item Computational complexity of the classifier may depend on the size of the training set\\[.5cm]
+      \item More data allows more parameters and more flexible models -- at the cost of compute
+      \item Fewer parameters, same performance: only by injecting \structure{knowledge about the task}
+            (\structure{inductive bias})
    \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 3 min): does deep learning make hand-designed features obsolete?
+%>
+%> Rich Sutton's "Bitter Lesson" (2019, linked on the right): in the long run, general methods that use computation
+%> win. Yet humans still design the architectures, and successful ones echo classical feature extraction. Diagram:
+%> classical pipeline image, hand-designed filter bank, pooling, classifier; CNN: image, learned filters (convolution
+%> layer), pooling, repeated over L layers, classifier -- the same structure, only who picks the filters has changed.
+%>
+%> Third bullet: two ways to the inductive bias -- knowledge of the task (few parameters, little data) or lots of data
+%> and compute (huge models). Step 2 reveals the PR lesson: old ideas come back in new shapes.
+\begin{frame}[t,geekbreak]{\geekbreak}{Did deep learning make feature engineering obsolete?}
+
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.74\textwidth}
+         \small
+         \begin{itemize}
+            \setlength\itemsep{0.1cm}
+            \item \structure{Why here:} fewer parameters need \structure{knowledge about the task}. Rich Sutton's
+                  \structure{``Bitter Lesson''} (2019): in the long run, general methods that use computation win
+            \item Yet humans still design the \structure{architectures} -- and successful ones echo classical
+                  feature extraction: filter banks with pooling (below)
+            \item Two ways to the inductive bias: \structure{knowledge} of the task (few parameters, little data)
+                  or lots of \structure{data and compute} (huge models)
+         \end{itemize}
+      \end{column}
+      \begin{column}{.24\textwidth}
+         \centering
+         \geeklink{http://www.incompleteideas.net/IncIdeas/BitterLesson.html}{The Bitter Lesson}
+      \end{column}
+   \end{columns}
+
+   \begin{center}
+      \begin{tikzpicture}[font=\scriptsize, >=stealth, node distance=.35cm,
+            b/.style={draw, rounded corners=2pt, minimum height=.45cm, inner sep=2pt, fill=white}]
+         \node[anchor=east, gray] at (-.2,0) {classical:};
+         \node[b, anchor=west] (i1) at (0,0) {image};
+         \node[b, right=of i1, draw=PhilOrange] (f1) {hand-designed filter bank};
+         \node[b, right=of f1] (p1) {pooling};
+         \node[b, right=of p1] (c1) {classifier};
+         \node[anchor=east, gray] at (-.2,-.65) {CNN:};
+         \node[b, anchor=west] (i2) at (0,-.65) {image};
+         \node[b, right=of i2, draw=BaseColor] (f2) {learned filters (conv.\ layer)};
+         \node[b, right=of f2] (p2) {pooling};
+         \node[b, right=of p2] (c2) {$\times L$ layers, classifier};
+         \foreach \u/\v in {i1/f1,f1/p1,p1/c1,i2/f2,f2/p2,p2/c2} \draw[->] (\u) -- (\v);
+      \end{tikzpicture}\\
+      {\scriptsize same structure -- only who picks the filters has changed}
+   \end{center}
+
+   \punchline{\textbf{PR lesson:} old ideas keep coming back in new shapes -- know the classics, and you can
+      build them into modern networks.}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for all three parts; parts 1 and 2 are worth it because the Gaussian appears in
+%> almost every chapter).
+%>
+%> Read the multivariate Gaussian from the inside out. x in R^d is the sample, μ the mean, Σ the covariance matrix.
+%> First center (x - μ), then normalize with the inverse covariance, which gives the squared distance r^2 = (x - μ)^T
+%> Σ^-1 (x - μ) in units of the spread. The exponential exp(-r^2/2) turns the distance into a similarity between 0 and
+%> 1. The factor 1 over the square root of det(2πΣ) makes the density integrate to 1.
+%>
+%> Plot: e^(-r^2/2) is 1 at r = 0 and 0.37 at r = √2 (orange point) -- every step away from μ lowers the weight
+%> quickly. Pitfall: the label "distance to probability" is informal; the result is a density value and can exceed 1
+%> for a narrow Gaussian. Step 2 reveals the idea.
+\begin{frame}[t,geekbreak]{\geekbreak}{Memorize equations? (1/3) An equation is an algorithm}
+   \demolink{01_introduction}{gaussian}
+
+   % g(r) = exp(-r^2/2): g(0) = 1, g(1) = 0.61, g(sqrt 2) = 0.37, g(2) = 0.14
+   \structure{Why here:} the Gaussian appears in almost every chapter -- read it, do not memorize it.
+   Sample $\vec x\in\real^d$ ($d$ features), mean $\vec\mu\in\real^d$, covariance matrix $\mat\Sigma\in\real^{d\times d}$
+   {\footnotesize (capital Greek sigma: how strongly the features vary and vary together)}:
+   \begin{displaymath}
+      \mathcal N(\vec x;\vec\mu,\mat\Sigma) =
+      \underbrace{\frac{1}{\sqrt{\det(2\pi\mat\Sigma)}}}_{\text{\scriptsize\color{gray} integrates to 1}}\,
+      \;\underbrace{\exp}_{\substack{\text{\scriptsize\color{gray}distance $\to$}\\\text{\scriptsize\color{gray}probability}}}
+      \Big( -\tfrac12\,
+      \underbrace{(\vec x-\vec\mu)^T\,\mat\Sigma^{-1}\,(\vec x-\vec\mu)}_{\substack{\text{\scriptsize\color{gray}normalize by $\mat\Sigma$, then}\\
+            \text{\scriptsize\color{gray}squared $L_2$ distance $r^2$}}}
+      \Big)
+   \end{displaymath}
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.58\textwidth}
+         \small
+         \begin{itemize}
+            \item Read from the inside out: how \structure{far} is $\vec x$ from the center (in units of the
+                  spread)? Then turn the distance $r\ge 0$ into a \structure{similarity} $e^{-r^2/2}\in(0,1]$
+            \item $r = 0$: weight $1$; every step away from $\vec\mu$ lowers the weight quickly
+         \end{itemize}
+      \end{column}
+      \begin{column}{.4\textwidth}
+         \centering
+         \begin{tikzpicture}
+            \begin{axis}[width=5.2cm, height=3.0cm, axis lines=left, xmin=0, xmax=3.2, ymin=0, ymax=1.1,
+                  xtick={0,1.414,3}, xticklabels={$0$,$\sqrt2$,$3$}, ytick={0,0.37,1},
+                  tick label style={font=\tiny}, xlabel={\scriptsize distance $r$}, xlabel style={yshift=5pt}]
+               \addplot[BaseColor, thick, domain=0:3.2, samples=50] {exp(-x^2/2)};
+               \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(1.414,0.368)};
+               \node[font=\scriptsize, BaseColor, anchor=south west] at (axis cs:1.2,0.6) {$e^{-r^2/2}$};
+            \end{axis}
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} three steps -- center, normalize, measure the distance -- and one function that turns
+      distance into probability.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from the previous part.
+%>
+%> Example: d = 2, μ = (0, 0), Σ = diag(4, 1), i.e. standard deviation 2 along x_1 and 1 along x_2, and x = (2, 1). Go
+%> through the five steps: center gives (2, 1); normalize each coordinate by its standard deviation gives (1, 1);
+%> squared distance r^2 = 1 + 1 = 2 (the same as 4/4 + 1/1); to probability e^-1 = 0.37; scale by 1 over the square
+%> root of det(2πΣ) = 1/(4π) = 0.080, so the density is 0.029.
+%>
+%> Figure: top, original space with ellipses of equal r (r = 1 and r = 2); x lies between them. Bottom, after
+%> normalization the ellipses become circles and x is at distance √2. Note: the plain Euclidean distance would be √5
+%> -- the normalization matters. Step 2 reveals the idea.
+\begin{frame}[t,geekbreak]{\geekbreak}{Memorize equations? (2/3) Run the algorithm by hand}
+
+   % mu = 0, Sigma = diag(4, 1), x = (2, 1): normalized (1, 1), r^2 = 2 (Euclidean ||x - mu||^2 = 5)
+   % 1/sqrt(det(2 pi Sigma)) = 1/(4 pi) = 0.0796; density = 0.0796 * exp(-1) = 0.0293 (numpy)
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         $d = 2$, $\vec\mu = (0, 0)^T$, $\mat\Sigma = \mathrm{diag}(4, 1)$ (std.\ deviation $2$ along $x_1$, $1$ along $x_2$),
+         $\vec x = (2, 1)^T$:
+         \begin{enumerate}
+            \item \structure{Center:} $\vec x - \vec\mu = (2, 1)^T$
+            \item \structure{Normalize:} divide each coordinate by its std.\ deviation: $(1, 1)^T$ --
+                  the ellipse becomes a circle
+            \item \structure{Squared distance:} $r^2 = 1^2 + 1^2 = 2$ \;(this is
+                  $(\vec x-\vec\mu)^T\mat\Sigma^{-1}(\vec x-\vec\mu) = \frac44 + \frac11$)
+            \item \structure{To probability:} $e^{-r^2/2} = e^{-1} = 0.37$
+            \item \structure{Scale:} $\frac{1}{\sqrt{\det(2\pi\mat\Sigma)}} = \frac{1}{4\pi} = 0.080$
+                  $\Rightarrow$ $\mathcal N = 0.029$
+         \end{enumerate}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}[scale=.5, font=\scriptsize, >=stealth]
+            \draw[->, gray] (-4.4,0) -- (4.6,0) node[below] {$x_1$};
+            \draw[->, gray] (0,-2.4) -- (0,2.6) node[left] {$x_2$};
+            \draw[BaseColor] (0,0) ellipse (2 and 1);
+            \draw[BaseColor!50] (0,0) ellipse (4 and 2);
+            \draw[->, thick, PhilOrange] (0,0) -- (2,1);
+            \fill[PhilOrange] (2,1) circle (3pt) node[above right=-1pt] {$\vec x$};
+            \node[BaseColor, anchor=north] at (2.2,-1.1) {$r = 1$};
+            \node[BaseColor!60, anchor=north west] at (2.9,-1.4) {$r = 2$};
+         \end{tikzpicture}\\[-.05cm]
+         {\scriptsize original: ellipses of equal $r$}\\[.1cm]
+         \begin{tikzpicture}[scale=.5, font=\scriptsize, >=stealth]
+            \draw[->, gray] (-2.4,0) -- (2.6,0) node[below] {$x_1/2$};
+            \draw[->, gray] (0,-1.6) -- (0,1.9) node[left] {$x_2$};
+            \draw[BaseColor] (0,0) circle (1);
+            \draw[BaseColor!50, dashed] (0,0) circle (1.414);
+            \draw[->, thick, PhilOrange] (0,0) -- (1,1);
+            \fill[PhilOrange] (1,1) circle (3pt) node[right] {$r = \sqrt2$};
+         \end{tikzpicture}\\[-.05cm]
+         {\scriptsize normalized: circles}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{Idea:} once you know what each step does, you can rebuild the formula -- and code it.}
+\end{frame}
+
+%> Optional Geek Break (about 1-2 min): continued; skippable.
+%>
+%> Computer science is largely translation work: describe a real-world problem mathematically so that it becomes
+%> computable and efficiently solvable. Recognizing structure gives fast algorithms (FFT, CT reconstruction);
+%> recognizing patterns connects concepts, e.g. p log p in a derivation means: think entropy (Logistic Regression II).
+%>
+%> Diagram: world (which flower is this?) -- model -- math (x in R^2, Gaussians p(x|y)) -- derive -- algorithm (argmax
+%> over y of p(y) p(x|y)) -- compute -- answer (class y*). The algorithm box is exactly the Bayes decision rule of the
+%> next chapter. Step 2 reveals the PR lesson, the key message of the course: a loss function plus optimization
+%> describes all the methods we will see.
+\begin{frame}[t,geekbreak]{\geekbreak}{Memorize equations? (3/3) Computer science translates}
+
+   \begin{columns}[T,onlytextwidth]
+      \begin{column}{.56\textwidth}
+         \small
+         \begin{itemize}
+            \item Computer science is largely \structure{translation work}: describe a real-world problem mathematically,
+                  so that it becomes computable and efficiently solvable.
+            \item Recognizing \structure{structure} gives fast algorithms: the FFT and CT reconstruction exploit the
+                  mathematical structure of their problems.
+            \item Recognizing \structure{patterns} connects concepts: $p \log p$ in a derivation \;$\Rightarrow$\;
+                  think entropy (see \emph{Logistic Regression II}).
+         \end{itemize}
+      \end{column}
+      \begin{column}{.42\textwidth}
+         \centering
+         \begin{tikzpicture}[font=\scriptsize, >=stealth, node distance=.32cm,
+               b/.style={draw, rounded corners=2pt, text width=3.6cm, align=center, inner sep=3pt, fill=white}]
+            \node[b] (w) {\textbf{world:} which flower is this?};
+            \node[b, below=of w, draw=PhilOrange] (m) {\textbf{math:} $\vec x\in\real^2$, Gaussians $p(\vec x|y)$};
+            \node[b, below=of m, draw=BaseColor] (a) {\textbf{algorithm:} $\argmax_y\, p(y)\,p(\vec x|y)$};
+            \node[b, below=of a] (r) {\textbf{answer:} the flower is of class $y^*$};
+            \foreach \u/\v/\l in {w/m/model, m/a/derive, a/r/compute}
+               \draw[->, thick, gray] (\u) -- (\v) node[midway, right, font=\tiny] {\l};
+         \end{tikzpicture}
+      \end{column}
+   \end{columns}
+
+   \punchline{\textbf{PR lesson:} the key message of this course -- a few general mathematical tools
+      (a loss function plus optimization) describe all the machine learning methods we will see.}
 \end{frame}
 
 
@@ -557,16 +2087,20 @@
 \ifnosummary
    \subsection{Literature}
 
+   %> Key point: the three standard textbooks for this course.
+   %>
+   %> Duda, Hart, Stork, Pattern Classification -- the classic for this lecture; Hastie, Tibshirani, Friedman, The
+   %> Elements of Statistical Learning -- freely available at the given URL; Bishop, Pattern Recognition and Machine
+   %> Learning. The prices are historic. Mention that the notation of our slides is what counts for the exam.
    \begin{frame}
       \frametitle{Literature}
 
-      \begin{columns}
+      \begin{columns}[T]
 
          \column{.8\linewidth}
          \small
-         \vspace{-1.25cm}
          \begin{itemize}
-            \item Richard O. Duda, Peter E. Hart, David G. Stock: \\
+            \item Richard O. Duda, Peter E. Hart, David G. Stork: \\
               \structure{Pattern Classification}, 2nd edition, \\
               John Wiley \& Sons, New York, 2001, EUR 114.45 \\[.5cm]
 
@@ -574,7 +2108,7 @@
               \structure{The Elements of Statistical Learning -- \\
                  Data Mining, Inference, and Prediction}, \\
               2nd edition, Springer, New York, 2009, EUR 71.05 \\
-              {\small \url{http://www-stat.stanford.edu/~tibs/ElemStatLearn/}} \\[.5cm]
+              {\small \url{https://hastie.su.domains/ElemStatLearn/}} \\[.5cm]
 
             \item Christopher M.\ Bishop: \\
               \structure{Pattern Recognition and Machine Learning}, \\
@@ -582,18 +2116,20 @@
          \end{itemize}
 
          \column{.2\linewidth}
-         \includegraphics[width=.5\linewidth]{\jpgdir/duda.\jpg} \\[.5cm]
-         \includegraphics[width=.5\linewidth]{\jpgdir/hastie.\jpg} \\[.4cm]
-         \includegraphics[width=.5\linewidth]{\jpgdir/bishop.\jpg}
+         \includegraphics[height=.22\textheight]{\jpgdir/duda.\jpg} \\[.2cm]
+         \includegraphics[height=.22\textheight]{\jpgdir/hastie.\jpg} \\[.2cm]
+         \includegraphics[height=.22\textheight]{\jpgdir/bishop.\jpg}
       \end{columns}
    \end{frame}
 
 
+   %> Key point: further reading. Duda, Hart, Stork again, and Niemann's German textbook "Klassifikation von Mustern"
+   %> (2nd revised edition, 2003), which is available online at the given link. Just point to them.
    \begin{frame}
       \frametitle{Further Readings}
 
       \begin{itemize}
-         \item Richard O. Duda, Peter E. Hart, David G. Stock: \\
+         \item Richard O. Duda, Peter E. Hart, David G. Stork: \\
            \structure{Pattern Classification}, 2nd edition, \\
            John Wiley \& Sons, New York, 2001, EUR 114.45 \\[.5cm]
          \item H.\ Niemann: \\
@@ -606,11 +2142,18 @@
 
 \subsection{Comprehensive Questions}
 
+%> Key point: questions to check understanding of the chapter; each step reveals the next one.
+%>
+%> Use them as a short recap or exam preparation; let the students answer briefly. Expected answers: feature vectors
+%> are the numbers extracted from a pattern that the classifier works on; the postulates say when classification makes
+%> sense (representative sample, features, compact and separable classes, structure, similarity); training samples are
+%> needed to learn the classifier's parameters; performance is tested on unseen data with confusion matrix,
+%> recognition rate or UAR, recall and precision, F-measure, ROC and AUC.
 \begin{frame}
    \frametitle{Comprehensive Questions}
 
    \begin{itemize}
-      \item What are features vectors? \\[.7cm] \pause
+      \item What are feature vectors? \\[.7cm] \pause
       \item What are the postulates of pattern recognition? \\[.7cm] \pause
       \item Why do we need training samples? \\[.7cm] \pause
       \item How can we test the performance of our classifier?

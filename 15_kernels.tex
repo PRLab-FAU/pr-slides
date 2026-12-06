@@ -1,7 +1,21 @@
+%> This chapter turns the linear SVM into a non-linear classifier: map the data with a feature transform φ and
+%> replace every inner product by a kernel function k. We discuss which functions are valid kernels (positive
+%> semidefinite kernel matrix, Mercer), apply the trick to PCA (kernel PCA), and build kernels for non-vectorial
+%> data: sequences (DTW) and probability models (Fisher kernels).
 \section{Kernels}
 
 \subsection{Motivation}
 
+%> Key point: linear decision boundaries are limited, and a non-linear feature transform followed by a linear
+%> classifier is the way out.
+%>
+%> The bullets appear one by one: (1) a hyperplane is often too simple; (2) data that are not linearly separable
+%> cannot be classified, e.g. one class surrounded by the other; (3) noisy data cause problems (the soft margin helps
+%> only partly); (4) the formulation needs vectors, so sequences or strings are excluded; we come back to this with
+%> string kernels at the end of the chapter.
+%>
+%> The possible solution: map the data into a higher dimensional space where a linear classifier works. Transition:
+%> first recall where inner products appear in the SVM.
 \begin{frame}
 	\frametitle{Motivation}
 
@@ -25,11 +39,19 @@
 \end{frame}
 
 
+%> Key point: recap from Support Vector Machines II. Both the decision function and the dual problem use the samples
+%> only through inner products.
+%>
+%> Step 1: the decision function f(x) = Σ λ_i y_i x_i^T x + α_0, obtained by inserting α = Σ λ_i y_i x_i. Step 2: the
+%> dual problem in λ, whose objective contains x_i^T x_j. (Written here for the hard margin; with soft margin the
+%> constraint is 0 ≤ λ_i ≤ c.) Step 3: the conclusion, which is the basis of the whole chapter: x_i, x_j and x appear
+%> only in inner products, in training and in classification.
 \begin{frame}
 	\frametitle{Dual Representation}
 
 	\begin{itemize}
-		\item The SVM \structure{decision boundary} can be rewritten in dual form:
+		\item The SVM \structure{decision boundary} can be rewritten in dual form
+		      {\footnotesize (derived in \emph{Support Vector Machines II})}:
 		      {\small
 		      \begin{displaymath}
 			      f(\vec x) =
@@ -58,6 +80,15 @@
 \end{frame}
 
 
+%> Key point: the SVM is not special; the perceptron can also be written with inner products only.
+%>
+%> Step through the overlays: the perceptron starts with zero weights and adds y_i x_i for every misclassified sample
+%> (and y_i to the bias), so the final weight vector is the sum of y_i x_i over the set E of samples that triggered
+%> an update. Inserting this into the decision function F(x) gives (Σ y_i x_i)^T x + Σ y_i, and pulling the inner
+%> product inside the sum gives Σ y_i ⟨x_i, x⟩ + Σ y_i.
+%>
+%> Remarks for questions: a sample that triggered several updates appears several times in E. With a kernel in place
+%> of ⟨x_i, x⟩ this becomes the kernel perceptron.
 \begin{frame}
 	\frametitle{Inner Product and the Perceptron}
 
@@ -68,18 +99,29 @@
 		&=& \left (\sum_{i\in \cal E} y_i\cdot \vec x_i \right)^T \vec x + \sum_{i\in \cal E} y_i \quad \\[.5cm] \pause
 		&=& \sum_{i\in \cal E} y_i\cdot \langle \vec x_i, \vec x\rangle + \sum_{i\in \cal E} y_i
 	\end{eqnarray*}
+
+	{\footnotesize (perceptron weights $=$ sum of the samples that triggered an update: see \emph{Rosenblatt's Perceptron})}
 \end{frame}
 
 
 \subsection{Feature Transforms}
 
+%> Key point: choose a transform φ from R^d to R^D such that the transformed samples become linearly separable.
+%>
+%> Step 1 shows the definition. Step 2 shows the original space: one class inside a disk around the origin, the other
+%> class around it, not separable by a line. Step 3 shows the transformed space with φ(x) = (x_1², x_2²): the disk
+%> x_1² + x_2² < r² becomes the region below the straight line z_1 + z_2 = r², so a linear classifier works. Step 4
+%> draws the corresponding boundary back in the original space: the straight line becomes the circle.
+%>
+%> Note: here D = d = 2. What matters is the non-linearity of φ, not only a higher dimension.
 \begin{frame}{Feature Transforms}
+	\demolink{15_kernels}{feature-transforms}
 
 	We select a \structure{feature transform $\phi: \real^d \rightarrow \real^D$}, $D \ge d$, such that \\
 	the resulting features $\phi(\vec x_i)$, $i=1,2,\dots, m$, are linearly separable. \pause
 
 	\begin{figure}
-		\resizebox{.95\linewidth}{!}{
+		\resizebox{!}{.5\textheight}{
 			\alt<4->{
 				\input{\texfigdir/quadratic_features1b.pstex_t}
 			}{
@@ -93,12 +135,19 @@
 \end{frame}
 
 
+%> Key point: the transform has to fit the data; when the classes are not centered at the origin, squares alone are
+%> not enough.
+%>
+%> Step 1: the same kind of data, but the inner class is shifted away from the origin. Step 2: with φ(x) = (x_1²,
+%> x_2²) the classes still overlap in the transformed space. Step 3: add x_2 as a third feature; in this 3-D space
+%> the classes are linearly separable (see the 3-D plot). Reason: a circle around a shifted center (a, b) contains
+%> (x_2 − b)² = x_2² − 2b x_2 + b², so a linear term in x_2 is needed (here only x_2, since the shift is along x_2).
 \begin{frame}{Feature Transforms \cont}
 
 	\structure{Second Example:} data is not centered\\ \phantom{q}
 
 	\begin{figure}
-		\resizebox{1\linewidth}{!}{
+		\resizebox{!}{.5\textheight}{
 			\input{\texfigdir/quadratic_features3.pstex_t}
 			\qquad \qquad \qquad \qquad \pause
 			\alt<3->{
@@ -118,6 +167,13 @@
 \end{frame}
 
 
+%> Key point: any quadratic decision boundary becomes linear after a suitable feature map.
+%>
+%> Step 1: a general quadratic function f(x) = a_0 + a_1 x_1² + a_2 x_2² + a_3 x_1 x_2 + a_4 x_1 + a_5 x_2; its zero
+%> set (an ellipse, parabola or hyperbola) is not a line. Step 2: with φ(x) = (x_1², x_2², x_1 x_2, x_1, x_2), f is
+%> linear in φ(x): f = a_0 + (a_1, ..., a_5)^T φ(x). The constant a_0 plays the role of the bias, which is why no
+%> constant 1 is needed in φ. So D = 5 for d = 2; for higher degrees and dimensions D grows very fast, which
+%> motivates kernels.
 \begin{frame}
 	\frametitle{Feature Transforms \cont}
 
@@ -142,6 +198,12 @@
 \end{frame}
 
 
+%> Key point: distances in the transformed space can be computed from inner products alone.
+%>
+%> Steps: the squared distance is the inner product of the difference with itself; expanding gives ⟨φ(x), φ(x)⟩ − 2
+%> ⟨φ(x), φ(x')⟩ + ⟨φ(x'), φ(x')⟩, just as (a − b)² = a² − 2ab + b². Conclusion on the last click: we never need φ
+%> itself if we can evaluate the inner products. So distance-based methods (e.g. nearest neighbor) can also be
+%> kernelized.
 \begin{frame}
 	\frametitle{Feature Transforms \cont}
 
@@ -160,6 +222,12 @@
 \end{frame}
 
 
+%> Key point: in the SVM, a feature transform only replaces x_i^T x by ⟨φ(x_i), φ(x)⟩.
+%>
+%> Step 1: the decision function f(x) = Σ λ_i y_i ⟨φ(x_i), φ(x)⟩ + α_0. Step 2: the dual problem with ⟨φ(x_i),
+%> φ(x_j)⟩ in place of x_i^T x_j (hard margin version; with soft margin 0 ≤ λ_i ≤ c). Everything else stays the same:
+%> the SVM is a linear SVM in the transformed space. The remaining problem: φ(x) may be huge, which the next slide
+%> solves.
 \begin{frame}
 	\frametitle{Feature Transforms \cont}
 
@@ -192,8 +260,15 @@
 
 \subsection{Kernel Functions}
 
+%> Key point: definition of a kernel function: a symmetric function k(x, x') that equals the inner product ⟨φ(x),
+%> φ(x')⟩ for some feature map φ.
+%>
+%> Stress the note: evaluating k directly is usually much cheaper than computing φ(x) and φ(x') and then their inner
+%> product; φ may even be infinite-dimensional. The next slide shows a concrete example. Pitfall: the definition
+%> requires that such a φ exists; not every symmetric function qualifies (see Mercer later and the DTW Geek Break).
 \begin{frame}
 	\frametitle{Kernel Functions}
+	\demolink{15_kernels}{kernel-functions}
 
 	\begin{citeblock}{Definition}
 
@@ -201,7 +276,7 @@
 		\begin{displaymath}
 			k(\vec x, \vec x') = \langle\phi(\vec x), \phi(\vec x')\rangle
 		\end{displaymath}
-		for any feature mapping $\phi$.
+		for some feature mapping $\phi$.
 	\end{citeblock}
 	\pspread
 
@@ -210,9 +285,59 @@
 	Usually the evaluation of the kernel function is much easier than the computation of transformed features followed by the inner product.
 \end{frame}
 
-
+%> Key point: k(x, x') = (x^T x')² computes the inner product of a 3-D feature map without ever building it.
+%>
+%> Walk through the two roads with x = (1,2) and x' = (3,1). Upper road: map with φ(x) = (x_1², √2 x_1 x_2, x_2²),
+%> giving (1, 2√2, 4) and (9, 3√2, 1); the inner product is 9 + 12 + 4 = 25. Lower road: x^T x' = 3 + 2 = 5, squared
+%> 25. Same number. The √2 is needed so that the mixed term 2 x_1 x_2 x_1' x_2' of the expanded square comes out
+%> right.
+%>
+%> After the click, the cost: for the kernel (x^T x')^5 on 16 × 16 images (d = 256), the explicit φ would contain all
+%> monomials of degree 5, about 9.5 billion features (260 choose 5), while the kernel needs 256 products, one sum and
+%> one power.
 \begin{frame}
 	\frametitle{Kernel Functions \cont}
+
+	\structure{Example:} $k(\vec x, \vec x') = (\vec x^T\vec x')^2$ on $\real^2$ with
+	$\phi(\vec x) = \left({x_1}^2, \sqrt2\, x_1 x_2, {x_2}^2\right)^T \in \real^3$ \\[.2cm]
+	Two roads to the same number: \\[.1cm]
+
+	\begin{center}
+		\begin{tikzpicture}[>=stealth,
+				box/.style={draw=BaseColor,thick,rounded corners=2pt,fill=BaseColor!8,inner sep=4pt,font=\small,align=center},
+				lab/.style={font=\scriptsize,sloped}]
+			\node[box] (in) at (0,0) {$\vec x = (1,2)^T$ \\[1mm] $\vec x' = (3,1)^T$};
+			\node[box,draw=PhilOrange,fill=PhilOrange!8] (phi) at (5,1.35)
+				{$\phi(\vec x) = (1,\, 2\sqrt2,\, 4)^T$ \\[1mm] $\phi(\vec x') = (9,\, 3\sqrt2,\, 1)^T$};
+			\node[box] (ip) at (5,-1.35) {$\vec x^T\vec x' = 3 + 2 = 5$};
+			\node[box,draw=NatGreen,fill=NatGreen!10] (out) at (10,0) {$k(\vec x, \vec x') = 25$};
+			\draw[->,thick,PhilOrange] (in) -- node[above,lab]{map with $\phi$} (phi);
+			\draw[->,thick,PhilOrange] (phi) -- node[above,lab]{$9 + 12 + 4$} (out);
+			\draw[->,thick,BaseColor] (in) -- node[below,lab]{inner product in $\real^2$} (ip);
+			\draw[->,thick,BaseColor] (ip) -- node[below,lab]{square: $5^2$} (out);
+		\end{tikzpicture}
+	\end{center}
+	\pause
+
+	\structure{Cost:} $k(\vec x, \vec x') = (\vec x^T\vec x')^5$ for $16\times 16$ images ($d = 256$):
+	\begin{itemize}
+		\item explicit $\phi$: all monomials of degree 5, i.\,e.\ $\binom{260}{5} \approx 9.5\cdot 10^9$ features
+		\item kernel: 256 products, one sum, one power
+	\end{itemize}
+\end{frame}
+
+
+%> Key point: the kernel matrix (Gram matrix) K collects the kernel values of all pairs of training samples: K_ij =
+%> ⟨φ(x_i), φ(x_j)⟩ = k(x_i, x_j). It is an m × m matrix, and it is all the SVM dual needs.
+%>
+%> Interpretation: entries are similarities in feature space. Example on the right: ten 1-D samples, sorted, Gaussian
+%> kernel e^(−(x_i − x_j)²). Dark means similar: the diagonal is 1 (each sample is identical to itself), neighbors
+%> have large values, distant samples almost 0. The colored dots on the border mark the classes: the four middle
+%> samples are +1 (blue), the outer ones −1 (orange). The matrix is symmetric and positive semidefinite, which the
+%> next lemma proves.
+\begin{frame}
+	\frametitle{Kernel Functions \cont}
+	\demolink{15_kernels}{kernel-matrix}
 
 	\begin{citeblock}{Definition}
 
@@ -224,11 +349,49 @@
 	\end{citeblock}
 	\pspread
 
-	\structure{Note:} \\[.2cm]
-	The entries of the matrix are similarity measures for transformed feature pairs.
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.56\textwidth}
+			\structure{Note:} \\[.2cm]
+			The entries of the matrix are similarity measures for transformed feature pairs. \\[.4cm]
+
+			{\small
+			\structure{Example} (right): ten sorted 1-D samples, \\
+			Gaussian RBF kernel $K_{i,j} = e^{-(x_i - x_j)^2}$: \\
+			symmetric, ones on the diagonal, \\
+			positive semidefinite (next lemma)}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\foreach \row [count=\i] in {{100,70,24,0,0,0,0,0,0,0},{70,100,70,4,0,0,0,0,0,0},{24,70,100,24,4,1,0,0,0,0},{0,4,24,100,70,30,8,0,0,0},{0,0,4,70,100,78,37,3,0,0},{0,0,1,30,78,100,78,14,2,0},{0,0,0,8,37,78,100,44,11,1},{0,0,0,0,3,14,44,100,70,18},{0,0,0,0,0,2,11,70,100,61},{0,0,0,0,0,0,1,18,61,100}} {
+					\foreach \v [count=\j] in \row {
+						\fill[BaseColor!\v] ({(\j-1)*.22},{-\i*.22}) rectangle +(.22,.22);
+					}
+				}
+				\draw[gray] (0,0) rectangle (2.2,-2.2);
+				% class of each sample: + + for x in the middle (BaseColor), - outside (PhilOrange)
+				\foreach \c [count=\i] in {PhilOrange,PhilOrange,PhilOrange,BaseColor,BaseColor,BaseColor,BaseColor,PhilOrange,PhilOrange,PhilOrange} {
+					\fill[\c] (-.13,{-\i*.22+.11}) circle (1.4pt);
+					\fill[\c] ({(\i-1)*.22+.11},.13) circle (1.4pt);
+				}
+				\node[font=\scriptsize,anchor=north] at (1.1,-2.25) {$\mat K$ ($10\times 10$), white $=0$, dark $=1$};
+				\node[font=\scriptsize,anchor=south,align=center] at (1.1,.25)
+					{\textcolor{BaseColor}{$\bullet$}~$y=+1$ \quad \textcolor{PhilOrange}{$\bullet$}~$y=-1$};
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 
+%> Key point: every kernel matrix is positive semidefinite, c^T K c ≥ 0 for every vector c.
+%>
+%> The proof appears line by line: write c^T K c as the double sum Σ c_i c_j K_ij; replace K_ij by the inner product
+%> of φ(x_i) and φ(x_j); move the scalars c_i, c_j inside the inner product (bilinearity); pull the sums inside; the
+%> result is the inner product of the vector Σ c_i φ(x_i) with itself, i.e. its squared length, which is ≥ 0.
+%>
+%> Why it matters: positive semidefinite K makes the SVM dual concave, so it has a well-defined maximum. And
+%> conversely, a symmetric matrix that is not positive semidefinite cannot come from any φ: a quick test for
+%> candidate kernels.
 \begin{frame}
 	\frametitle{Kernel Functions \cont}
 
@@ -238,21 +401,32 @@
 	\pause
 
 	\vspace{.3cm}
-	\structure{Proof:} We need to show $\forall \vec{x}:~\vec x^T \mat K \vec x \geq 0$~: \pause
+	\structure{Proof:} We need to show $\forall \vec{c}\in\real^m:~\vec c^T \mat K \vec c \geq 0$~: \pause
 
 	\small
 	\begin{eqnarray*}
-		\vec x^T \mat K \vec x  \pause
-		&=& \sum_{i,j=1}^m x_ix_j K_{i,j} \quad \pause
-		=  \quad \sum_{i,j=1}^m x_ix_j\ \langle\phi(\vec x_i), \phi(\vec x_j)\rangle \\ \pause
-		&=& \sum_{i,j=1}^m  \langle x_i\phi(\vec x_i), x_j\phi(\vec x_j)\rangle \\ \pause
-		&=& \left \langle \sum_{i=1}^m x_i\phi(\vec x_i), \sum_{j=1}^mx_j\phi(\vec x_j)\right\rangle \quad \pause
-		=  \quad \left\|\sum_{i=1}^m x_i\phi(\vec x_i)\right\|_2^2 \quad
+		\vec c^T \mat K \vec c  \pause
+		&=& \sum_{i,j=1}^m c_ic_j K_{i,j} \quad \pause
+		=  \quad \sum_{i,j=1}^m c_ic_j\ \langle\phi(\vec x_i), \phi(\vec x_j)\rangle \\ \pause
+		&=& \sum_{i,j=1}^m  \langle c_i\phi(\vec x_i), c_j\phi(\vec x_j)\rangle \\ \pause
+		&=& \left \langle \sum_{i=1}^m c_i\phi(\vec x_i), \sum_{j=1}^m c_j\phi(\vec x_j)\right\rangle \quad \pause
+		=  \quad \left\|\sum_{i=1}^m c_i\phi(\vec x_i)\right\|_2^2 \quad
 		\geq \quad 0
 	\end{eqnarray*}
 \end{frame}
 
 
+%> Key point: the standard kernels; they appear one by one.
+%>
+%> Linear: the plain inner product (gives back the linear SVM). Polynomial: (⟨x, x'⟩ + 1)^p; the + 1 includes all
+%> monomials up to degree p, not only degree p. Laplacian RBF: e^(−‖x − x'‖₁ / σ²), with the L1 norm (many books
+%> write the denominator as σ instead of σ²; it is only a parametrization). Gaussian RBF: e^(−‖x − x'‖₂² / σ²) =
+%> e^(−γ ‖x − x'‖₂²) with γ = 1/σ²; the most common choice, its feature space is infinite-dimensional (Geek Break
+%> coming). Sigmoid: tanh(α ⟨x, x'⟩ + β), inspired by neural networks; note that α and β here are kernel parameters,
+%> not the SVM normal vector.
+%>
+%> Pitfall worth mentioning: the sigmoid kernel is not positive semidefinite for all α and β, so strictly speaking it
+%> is not always a valid kernel. That leads to the question at the bottom: for which k does a φ exist?
 \begin{frame}
 	\frametitle{Kernel Functions \cont}
 
@@ -260,9 +434,9 @@
 
 	\begin{itemize}
 		\item Linear: $k(\vec x, \vec x') = \langle\vec x, \vec x'\rangle$ \\[.3cm] \pause
-		\item Polynomial: $k(\vec x, \vec x') = (\langle\vec x, \vec x'\rangle+1)^d$ \\[.3cm] \pause
+		\item Polynomial: $k(\vec x, \vec x') = (\langle\vec x, \vec x'\rangle+1)^p$, degree $p$ \\[.3cm] \pause
 		\item Laplacian radial basis function: $k(\vec x, \vec x') = e^{-\frac{\|\vec x- \vec x'\|_1}{\sigma^2}}$ \\[.3cm] \pause
-		\item Gaussian radial basis function: $k(\vec x, \vec x') = e^{-\frac{\|\vec x- \vec x'\|_2^2}{\sigma^2}}$ \\[.3cm] \pause
+		\item Gaussian radial basis function: $k(\vec x, \vec x') = e^{-\frac{\|\vec x- \vec x'\|_2^2}{\sigma^2}} = e^{-\gamma\|\vec x- \vec x'\|_2^2}$, $\gamma = 1/\sigma^2$ \\[.3cm] \pause
 		\item Sigmoid kernel: $k(\vec x, \vec x') =\mbox{tanh}({ \alpha\langle\vec x, \vec x'\rangle+\beta})$
 	\end{itemize}
 	\pspread
@@ -273,6 +447,15 @@
 \end{frame}
 
 
+%> Key point: Mercer's theorem answers the question of the previous slide: a symmetric k is an inner product of some
+%> feature map if it is "positive semidefinite" in the integral sense.
+%>
+%> Read the condition as the continuous version of c^T K c ≥ 0: the vector c becomes a function f, the double sum
+%> becomes a double integral. Then k can be expanded as Σ λ_i φ_i(x) φ_i(x') with λ_i ≥ 0, so the feature map is
+%> (√λ_1 φ_1(x), √λ_2 φ_2(x), ...), possibly with infinitely many components. Notation pitfalls: f here is an
+%> arbitrary test function, not the decision function, and λ_i are eigenvalues of the kernel, not SVM multipliers.
+%> The exact technical conditions (e.g. continuity, compact domain) are omitted on the slide. In practice we check
+%> the eigenvalues of the kernel matrix on the data, as the Geek Break shows.
 \begin{frame}
 	\frametitle{Kernel Functions \cont}
 
@@ -293,16 +476,237 @@
 	\end{theorem}
 \end{frame}
 
+%> Optional Geek Break (about 5 min for the four slides): how many features does the Gaussian kernel have? Can be
+%> skipped; the main line continues with The Kernel Trick. If time is short, show only slide 4/4 (when no φ exists).
+%>
+%> Key point: split the Gaussian kernel into factors. In 1-D, k(x, x') = e^(−(x − x')²/σ²). Step 1: expand (x − x')²
+%> = x² − 2xx' + x'² and use e^(a+b+c) = e^a e^b e^c. Two factors depend on only one sample, so they are easy to
+%> attach to the features; only the mixed factor e^(2xx'/σ²) still couples the two.
+%>
+%> Figure for x = 1, σ = 1: the gray falling bump e^(−x'²) times the orange rising exponential e^(−1) e^(2x') gives
+%> the blue bump k(1, x') centered at x' = 1.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinitely many features (1/4) Split the exponent}
+	\demolink{15_kernels}{infinite-features}
 
+	% x = 1, sigma = 1: e^{-x'^2} * e^{-1} e^{2x'} = e^{-(1 - x')^2}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Why here:} Mercer promises features $\phi_i$ for every kernel; $(\vec x^T\vec x')^2$
+					needed three (\emph{Kernel Functions \cont}). How many for the Gaussian kernel?
+				\item Simplest case $d = 1$: samples $x, x'\in\real$, width $\sigma > 0$:
+					\;$k(x, x') = e^{-(x - x')^2/\sigma^2}$
+				\item \structure{Step 1:} expand $(x - x')^2 = x^2 - 2xx' + x'^2$, use $e^{a+b+c} = e^a\,e^b\,e^c$:
+			\end{itemize}
+			\begin{displaymath}
+				k(x, x') = \underbrace{e^{-x^2/\sigma^2}}_{\text{only } x}\;\underbrace{e^{-x'^2/\sigma^2}}_{\text{only } x'}\;
+				\underbrace{e^{2xx'/\sigma^2}}_{\text{mixed}}
+			\end{displaymath}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-2, xmax=3, ymin=0, ymax=1.6, axis lines=left,
+						tick label style={font=\tiny}, xtick={-2,-1,0,1,2,3}, ytick={0,0.5,1,1.5},
+						xlabel={\scriptsize $x'$}, samples=101, domain=-2:3, restrict y to domain=0:1.6]
+					\addplot[gray, thick, dashed] {exp(-x^2)};
+					\addplot[PhilOrange, thick, domain=-2:1.25] {exp(-1+2*x)};
+					\addplot[BaseColor, very thick] {exp(-(1-x)^2)};
+					\node[gray, font=\tiny, anchor=east] at (axis cs:-.55,.95) {$e^{-x'^2}$};
+					\node[PhilOrange, font=\tiny, anchor=west] at (axis cs:1.25,1.45) {$e^{-1}e^{2x'}$};
+					\node[BaseColor, font=\tiny, anchor=west] at (axis cs:1.6,.75) {product};
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize $x = 1$, $\sigma = 1$: a falling bump times a rising exponential gives the bump
+				$k(1, x')$ centered at $x' = 1$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} two factors belong to one sample only -- just the mixed factor $e^{2xx'/\sigma^2}$ must
+		still be split into ``part of $x$ times part of $x'$''.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: the exponential is an infinite sum, and each term of it splits into a
+%> part of x times a part of x'.
+%>
+%> First bullet: the Taylor series e^z = 1 + z + z²/2 + z³/6 + ... Second bullet, with the plot: at z = 2 the partial
+%> sums 1, 3, 5, 6.33, 7.00, 7.27, ... approach e² = 7.39 but never reach it; no finite number of terms is exact. The
+%> curves show how more terms follow e^z further out. Step 2: insert z = 2xx'/σ²; the n-th term (2xx'/σ²)^n / n!
+%> factorizes into the same expression √((2/σ²)^n / n!) x^n for x times the same for x'.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinitely many features (2/4) The Taylor series}
+
+	% partial sums of e^z at z = 2: 1, 3, 5, 6.33, 7.00, 7.27, 7.36 -> e^2 = 7.39 (numpy)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item $e^z$ is an infinite sum, its \structure{Taylor series} ($n! = 1\cdot 2\cdots n$, $0! = 1$): \\
+					$\displaystyle e^z = \sum_{n=0}^\infty \frac{z^n}{n!} = 1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \dots$
+				\item $z = 2$: partial sums $1, 3, 5, 6.33, 7.00, 7.27, \dots \to e^2 = 7.39$ --
+					none is the last term.
+				\item \structure{Step 2:} insert $z = 2xx'/\sigma^2$; each term splits into a factor of $x$ times
+					the same factor of $x'$:
+			\end{itemize}
+			\begin{displaymath}
+				\frac{1}{n!}\Big(\frac{2xx'}{\sigma^2}\Big)^n = \sqrt{\frac{(2/\sigma^2)^n}{n!}}\,x^n\cdot
+				\sqrt{\frac{(2/\sigma^2)^n}{n!}}\,x'^n
+			\end{displaymath}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-1, xmax=2.6, ymin=0, ymax=9, axis lines=left,
+						tick label style={font=\tiny}, xtick={-1,0,1,2}, ytick={0,3,5,7.39},
+						yticklabels={0,3,5,7.39}, xlabel={\scriptsize $z$}, samples=60, domain=-1:2.6,
+						legend style={font=\tiny, at={(.02,.98)}, anchor=north west, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[black, very thick] {exp(x)};
+					\addlegendentry{$e^z$}
+					\addplot[PhilOrange, thick] {1+x};
+					\addlegendentry{2 terms}
+					\addplot[NatGreen!70!black, thick] {1+x+x^2/2};
+					\addlegendentry{3 terms}
+					\addplot[BaseColor, thick] {1+x+x^2/2+x^3/6+x^4/24};
+					\addlegendentry{5 terms}
+					\addplot[only marks, mark=*, mark size=1.3pt, gray] coordinates {(2,3) (2,5) (2,7) (2,7.389)};
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize more terms follow $e^z$ further out; dots: partial sums at $z = 2$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} the exponential is an infinite sum -- and every term of it becomes one feature.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: putting the pieces together gives an explicit feature map with
+%> infinitely many components.
+%>
+%> Step 3: k(x, x') = Σ over n of φ_n(x) φ_n(x') with φ_n(x) = e^(−x²/σ²) √((2/σ²)^n / n!) x^n, for n = 0, 1, 2, ...
+%> That is the inner product of two infinitely long vectors φ(x). Truncating after N features gives an approximation:
+%> for x = 1, σ = 1 on x' between −3 and 3 the largest error is 0.67 with N = 2, 0.28 with N = 4, 0.019 with N = 8
+%> (plot: the curves approach the black kernel). But for x = 2 even N = 8 is off by 0.64, so no finite N is exact
+%> everywhere. Lesson: with the kernel, a linear method works in an infinite-dimensional space at the price of one
+%> exponential.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinitely many features (3/4) The features $\phi_n$}
+
+	% x = 1, sigma = 1: max_{x' in [-3,3]} |k - k_N| = 0.67 (N = 2), 0.28 (N = 4), 0.019 (N = 8); x = 2, N = 8: 0.64 (numpy)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Step 3:} collect the factors of Step 1 and Step 2:
+					\begin{displaymath}
+						k(x, x') = \sum_{n=0}^{\infty} \phi_n(x)\,\phi_n(x'), \quad
+						\phi_n(x) = e^{-\frac{x^2}{\sigma^2}} \sqrt{\frac{(2/\sigma^2)^n}{n!}}\; x^n
+					\end{displaymath}
+				\item That is the inner product $\phi(x)^T\phi(x')$ of the \structure{infinitely long} feature vectors
+					$\phi(x) = (\phi_0(x), \phi_1(x), \phi_2(x), \dots)^T$.
+				\item Stop after $N$ features: the largest error for $x = 1$, $\sigma = 1$ on $x'\in[-3, 3]$ is
+					$0.67$ ($N = 2$), $0.28$ ($N = 4$), $0.019$ ($N = 8$); for $x = 2$ even $N = 8$ is off by $0.64$.
+					No finite $N$ is exact everywhere.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-3, xmax=3, ymin=-.3, ymax=1.25, axis lines=left,
+						tick label style={font=\tiny}, xtick={-3,-2,-1,0,1,2,3}, ytick={0,0.5,1},
+						xlabel={\scriptsize $x'$}, samples=121, domain=-3:3,
+						legend style={font=\tiny, at={(.02,.98)}, anchor=north west, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[black, very thick] {exp(-(1-x)^2)};
+					\addlegendentry{$k(1, x')$}
+					\addplot[PhilOrange, thick] {exp(-1-x^2)*(1+2*x)};
+					\addlegendentry{$N = 2$}
+					\addplot[NatGreen!70!black, thick] {exp(-1-x^2)*(1+2*x+2*x^2+4/3*x^3)};
+					\addlegendentry{$N = 4$}
+					\addplot[BaseColor, thick, dashed] {exp(-1-x^2)*(1+2*x+2*x^2+4/3*x^3+2/3*x^4+4/15*x^5+4/45*x^6+8/315*x^7)};
+					\addlegendentry{$N = 8$}
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize $\sum_{n<N}\phi_n(1)\,\phi_n(x')$ approaches the kernel only as $N\to\infty$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} the kernel trick lets a linear method work in an infinite-dimensional space --
+		at the price of one $\exp$.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: if a φ exists, c^T K c is a squared length and can never be negative; one
+%> negative value proves that no φ exists.
+%>
+%> Example: the candidate k(x, x') = |x − x'| on the two samples 0 and 1 gives K = (0 1; 1 0). With c = (1, −1): c^T
+%> K c = 0 − 1 − 1 + 0 = −2, a "squared length" of −2, impossible. Quick test: any negative eigenvalue of K (here the
+%> eigenvalues are +1 and −1) gives such a c, namely its eigenvector.
+%>
+%> Plot: eigenvalues of the Gram matrices on five samples 0, 0.5, 1, 1.5, 2. Red, |x − x'|: four negative
+%> eigenvalues. Blue, Gaussian: all positive. Lesson: Mercer tells us when a feature space exists, and in practice we
+%> check the eigenvalues of the Gram matrix.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinitely many features (4/4) When no $\phi$ exists}
+
+	% eigenvalues (numpy) for the 5 points 0, 0.5, 1, 1.5, 2:
+	% |x - x'|: -2.618, -0.865, -0.382, -0.279, 4.144; e^{-(x - x')^2}: 0.013, 0.111, 0.514, 1.503, 2.859
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item If $\phi$ exists, $\vec c^T\mat K\vec c = \|\sum_i c_i\phi(x_i)\|_2^2\ge 0$ for every
+					$\vec c\in\real^m$ (proof of the lemma in \emph{Kernel Functions \cont}): a squared length.
+				\item Candidate $k(x, x') = |x - x'|$ on the samples $x_1 = 0$, $x_2 = 1$:
+					\;$\mat K = \left(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\right)$, \;
+					$\vec c = (1, -1)^T$:
+					\begin{displaymath}
+						\vec c^T\mat K\vec c = 0 - 1 - 1 + 0 = -2 < 0
+					\end{displaymath}
+					A ``squared length'' of $-2$: no $\phi$ can exist.
+				\item Quick test: an eigenvalue $\lambda < 0$ of $\mat K$ (here $\pm 1$) with eigenvector $\vec c$
+					gives $\vec c^T\mat K\vec c = \lambda\,\vec c^T\vec c < 0$
+					{\scriptsize (Mercer's condition, J.~Mercer 1909)}.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, ybar, bar width=5pt, xmin=.4, xmax=5.6, ymin=-3, ymax=4.6,
+						axis lines=left, tick label style={font=\tiny}, xtick={1,...,5}, ytick={-2,0,2,4},
+						xlabel={\scriptsize eigenvalue no.}, ylabel={\scriptsize $\lambda$},
+						legend style={font=\tiny, at={(.02,.98)}, anchor=north west, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[fill=RWRed!70, draw=none] coordinates {(1,-2.618) (2,-0.865) (3,-0.382) (4,-0.279) (5,4.144)};
+					\addlegendentry{$|x - x'|$}
+					\addplot[fill=BaseColor!70, draw=none] coordinates {(1,0.013) (2,0.111) (3,0.514) (4,1.503) (5,2.859)};
+					\addlegendentry{$e^{-(x - x')^2}$}
+					\draw[gray] (axis cs:.4,0) -- (axis cs:5.6,0);
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize Gram matrices of the five samples $0, 0.5, 1, 1.5, 2$: four negative eigenvalues for
+				$|x - x'|$, none for the Gaussian}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} Mercer tells you when the feature space exists -- check the eigenvalues of the Gram matrix.}
+\end{frame}
+
+
+%> Key point: the kernel trick: any algorithm written only in terms of a positive semidefinite kernel can be turned
+%> into a new algorithm by swapping in another positive semidefinite kernel, e.g. the linear kernel for a Gaussian
+%> one.
+%>
+%> Figure: step 1 shows the circle data in the original space; step 2 adds the arrow to the transformed feature space
+%> (here the quadratic features), where the classes are separated by a straight line. With a kernel we work in that
+%> space without computing it explicitly. This works for the SVM, the perceptron, PCA (later in this chapter),
+%> nearest neighbor, and many more.
 \begin{frame}
 	\frametitle{Kernel Functions \cont}
+	\demolink{15_kernels}{kernel-trick}
 
 	\structure{The Kernel Trick} \\[.15cm]
 
 	In \emph{any} algorithm that is formulated in terms of a positive semidefinite kernel $k$, we can derive an alternative algorithm by replacing the kernel function $k$ by another positive semidefinite kernel $k'$.
 
 	\begin{center}%
-		\resizebox{1\linewidth}{!}{%
+		\resizebox{!}{.55\textheight}{%
 			\alt<2->{%
 				\input{\texfigdir/kernel+linear-svm2.pstex_t}%
 			}{%
@@ -312,8 +716,80 @@
 	\end{center}
 \end{frame}
 
+%> Key point: an SVM with Gaussian kernel is a sum of bumps, one per support vector, with height λ_i y_i.
+%>
+%> Step 1: 1-D toy data: blue circles are class +1 in the middle, orange squares class −1 on both sides; filled
+%> markers are the support vectors, hollow ones are not. The shading shows the sign of f (blue: positive, between
+%> about −1.21 and 1.46). Step 2: the thin curves are the six bumps λ_i y_i k(x_i, x), positive for the blue support
+%> vectors and negative for the orange ones. Step 3: their sum plus α_0 = −0.32 is the thick curve f(x); it passes
+%> through +1 and −1 exactly at the support vectors (they are all on the margin), and the dashed lines at ±1 are the
+%> margins.
+%>
+%> The width σ controls the shape: small σ gives narrow bumps and a wiggly boundary (risk of overfitting), large σ
+%> gives smooth boundaries, close to a linear one. Students often ask: what happens far away from all samples? All
+%> bumps vanish and f(x) tends to α_0, here negative.
+\begin{frame}
+	\frametitle{Gaussian RBF Kernel: Intuition}
+	\demolink{15_kernels}{rbf-intuition}
+
+	An RBF-SVM decision function is a \structure{sum of bumps}, one per support vector:
+	$\displaystyle f(x) = \sum_i \lambda_i y_i\, e^{-\frac{(x_i - x)^2}{\sigma^2}} + \alpha_0$ \\[.1cm]
+
+	\begin{center}
+		\begin{tikzpicture}
+			\begin{axis}[width=.92\textwidth, height=.54\textheight, axis on top,
+					xmin=-3.5, xmax=3.5, ymin=-2, ymax=2.1,
+					axis lines=middle, axis line style={gray,->},
+					xlabel={$x$}, xlabel style={anchor=west},
+					ytick={-1,1}, xtick={-3,-2,-1,0,1,2,3},
+					tick label style={font=\scriptsize}, clip=false,
+					samples=141, domain=-3.5:3.5]
+				% decision regions: f(x) > 0 on (-1.21, 1.46)
+				\fill[PhilOrange!8] (axis cs:-3.5,-2) rectangle (axis cs:-1.21,2.1);
+				\fill[BaseColor!8] (axis cs:-1.21,-2) rectangle (axis cs:1.46,2.1);
+				\fill[PhilOrange!8] (axis cs:1.46,-2) rectangle (axis cs:3.5,2.1);
+				\addplot[gray, dashed, domain=-3.5:3.5, samples=2] {1};
+				\addplot[gray, dashed, domain=-3.5:3.5, samples=2] {-1};
+				% signed bumps lambda_i y_i k(x_i, x) of the six support vectors (sigma^2 = 1, C = 10)
+				\only<2->{
+				\addplot[PhilOrange, thin] {-0.4745*exp(-(x+3)^2)};
+				\addplot[PhilOrange, thin] {-0.9017*exp(-(x+1.8)^2)};
+				\addplot[BaseColor, thin] {1.3913*exp(-(x+0.6)^2)};
+				\addplot[BaseColor, thin] {1.8479*exp(-(x-1)^2)};
+				\addplot[PhilOrange, thin] {-1.4282*exp(-(x-1.9)^2)};
+				\addplot[PhilOrange, thin] {-0.4348*exp(-(x-3.2)^2)};
+				}
+				\only<3->{
+				\addplot[FAUBlue, very thick] {-0.4745*exp(-(x+3)^2) - 0.9017*exp(-(x+1.8)^2)
+					+ 1.3913*exp(-(x+0.6)^2) + 1.8479*exp(-(x-1)^2)
+					- 1.4282*exp(-(x-1.9)^2) - 0.4348*exp(-(x-3.2)^2) - 0.3163}
+					node[pos=.93, above right, font=\scriptsize] {$f(x)$};
+				}
+				% training samples: support vectors filled, others hollow
+				\addplot[only marks, mark=*, mark size=2pt, BaseColor] coordinates {(-0.6,0) (1.0,0)};
+				\addplot[only marks, mark=o, mark size=2pt, BaseColor, thick] coordinates {(0,0) (0.5,0)};
+				\addplot[only marks, mark=square*, mark size=1.8pt, PhilOrange] coordinates {(-3,0) (-1.8,0) (1.9,0) (3.2,0)};
+				\addplot[only marks, mark=square, mark size=1.8pt, PhilOrange, thick] coordinates {(-2.4,0) (2.5,0)};
+			\end{axis}
+		\end{tikzpicture}
+	\end{center}
+	\vspace{-.2cm}
+
+	{\small $\sigma^2 = 1$, $C = 10$: 6 support vectors (filled), $\alpha_0 = -0.32$; thin: bumps $\lambda_i y_i\, k(x_i, x)$,
+	thick: $f(x)$, shading: sign of $f$. \\
+	Small $\sigma$ $\Rightarrow$ narrow bumps, wiggly boundary; large $\sigma$ $\Rightarrow$ smooth boundary.}
+\end{frame}
+
 
 \mode<beamer>{
+	%> Key point: with the linear kernel, the meta-parameter C (the slack weight c of SVM II) trades margin width
+	%> against violations.
+	%>
+	%> Step through the three figures. C = 10: 8 support vectors, 3 misclassifications, a narrow margin. C = 1: 11
+	%> support vectors, 4 misclassifications. C = 0.1: 17 support vectors, 3 misclassifications, a wide margin. Smaller
+	%> C makes violations cheaper, so the margin widens and more samples fall inside it, i.e. become support vectors;
+	%> the orientation of the boundary changes too. Note: the number of training errors does not change monotonically
+	%> with C; C is tuned on validation data, not on the training error.
 	\begin{frame}
 		\frametitle{Kernel SVMs with Soft Margins}
 
@@ -321,12 +797,12 @@
 		\begin{itemize}
 			\item the complexity parameter $C$ controls the number of support vectors and
 			\item hence the width of the margin and
-			\item the orientation of the decision boundary \\[.25cm]
+			\item the orientation of the decision boundary {\footnotesize ($C$ and slack: see \emph{Support Vector Machines II})}
 		\end{itemize}
 
 		\begin{figure}
 			\centering
-			\resizebox{.45\linewidth}{!}{
+			\resizebox{!}{.4\textheight}{
 				\alt<3->{
 					\input{\texfigdir/svm-linear3.pstex_t}
 				}{\alt<2>{
@@ -347,6 +823,9 @@
 }
 
 \mode<handout>{
+	%> Handout version of the previous slide, with the three values of C side by side. Key point: smaller C gives a
+	%> wider margin and more support vectors (C = 10: 8, C = 1: 11, C = 0.1: 17 support vectors; 3, 4 and 3 training
+	%> errors).
 	\begin{frame}
 		\frametitle{Kernel SVMs with Soft Margins}
 
@@ -354,7 +833,7 @@
 		\begin{itemize}
 			\item the complexity parameter $C$ controls the number of support vectors and
 			\item hence the width of the margin and
-			\item the orientation of the decision boundary
+			\item the orientation of the decision boundary {\footnotesize ($C$ and slack: see \emph{Support Vector Machines II})}
 		\end{itemize}
 
 		\begin{figure}
@@ -379,6 +858,13 @@
 
 
 \mode<beamer>{
+	%> Key point: the same data with the homogeneous polynomial kernel ⟨x, x'⟩² give a curved boundary that separates
+	%> the classes without errors.
+	%>
+	%> Step 1: C = 10, 4 support vectors, 0 misclassifications. Step 2: C = 1, 5 support vectors, still 0 errors. In
+	%> the original space the boundary is a conic section (here a curve), although the SVM is linear in the feature
+	%> space of all degree-2 monomials. Again: smaller C, more support vectors. Fewer support vectors than with the
+	%> linear kernel indicates that this model fits the data better.
 	\begin{frame}
 		\frametitle{Kernel SVMs with Soft Margins \cont}
 
@@ -386,7 +872,7 @@
 
 		\begin{figure}
 			\centering
-			\resizebox{.55\linewidth}{!}{%
+			\resizebox{!}{.57\textheight}{%
 				\alt<2->{%
 					\input{\texfigdir/svm-polynomial2.pstex_t}%
 				}{%
@@ -404,6 +890,8 @@
 
 
 \mode<handout>{
+	%> Handout version of the previous slide: polynomial kernel of degree 2 with C = 10 (4 support vectors) and C = 1
+	%> (5 support vectors), no training errors in both cases.
 	\begin{frame}
 		\frametitle{Kernel SVMs with Soft Margins \cont}
 
@@ -427,14 +915,23 @@
 }
 
 
+%> Key point: the Gaussian RBF kernel e^(−0.1 ‖x − x'‖²) (so σ² = 10) gives a closed, curved boundary around one
+%> class.
+%>
+%> Step 1: the decision boundary (solid) and the margins (dashed) in the original space. Step 2: the same solution
+%> with the value of f(x) shown as color (blue and orange regions for the two classes), which makes the sum-of-bumps
+%> picture of the intuition slide visible in 2-D. Both steps have the same caption: C = 10, 18 support vectors, 3
+%> misclassifications. The RBF kernel is the usual default choice; σ and C are tuned together, e.g. by grid search
+%> with cross validation.
 \begin{frame}
 	\frametitle{Kernel SVMs with Soft Margins \cont}
+	\demolink{15_kernels}{kernel-svm}
 
-	\structure{Gaussian RBF kernel $e^{-0.1 \cdot \langle\vec x, \vec x'\rangle^2}$:}{}
+	\structure{Gaussian RBF kernel $e^{-0.1 \cdot \|\vec x- \vec x'\|_2^2}$:}{}
 
 	\begin{figure}
 		\centering
-		\resizebox{.7\linewidth}{!}{
+		\resizebox{!}{.58\textheight}{
 			\alt<2->{
 				\input{\texfigdir/svm-rbf2.pstex_t}
 			}{
@@ -449,10 +946,17 @@
 \input{nextTime.tex}
 %\subsection{Kernel PCA}
 
+%> Key point: the next application of the kernel trick is PCA. (If the lecture is split at the Next Time slide, this
+%> is where the new session starts; begin with a short reminder that kernels replace inner products.)
+%>
+%> The recap appears step by step: zero-mean feature vectors; the scatter (covariance) matrix Σ = (1/m) Σ x_i x_i^T,
+%> a d × d matrix; its eigenvectors e_i and eigenvalues λ_i; sort by decreasing eigenvalue; project the features onto
+%> the leading eigenvectors. Our goal: rewrite all of this with inner products only.
 \begin{frame}
 	\frametitle{Kernel PCA}
+	\demolink{15_kernels}{kernel-pca}
 
-	\structure{PCA revisited} \pause
+	\structure{PCA revisited} {\footnotesize (recap; see \emph{Discriminant Analysis II})} \pause
 
 	\begin{itemize}
 		\item Let $\vec x_1, \vec x_2, \dots, \vec x_m\in \real^d$ be the feature vectors with zero mean. \pause
@@ -472,6 +976,12 @@
 \end{frame}
 
 
+%> Key point: the eigenvectors of Σ can be written as linear combinations of the feature vectors.
+%>
+%> Step 1, the fact: the eigenvectors (those with nonzero eigenvalue) lie in the span of the samples. Quick reason if
+%> asked: from Σ e = λ e we get e = (1/(mλ)) Σ x_j (x_j^T e), a weighted sum of the x_j. Step 2: so e_i = Σ α_ik x_k
+%> with coefficients α_ik. Notation: these α are expansion coefficients, not the SVM normal vector, and λ_i are
+%> eigenvalues, not Lagrange multipliers.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -488,6 +998,11 @@
 \end{frame}
 
 
+%> Key point: insert the expansion into the eigenvalue equation.
+%>
+%> Step 1: Σ e_i = λ_i e_i. Step 2: replace Σ by (1/m) Σ x_j x_j^T and e_i by Σ α_ik x_k on both sides. Step 3:
+%> multiply by m and collect the sums: Σ over j and k of α_ik x_j x_j^T x_k = m λ_i Σ α_ik x_k. There are already
+%> inner products x_j^T x_k, but also the outer products x_j alone; the next slide removes them.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -504,6 +1019,14 @@
 \end{frame}
 
 
+%> Key point: project the equation onto every sample x_l; then only inner products remain, and we can apply the
+%> kernel trick.
+%>
+%> Step 1: multiply from the left by x_l^T for every l = 1, ..., m. Every term now consists of inner products: x_l^T
+%> x_j, x_j^T x_k and x_l^T x_k. Step 2: the "Wow": replace them by kernel values. Important condition: the
+%> derivation assumed zero mean, so the transformed features φ(x) must have zero mean (we handle this in a few
+%> slides). Step 3: the key equation of kernel PCA: Σ over j and k of α_ik k(x_l, x_j) k(x_j, x_k) = m λ_i Σ α_ik
+%> k(x_l, x_k), valid for any kernel.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -533,6 +1056,16 @@
 \end{frame}
 
 
+%> Key point: in matrix notation the key equation reads K² α_i = m λ_i K α_i.
+%>
+%> Explain: the left side is entry l of K times (K α_i), the right side entry l of m λ_i K α_i. Rewriting as K (K
+%> α_i) = m λ_i (K α_i) shows that K α_i is an eigenvector of K. After the click: equivalently K (K α_i − m λ_i α_i)
+%> = 0.
+%>
+%> Correct reading of the two bullets: the first one follows directly. For the second one, note that it suffices to
+%> solve K α_i = m λ_i α_i: any other solution differs only by a vector v in the null space of K, and such a v gives
+%> Σ v_k φ(x_k) = 0 in feature space (its squared length is v^T K v = 0), so it does not change the principal
+%> component. So we may choose α_i to be an eigenvector of K.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -558,6 +1091,15 @@
 \end{frame}
 
 
+%> Key point: kernel PCA is an eigenvalue problem K α_i = m λ_i α_i of the m × m kernel matrix.
+%>
+%> After the click, the notes: (1) the matrix size is the number of training samples m, not the feature dimension.
+%> (2) The principal components e_i = Σ α_ik φ(x_k) themselves live in feature space and cannot be computed, because
+%> φ is unknown. (3) But we never need them: the projection of a new sample is c = φ(x)^T e_i = Σ α_ik k(x, x_k),
+%> only kernel evaluations (the last two steps reveal this chain).
+%>
+%> Likely question, not on the slide: normalization. For e_i to have unit length we need α_i^T K α_i = 1, i.e. m λ_i
+%> ‖α_i‖² = 1, so the eigenvectors of K must be rescaled accordingly.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -594,6 +1136,11 @@
 \end{frame}
 
 
+%> Key point: the derivation assumed zero-mean features in feature space, which we cannot enforce by subtracting the
+%> mean of φ directly, since φ is unknown.
+%>
+%> Step 1: the requirement (1/m) Σ φ(x_k) = 0. Step 2: the normalization step: subtract the mean of all φ(x_k) from
+%> each φ(x_i). The next slide shows how this translates into an operation on the kernel matrix.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
@@ -611,8 +1158,14 @@
 \end{frame}
 
 
+%> Key point: the centered kernel matrix can be computed from K alone.
+%>
+%> Steps: write the entry of the centered matrix as the inner product of the two centered features; insert the
+%> definition of the centering; multiply out into four terms; each inner product of φ's is a kernel value. Result:
+%> the original entry K_ij minus the mean of row i, minus the mean of column j, plus the mean of all entries. No φ
+%> needed.
 \begin{frame}
-	\frametitle{Kernel PCA}
+	\frametitle{Kernel PCA \cont}
 
 	Implication for the components of the \structure{centered kernel matrix $\tilde {\mat K}$}:
 
@@ -633,31 +1186,179 @@
 	\end{eqnarray*}
 \end{frame}
 
-
+%> Key point: the same centering in matrix form: centered K = H K H with the centering matrix H = I − (1/m) 1 1^T.
+%>
+%> Figure: the filled dots are the φ(x_i), the cross is their mean, the arrow shifts the cloud to the origin (hollow
+%> dots). H applied to a vector subtracts its mean, so H 1 = 0. After the click, expanding H K H gives four terms:
+%> (1/m) 1 1^T K averages over the columns (entries: column means), (1/m) K 1 1^T gives the row means, and the last
+%> term the grand mean. These are exactly the four terms of the previous slide. Only K is needed, φ is never
+%> computed.
 \begin{frame}
 	\frametitle{Kernel PCA \cont}
 
-	\begin{ovalblock}{Example: classical vs. kernel PCA}
-		\small
-		Consider $m=50$ images with $1024^2$ pixels.
-		The pixels define $1024^2$-dimensional feature vectors:
-		\begin{displaymath}
-			\vec x_1, \vec x_2, \dots, \vec x_{50} \in \real^{2^{20}} \pause
-		\end{displaymath}
+	\structure{Centering in feature space} in matrix form: shift the cloud $\phi(\vec x_i)$ so that its mean is $\vec 0$
 
-		The kernel PCA using the linear kernel
-		\begin{displaymath}
-			k(\vec x_i, \vec x_j) = \vec x_i^T \vec x_j
-		\end{displaymath}
-		requires the eigenvalue/-vector decomposition of the $(50\times 50)$ kernel matrix. \\[.5cm] \pause
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.34\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.9, >=stealth]
+				\draw[->,gray] (-1.2,0) -- (3.8,0);
+				\draw[->,gray] (0,-1.0) -- (0,2.6);
+				% phi(x_i) and their mean (2.59, 1.51)
+				\foreach \p in {(2.00,1.40),(2.60,1.90),(3.10,1.30),(2.40,0.90),(3.30,2.10),(2.80,1.00),(1.90,2.00)}
+					\fill[BaseColor] \p circle (2pt);
+				% centered points phi(x_i) - mean
+				\foreach \p in {(-0.59,-0.11),(0.01,0.39),(0.51,-0.21),(-0.19,-0.61),(0.71,0.59),(0.21,-0.51),(-0.69,0.49)}
+					\draw[BaseColor] \p circle (2pt);
+				\draw[PhilOrange,thick] (2.49,1.41) -- (2.69,1.61) (2.49,1.61) -- (2.69,1.41);
+				\draw[->,thick,PhilOrange] (2.45,1.45) -- (0.12,0.07);
+				\node[font=\scriptsize,PhilOrange,anchor=south west] at (2.7,2.15) {mean};
+				\node[font=\scriptsize,align=center,anchor=north] at (1.3,-1.05)
+					{\textcolor{BaseColor}{$\bullet$}~$\phi(\vec x_i)$ \quad \textcolor{BaseColor}{$\circ$}~$\tilde\phi(\vec x_i)$};
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.64\textwidth}
+			\small
+			With the \structure{centering matrix} $\mat H = \mat I - \frac{1}{m}\vec 1 \vec 1^T \in \real^{m\times m}$
+			($\vec 1$: vector of ones, $\mat H \vec 1 = \vec 0$):
+			\begin{displaymath}
+				\tilde{\mat K} = \mat H \mat K \mat H \pause
+				= \mat K
+				- \underbrace{\tfrac{1}{m}\vec 1\vec 1^T\mat K}_{\frac{1}{m}\sum_k K_{k,j}}
+				- \underbrace{\tfrac{1}{m}\mat K\vec 1\vec 1^T}_{\frac{1}{m}\sum_k K_{i,k}}
+				+ \underbrace{\tfrac{1}{m^2}\vec 1\vec 1^T\mat K\vec 1\vec 1^T}_{\frac{1}{m^2}\sum_{k,l} K_{k,l}}
+			\end{displaymath}
+			\pause
+			\begin{itemize}
+				\item column means, row means, grand mean: \\
+				      exactly the four terms of the previous slide
+				\item only $\mat K$ is needed -- $\phi$ is never computed
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
 
-		The classical PCA requires the eigenvalue/-vector decomposition of a $(2^{20} \times 2^{20})$ matrix.
-	\end{ovalblock}
+
+%> Key point: kernel PCA finds structure that linear PCA cannot see.
+%>
+%> Left: two rings, m = 60 points, the inner ring blue, the outer ring orange. The colors are for display only: PCA
+%> is unsupervised. Step 2: linear PCA. Its two eigenvalues are almost equal (2.34 and 2.56), so no direction is
+%> special, and the projections onto the first principal component overlap completely (the two classes are drawn on
+%> two separate rows only for visibility). Step 3: kernel PCA with Gaussian kernel, σ² = 2, centered kernel matrix.
+%> The first kernel principal component alone separates the rings: inner ring in the range −0.62 to −0.04, outer ring
+%> 0.14 to 0.64; the dashed line is a possible threshold.
+\begin{frame}
+	\frametitle{Kernel PCA: Example}
+
+	Two rings ($m = 60$), Gaussian RBF kernel ($\sigma^2 = 2$), centered $\tilde{\mat K}$ {\footnotesize (PCA: see \emph{Discriminant Analysis II})} \\[.1cm]
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.32\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=\linewidth, height=.95\linewidth, axis equal image,
+						xmin=-3.6, xmax=3.6, ymin=-3.6, ymax=3.6, ticks=none,
+						title={\small data $\vec x_i \in \real^2$}]
+					\addplot[only marks, mark=*, mark size=1.2pt, BaseColor] coordinates {(-0.93,0.23) (0.98,-0.01) (0.66,1.12) (0.83,0.03) (-0.29,1.07) (-0.89,0.78) (0.46,-0.52) (-0.85,0.86) (-1.04,-0.04) (0.76,0.43) (0.04,-0.74) (-1.13,0.02) (-0.44,1.14) (0.23,-0.55) (-0.34,1.35) (-0.97,0.60) (0.78,1.15) (-0.76,0.84) (0.25,1.05) (-0.05,1.28) (0.02,-0.63) (-0.19,1.40) (-1.00,0.40) (0.77,0.21) (0.82,0.11) (-0.16,-0.82) (-1.04,0.02) (-0.13,1.19) (0.55,1.15) (1.07,0.10)};
+					\addplot[only marks, mark=square*, mark size=1.1pt, PhilOrange] coordinates {(-3.03,-0.01) (2.36,2.39) (-2.15,-1.83) (0.52,-2.64) (-2.22,-1.63) (2.76,-1.27) (2.60,0.96) (-2.91,-0.23) (-2.89,1.06) (2.60,1.37) (-1.90,-2.06) (1.77,-2.02) (-2.59,-1.42) (-0.17,3.28) (1.68,-2.32) (-3.16,0.11) (-3.03,0.09) (0.08,-2.57) (1.68,2.52) (1.40,-2.65) (-1.19,-2.42) (0.69,-2.52) (1.11,3.12) (0.98,-2.51) (1.15,3.22) (2.64,1.78) (1.87,-2.07) (1.88,-1.91) (2.21,-1.85) (-2.78,0.80)};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\pause
+		\begin{column}{.32\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=\linewidth, height=.95\linewidth,
+						xmin=-3.6, xmax=3.6, ymin=-1.6, ymax=1.6, ytick=\empty,
+						tick label style={font=\scriptsize},
+						title={\small linear PCA: 1st PC}]
+					\addplot[only marks, mark=*, mark size=1.2pt, BaseColor] coordinates {(0.67,0.6) (-0.83,0.6) (-1.15,0.6) (-0.73,0.6) (-0.31,0.6) (0.35,0.6) (-0.12,0.6) (0.28,0.6) (0.91,0.6) (-0.88,0.6) (0.34,0.6) (0.95,0.6) (-0.22,0.6) (0.09,0.6) (-0.41,0.6) (0.52,0.6) (-1.26,0.6) (0.21,0.6) (-0.76,0.6) (-0.62,0.6) (0.31,0.6) (-0.57,0.6) (0.65,0.6) (-0.77,0.6) (-0.75,0.6) (0.56,0.6) (0.88,0.6) (-0.51,0.6) (-1.07,0.6) (-0.97,0.6)};
+					\addplot[only marks, mark=square*, mark size=1.1pt, PhilOrange] coordinates {(2.59,-0.6) (-3.26,-0.6) (2.78,-0.6) (0.93,-0.6) (2.75,-0.6) (-1.70,-0.6) (-2.72,-0.6) (2.60,-0.6) (1.91,-0.6) (-2.93,-0.6) (2.70,-0.6) (-0.46,-0.6) (2.95,-0.6) (-1.56,-0.6) (-0.23,-0.6) (2.64,-0.6) (2.54,-0.6) (1.27,-0.6) (-2.75,-0.6) (0.18,-0.6) (2.28,-0.6) (0.72,-0.6) (-2.57,-0.6) (0.47,-0.6) (-2.66,-0.6) (-3.18,-0.6) (-0.52,-0.6) (-0.61,-0.6) (-0.93,-0.6) (1.96,-0.6)};
+				\end{axis}
+			\end{tikzpicture} \\
+			{\scriptsize eigenvalues $2.34$, $2.56$: no direction is special, classes overlap}
+		\end{column}
+		\pause
+		\begin{column}{.32\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=\linewidth, height=.95\linewidth,
+						xmin=-0.8, xmax=0.8, ymin=-0.8, ymax=0.8,
+						tick label style={font=\scriptsize},
+						title={\small kernel PCA: 1st/2nd PC}]
+					\addplot[gray, dashed] coordinates {(0.05,-0.8) (0.05,0.8)};
+					\addplot[only marks, mark=*, mark size=1.2pt, BaseColor] coordinates {(-0.42,0.39) (-0.16,-0.66) (-0.40,-0.34) (-0.22,-0.65) (-0.62,0.12) (-0.53,0.41) (-0.09,-0.53) (-0.54,0.39) (-0.30,0.38) (-0.34,-0.59) (-0.06,-0.33) (-0.29,0.43) (-0.60,0.20) (-0.12,-0.44) (-0.56,0.16) (-0.49,0.44) (-0.35,-0.36) (-0.57,0.36) (-0.55,-0.20) (-0.57,0.01) (-0.11,-0.33) (-0.54,0.09) (-0.44,0.44) (-0.29,-0.63) (-0.24,-0.65) (-0.04,-0.23) (-0.32,0.40) (-0.59,0.04) (-0.44,-0.30) (-0.16,-0.65)};
+					\addplot[only marks, mark=square*, mark size=1.1pt, PhilOrange] coordinates {(0.30,0.48) (0.24,0.01) (0.31,0.26) (0.53,-0.09) (0.30,0.29) (0.38,-0.07) (0.20,-0.09) (0.30,0.48) (0.23,0.39) (0.21,-0.06) (0.31,0.22) (0.62,-0.17) (0.31,0.31) (0.14,0.07) (0.64,-0.14) (0.30,0.47) (0.30,0.49) (0.45,-0.05) (0.19,0.00) (0.62,-0.12) (0.30,0.12) (0.56,-0.11) (0.20,0.05) (0.61,-0.13) (0.21,0.05) (0.23,-0.02) (0.62,-0.15) (0.60,-0.17) (0.55,-0.13) (0.23,0.46)};
+				\end{axis}
+			\end{tikzpicture} \\
+			{\scriptsize 1st kernel PC: inner ring in $[-0.62, -0.04]$, outer ring in $[0.14, 0.64]$}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: even with the linear kernel, the kernel formulation pays off when there are few samples of very high
+%> dimension.
+%>
+%> Walk through the example: m = 50 images of 1024 × 1024 pixels, i.e. vectors with 2^20 (about one million)
+%> components. Step 2: kernel PCA with the linear kernel needs the eigendecomposition of a 50 × 50 matrix. Step 3:
+%> classical PCA needs a 2^20 × 2^20 matrix, about 10^12 entries.
+%>
+%> Right: with the data matrix X (rows x_i^T), the scatter matrix is X^T X (d × d, large) and the kernel matrix is X
+%> X^T (m × m, small). They share their nonzero eigenvalues: if X X^T α = μ α, then X^T α is an eigenvector of X^T X,
+%> so e_i = X^T α_i (then normalized). This is the classical trick behind e.g. eigenfaces.
+\begin{frame}
+	\frametitle{Kernel PCA \cont}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\begin{ovalblock}{Example: classical vs. kernel PCA}
+				\small
+				Consider $m=50$ images with $1024^2$ pixels.
+				The pixels define $1024^2$-dimensional feature vectors:
+				\begin{displaymath}
+					\vec x_1, \vec x_2, \dots, \vec x_{50} \in \real^{2^{20}} \pause
+				\end{displaymath}
+
+				The kernel PCA using the linear kernel
+				\begin{displaymath}
+					k(\vec x_i, \vec x_j) = \vec x_i^T \vec x_j
+				\end{displaymath}
+				requires the eigenvalue/-vector decomposition of the $(50\times 50)$ kernel matrix. \\[.5cm] \pause
+
+				The classical PCA requires the eigenvalue/-vector decomposition of a $(2^{20} \times 2^{20})$ matrix.
+			\end{ovalblock}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}[lab/.style={font=\scriptsize,align=center}]
+				% data matrix: m rows (samples) x d columns (pixels)
+				\draw[thick,gray,fill=gray!15] (0,2.75) rectangle (3.0,3.1);
+				\node[lab,anchor=south] at (1.5,3.1) {$\mat X \in \real^{m\times d}$, rows $\vec x_i^T$};
+				% d x d scatter matrix
+				\draw[thick,PhilOrange,fill=PhilOrange!12] (0,0) rectangle (2.2,2.2);
+				\node[lab] at (1.1,1.1) {$\mat X^T\mat X = m\mat\Sigma$ \\ $d\times d$ \\ $2^{20}\times 2^{20}$};
+				% m x m kernel matrix
+				\draw[thick,BaseColor,fill=BaseColor!25] (2.55,1.85) rectangle (2.9,2.2);
+				\node[lab,anchor=north] at (2.72,1.8) {$\mat X\mat X^T$ \\ $=\mat K$ \\ $m\times m$ \\ $50\times 50$};
+			\end{tikzpicture} \\[.15cm]
+			{\scriptsize same nonzero eigenvalues: \\
+			$\mat X\mat X^T\vec\alpha = \mu\vec\alpha \Rightarrow \mat X^T\mat X\,(\mat X^T\vec\alpha) = \mu\,(\mat X^T\vec\alpha)$, \\
+			i.\,e.\ $\vec e_i = \mat X^T\vec\alpha_i$ \\
+			(SVD: see \emph{Discriminant Analysis I})}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 
 \subsection{String Kernels}
 
+%> Key point: back to the fourth limitation of the motivation: not all data are vectors. In speech recognition we
+%> have sequences of feature vectors, one per short time frame, and sequences have different lengths.
+%>
+%> The pictures: an audio recording (the Aibo robot image is linked to an audio clip in the PDF; this may not play in
+%> PowerPoint) and its spectrogram, where each column is one feature vector. To use SVM or PCA on such data we need a
+%> kernel between two time series.
 \begin{frame}
 	\frametitle{Kernels for Feature Sequences}
 
@@ -679,6 +1380,11 @@
 \end{frame}
 
 
+%> Key point: formalize the problem. Single feature vectors live in X = R^d; sequences of arbitrary finite length are
+%> elements of X* (the star means all finite sequences, as for strings over an alphabet). We need a kernel on X*.
+%>
+%> Implications: once we have such a kernel, every kernel method works on sequences directly: kernel PCA on feature
+%> sequences, SVMs on feature sequences.
 \begin{frame}
 	\frametitle{Kernels for Feature Sequences \cont}
 
@@ -698,6 +1404,9 @@
 \end{frame}
 
 
+%> Key point: introduce the tool, dynamic time warping (DTW), which compares two sequences of possibly different
+%> lengths p and q. The sequences ⟨x_1, ..., x_p⟩ and ⟨y_1, ..., y_q⟩ are both elements of X*. Note that here y
+%> denotes a second sequence, not a class label. Transition: the next slide defines the DTW distance.
 \begin{frame}
 	\frametitle{Kernels for Feature Sequences \cont}
 
@@ -713,8 +1422,18 @@
 \end{frame}
 
 
+%> Key point: the DTW distance sums the distances of matched frames along the best alignment, and the DTW kernel is
+%> e^(−D).
+%>
+%> Step 1: the index maps v and w define the warping path: pair k matches frame v(k) of the first sequence with frame
+%> w(k) of the second; DTW chooses the path with minimal total cost by dynamic programming. Correct reading of the
+%> formula: the sum runs over all pairs of the path, whose length K is at least max(p, q) and in general not p (the
+%> example on the next slide has 9 pairs for p = 6); dividing by p or by the path length is only a normalization
+%> convention. Step 2: the kernel k = e^(−D), built like the Gaussian kernel from a distance. Ask: is it a valid
+%> kernel? The Geek Break after the example answers: not in general.
 \begin{frame}
 	\frametitle{Kernels for Feature Sequences \cont}
+	\demolink{15_kernels}{dtw}
 
 	\begin{ovalblock}{Example: string kernels (cont.)}
 		\begin{itemize}
@@ -735,11 +1454,228 @@
 	\end{ovalblock}
 \end{frame}
 
+%> Key point: DTW on a small example that can be checked by hand.
+%>
+%> Left: x = (0,1,3,2,0,0) (blue, top) and y = (0,0,1,2,3,3,2,0) (orange, bottom), scalar features; the gray lines
+%> are the matched pairs. Right: the cost matrix |x_i − y_j|, rows i (x values on the left), columns j (y values on
+%> top); the shaded cells are the optimal warping path, which goes monotonically from the top left to the bottom
+%> right. Reading the shaded cells: all are 0 except one 1 at (x_2, y_4), so the accumulated cost is 1. The path has
+%> 9 pairs, more than either sequence length, because indices may repeat: x_1 is matched with y_1 and y_2, and y_8
+%> with x_5 and x_6.
+\begin{frame}
+	\frametitle{Kernels for Feature Sequences \cont}
+
+	\structure{Example:} $x = (0,1,3,2,0,0)$ ($p = 6$), $y = (0,0,1,2,3,3,2,0)$ ($q = 8$), scalar features, cost $|x_i - y_j|$
+
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.47\textwidth}
+			\centering
+			\begin{tikzpicture}[xscale=.5, yscale=.42]
+				% x on top (offset 5), y at the bottom
+				\draw[gray!60] (1,5) -- (8,5); \draw[gray!60] (1,0) -- (8,0);
+				% matching lines along the optimal path (v(k), w(k))
+				\foreach \i/\xi/\j/\yj in {1/0/1/0, 1/0/2/0, 2/1/3/1, 2/1/4/2, 3/3/5/3, 3/3/6/3, 4/2/7/2, 5/0/8/0, 6/0/8/0}
+					\draw[gray] (\i+1,5+\xi) -- (\j,\yj);
+				\draw[thick,BaseColor] (2,5) -- (3,6) -- (4,8) -- (5,7) -- (6,5) -- (7,5);
+				\foreach \i/\xi in {1/0,2/1,3/3,4/2,5/0,6/0} \fill[BaseColor] (\i+1,5+\xi) circle (3pt);
+				\draw[thick,PhilOrange] (1,0) -- (2,0) -- (3,1) -- (4,2) -- (5,3) -- (6,3) -- (7,2) -- (8,0);
+				\foreach \j/\yj in {1/0,2/0,3/1,4/2,5/3,6/3,7/2,8/0} \fill[PhilOrange] (\j,\yj) circle (3pt);
+				\node[BaseColor,anchor=east] at (1.6,5.5) {$x$};
+				\node[PhilOrange,anchor=east] at (.8,.5) {$y$};
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.5\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.42]
+				% optimal path cells (i,j) -> square at column j, row i (row 1 on top)
+				\foreach \i/\j in {1/1,1/2,2/3,2/4,3/5,3/6,4/7,5/8,6/8}
+					\fill[BaseColor!30] (\j-1,-\i) rectangle +(1,1);
+				\foreach \row [count=\i] in {{0,0,1,2,3,3,2,0},{1,1,0,1,2,2,1,1},{3,3,2,1,0,0,1,3},{2,2,1,0,1,1,0,2},{0,0,1,2,3,3,2,0},{0,0,1,2,3,3,2,0}}
+					\foreach \c [count=\j] in \row
+						\node[font=\scriptsize] at (\j-.5,-\i+.5) {\c};
+				\draw[gray] (0,-6) grid (8,0);
+				\foreach \v [count=\i] in {0,1,3,2,0,0} \node[font=\scriptsize,BaseColor] at (-.6,-\i+.5) {\v};
+				\foreach \v [count=\j] in {0,0,1,2,3,3,2,0} \node[font=\scriptsize,PhilOrange] at (\j-.5,.6) {\v};
+				\node[font=\scriptsize,anchor=east] at (-1,-3) {$i = v(k)$};
+				\node[font=\scriptsize] at (4,1.5) {$j = w(k)$};
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+	\vspace{.2cm}
+
+	\small
+	Optimal warping path: 9 index pairs $(v(k), w(k))$; accumulated cost
+	$\sum_k |x_{v(k)} - y_{w(k)}| = 1$, only the pair $(x_2, y_4)$ contributes $|1 - 2|$. \\
+	The path is longer than both sequences: indices may repeat ($v(1) = v(2) = 1$, $w(8) = w(9) = 8$).
+\end{frame}
+
+%> Optional Geek Break (about 4 min for the three slides): is the DTW kernel e^(−D) a valid kernel? Can be skipped;
+%> the main line continues with Fisher Kernels. Short version: DTW is not a metric, and e^(−D) is not positive
+%> semidefinite.
+%>
+%> Key point: DTW is not even a distance in the mathematical sense. Three scalar sequences: s_1 = (0), s_2 = (1), s_3
+%> = (1,1,1), with D the accumulated cost along the best path. D(s_1, s_2) = 1. D(s_2, s_3) = 0, because the single 1
+%> is stretched over all three. D(s_1, s_3) = 3, because the 0 has to be matched with each of the three 1s. A metric
+%> needs D = 0 only for identical sequences, and the triangle inequality. Here s_2 ≠ s_3 has D = 0, and 3 > 1 + 0:
+%> both fail. In the figure, the detour via s_2 is shorter than the direct way.
+\begin{frame}[t,geekbreak]{\geekbreak}{Is DTW a kernel? (1/3) A distance that is not one}
+	\demolink{15_kernels}{dtw-kernel}
+
+	% scalar sequences, accumulated cost sum_k |x_v(k) - y_w(k)| (dynamic programming, numpy):
+	% D(s1,s2) = 1, D(s2,s3) = 0, D(s1,s3) = 3
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Why here:} the DTW kernel $e^{-D}$ is built from a distance, just as the Gaussian kernel
+					from $\|\vec x - \vec x'\|_2^2$. Is it a valid kernel (Mercer)?
+				\item Three scalar sequences: $s_1 = (0)$, $s_2 = (1)$, $s_3 = (1, 1, 1)$; $D$ = accumulated cost
+					along the best warping path, as in the example above.
+				\item $D(s_1, s_2) = |0 - 1| = 1$; \;$D(s_2, s_3) = 0$ (stretch the single $1$ over all three);
+					\;$D(s_1, s_3) = 3$ (the $0$ must meet each $1$).
+				\item A metric needs $D = 0$ only for equal sequences and the \structure{triangle inequality}
+					$D(s_1, s_3)\le D(s_1, s_2) + D(s_2, s_3)$. Here $3 > 1 + 0$: DTW breaks both.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[font=\scriptsize]
+				\coordinate (A) at (0,0); \coordinate (B) at (3.6,0); \coordinate (C) at (1.8,2.6);
+				\draw[gray, thick] (A) -- node[below] {$D = 1$} (B);
+				\draw[gray, thick] (B) -- node[right] {$D = 0$} (C);
+				\draw[RWRed, very thick] (A) -- node[left] {$D = 3$} (C);
+				\fill[BaseColor] (A) circle (2.2pt);
+				\node[below=3pt] at (A) {$s_1 = (0)$};
+				\fill[PhilOrange] (B) ++(0,.25) circle (2.2pt);
+				\node[below=3pt] at (B) {$s_2 = (1)$};
+				\foreach \dx in {1.5,1.8,2.1} \fill[PhilOrange] (\dx,2.85) circle (2.2pt);
+				\node[above=9pt] at (C) {$s_3 = (1, 1, 1)$};
+			\end{tikzpicture}\\[.15cm]
+			{\scriptsize dot height = value ($0$ or $1$); the detour via $s_2$ is shorter than the direct way}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} time warping can make different sequences ``identical'' -- and that breaks the triangle inequality.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: the Gram matrix of e^(−D) on these three sequences is not positive
+%> semidefinite, so no feature map exists.
+%>
+%> The matrix: e^(−1) = 0.37, e^(−3) = 0.05, e^0 = 1. Step 1: if φ existed, the distance formula from Feature
+%> Transforms gives ‖φ(s_2) − φ(s_3)‖² = 1 − 2 + 1 = 0, so φ(s_2) = φ(s_3). Step 2: then every third sequence must
+%> have the same kernel value with both; but k(s_1, s_2) = 0.37 and k(s_1, s_3) = 0.05. Contradiction. The eigenvalue
+%> test confirms it: one eigenvalue is −0.050 (red bar), and its eigenvector c gives c^T K c = −0.05 < 0.
+\begin{frame}[t,geekbreak]{\geekbreak}{Is DTW a kernel? (2/3) A negative squared length}
+
+	% K = exp(-D) for s1, s2, s3; eigenvalues (numpy): -0.050, 0.968, 2.082;
+	% eigenvector of -0.050: c = (0.22, -0.71, 0.67)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\small
+			\begin{itemize}
+				\item Gram matrix of $k = e^{-D}$ for $s_1, s_2, s_3$:
+					\;$\mat K = \left(\begin{smallmatrix} 1 & 0.37 & 0.05 \\ 0.37 & 1 & 1 \\ 0.05 & 1 & 1 \end{smallmatrix}\right)
+					\in\real^{3\times 3}$
+				\item \structure{Step 1:} if some $\phi$ existed, the distance formula of \emph{Feature Transforms \cont} gives
+					$\|\phi(s_2) - \phi(s_3)\|_2^2 = k(s_2, s_2) - 2k(s_2, s_3) + k(s_3, s_3) = 1 - 2 + 1 = 0$,
+					so $\phi(s_2) = \phi(s_3)$.
+				\item \structure{Step 2:} then $k(s_1, s_2) = \phi(s_1)^T\phi(s_2)$ must equal $k(s_1, s_3)$ --
+					but $0.37\neq 0.05$. Contradiction: no $\phi$.
+				\item Eigenvalue test (see \emph{Infinitely many features (4/4)}): $\lambda = -0.050$ with
+					$\vec c = (0.22, -0.71, 0.67)^T$ gives $\vec c^T\mat K\vec c = -0.05 < 0$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5cm, height=4.4cm, ybar, bar width=10pt, xmin=.4, xmax=3.6, ymin=-.4, ymax=2.4,
+						axis lines=left, tick label style={font=\tiny}, xtick={1,2,3}, ytick={0,1,2},
+						xlabel={\scriptsize eigenvalue no.}, ylabel={\scriptsize $\lambda$}, nodes near coords,
+						every node near coord/.append style={font=\tiny, /pgf/number format/fixed,
+								/pgf/number format/precision=3}]
+					\addplot[fill=BaseColor!70, draw=none] coordinates {(2,0.968) (3,2.082)};
+					\addplot[fill=RWRed!80, draw=none] coordinates {(1,-0.050)};
+					\draw[gray] (axis cs:.4,0) -- (axis cs:3.6,0);
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize eigenvalues of $\mat K$: one is negative}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} two sequences the kernel calls identical must look the same to every third sequence -- DTW's do not.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: what goes wrong with an indefinite kernel, and how to repair it.
+%>
+%> Consequence: the SVM dual is concave only for a positive semidefinite K. Along an eigenvector with negative
+%> eigenvalue the objective curves upwards, so the solver may stop anywhere; and "distances" in feature space would
+%> be square roots of negative numbers. Repairs: shift, i.e. add |λ_min| times the identity, which lifts all
+%> eigenvalues by 0.050 and changes only the diagonal; clip, i.e. decompose K = V Λ V^T and set negative eigenvalues
+%> to 0, which changes the entries a little. Both remove the negative eigenvalue (bar chart). The clean solution is a
+%> better kernel: the global alignment kernel sums over all alignments instead of taking the best one and is positive
+%> semidefinite by construction (Cuturi et al., 2007). Lesson: "exp of a distance" gives a similarity, not
+%> automatically a kernel.
+\begin{frame}[t,geekbreak]{\geekbreak}{Is DTW a kernel? (3/3) Consequences and repairs}
+
+	% same K: shift K + 0.050 I -> eigenvalues 0, 1.018, 2.133; clip (V max(Lambda,0) V^T) -> 0, 0.968, 2.082,
+	% entries change from 1 to 1.002/1.025, 0.37 to 0.36 (numpy)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\small
+			\begin{itemize}
+				\item The SVM dual (\emph{Feature Transforms \cont}) is concave only for a positive semidefinite $\mat K$.
+					Along an eigenvector with $\lambda < 0$ it bends upwards: the solver may stop anywhere, and
+					``distances'' $\sqrt{\cdot}$ in feature space become imaginary.
+				\item \structure{Shift:} $\mat K + |\lambda_{\min}|\,\mat I$ lifts every eigenvalue by $0.050$
+					(only the diagonal changes).
+				\item \structure{Clip:} $\mat K = \mat V\mat\Lambda\mat V^T$ (eigenvectors $\mat V$, eigenvalues
+					$\mat\Lambda$), set negative eigenvalues to $0$; the entries move a little ($1\to 1.002$, $0.37\to 0.36$).
+				\item \structure{Better kernel:} sum over \emph{all} alignments instead of taking the best one -- the
+					global alignment kernel is positive semidefinite by construction
+					{\scriptsize (Cuturi et al., ICASSP 2007)}.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5cm, height=4.4cm, ybar, bar width=4pt, xmin=.4, xmax=3.6, ymin=-.3, ymax=2.9,
+						axis lines=left, tick label style={font=\tiny}, xtick={1,2,3}, ytick={0,1,2},
+						xlabel={\scriptsize eigenvalue no.}, ylabel={\scriptsize $\lambda$},
+						legend style={font=\tiny, at={(.02,.98)}, anchor=north west, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[fill=RWRed!80, draw=none] coordinates {(1,-0.050) (2,0.968) (3,2.082)};
+					\addlegendentry{DTW}
+					\addplot[fill=PhilOrange!80, draw=none] coordinates {(1,0) (2,1.018) (3,2.133)};
+					\addlegendentry{shifted}
+					\addplot[fill=BaseColor!70, draw=none] coordinates {(1,0) (2,0.968) (3,2.082)};
+					\addlegendentry{clipped}
+					\draw[gray] (axis cs:.4,0) -- (axis cs:3.6,0);
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize both repairs remove the negative eigenvalue}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} ``exp of a distance'' is a recipe for a similarity, not automatically for a kernel.}
+\end{frame}
+
 
 %\subsection{Fisher Kernels}
 
+%> Key point: a second way to build kernels for complex data: start from a probabilistic model p(x; θ) and use its
+%> derivatives with respect to the parameters as features.
+%>
+%> Step 1: the Fisher score J(x), the gradient of the log-likelihood with respect to θ; one component per parameter,
+%> so every sample, even a sequence, becomes a fixed-length vector. (The slide defines it with a minus sign; the
+%> standard definition has no minus, but the sign cancels in all kernels below.) Step 2: the Fisher information
+%> matrix, the expected outer product of the score. Correct reading: the expectation is over x drawn from p(x; θ), so
+%> I depends on θ, not on a particular x; the "(x)" in the notation should be read that way.
+%>
+%> Note at the bottom: the Fisher information is the curvature of the Kullback-Leibler divergence; the Geek Break
+%> explains why.
 \begin{frame}
 	\frametitle{Fisher Kernels}
+	\demolink{15_kernels}{fisher-kernels}
 
 	Now we design kernels building on probability density functions $p(\vec x;\vec  \theta)$.
 
@@ -762,7 +1698,166 @@
 	The Fisher information matrix is the curvature of the Kullback-Leibler divergence.
 \end{frame}
 
+%> Optional Geek Break (about 4 min for the three slides): why is the Fisher information a curvature? Can be skipped;
+%> the main line continues with Fisher Kernels (cont.).
+%>
+%> Key point: the score and the Fisher information for one parameter. Model: Gaussian with unknown mean μ and known
+%> σ. The score s(x) = (x − μ)/σ² says how strongly the log-likelihood of one sample reacts to a change of μ (the
+%> slide's J is −s, the sign drops out). Its mean is zero, since E[x] = μ; its mean square is the Fisher information
+%> I = E[s²] = σ²/σ⁴ = 1/σ².
+%>
+%> Figure for μ = 0, σ = 1: the dashed curve is the density, the blue curve s(x) p(x). Samples to the right of μ pull
+%> μ up (green area), samples to the left pull it down (orange); the areas cancel, so E[s] = 0. Punchline: a narrow
+%> model (small σ) has steep scores and a large Fisher information.
+\begin{frame}[t,geekbreak]{\geekbreak}{Fisher information (1/3) The score}
+	\demolink{15_kernels}{fisher-information}
 
+	% mu = 0, sigma = 1: s(x) p(x) = x N(x; 0, 1), integral 0
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Why here:} the Fisher kernel compares samples by their scores and weights them with
+					$\mat I$. Why should $\mat I$ be a curvature? We go step by step, first with one parameter.
+				\item Model: Gaussian with unknown mean $\theta = \mu\in\real$ and known $\sigma$:
+					$\log p(x;\mu) = -\frac12\log(2\pi\sigma^2) - \frac{(x - \mu)^2}{2\sigma^2}$
+				\item \structure{Score} = how strongly the log-likelihood of one sample $x$ reacts to a change of $\mu$:
+					\;$s(x) = \frac{\partial}{\partial\mu}\log p(x;\mu) = \frac{x - \mu}{\sigma^2}$
+					{\footnotesize (the lecture's $\mat J_{\vec\theta} = -s$; the sign drops out in $\mat J\mat J^T$)}
+				\item Its mean is zero: $E[s] = \frac{E[x] - \mu}{\sigma^2} = 0$. Its mean square is the
+					\structure{Fisher information} $I = E[s^2] = \frac{E[(x - \mu)^2]}{\sigma^4} = \frac{1}{\sigma^2}$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-3.5, xmax=3.5, ymin=-.3, ymax=.45, axis lines=middle,
+						tick label style={font=\tiny}, xtick={-3,-2,-1,1,2,3}, ytick={-.2,.2,.4},
+						xlabel={\scriptsize $x$}, xlabel style={anchor=north east}, samples=101, domain=-3.5:3.5]
+					\addplot[gray, thick, dashed] {exp(-x^2/2)/sqrt(2*pi)};
+					\addplot[draw=none, fill=NatGreen!40, domain=0:3.5] {x*exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+					\addplot[draw=none, fill=PhilOrange!40, domain=-3.5:0] {x*exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+					\addplot[BaseColor, thick] {x*exp(-x^2/2)/sqrt(2*pi)};
+					\node[gray, font=\tiny, anchor=south west] at (axis cs:.6,.36) {$p(x;0)$};
+					\node[BaseColor, font=\tiny, anchor=west] at (axis cs:1.6,.2) {$s(x)\,p(x;0)$};
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize $\mu = 0$, $\sigma = 1$: samples right of $\mu$ pull $\mu$ up (green), left ones down (orange);
+				the areas cancel: $E[s] = 0$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} a narrow model ($\sigma$ small) has steep scores -- large Fisher information $I = 1/\sigma^2$.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: for a small parameter change δ, the KL divergence is approximately ½ I
+%> δ²: a parabola whose curvature is the Fisher information.
+%>
+%> Walk through the derivation: KL(θ ‖ θ + δ) is the expected difference of the log-likelihoods. (1) Taylor expansion
+%> of log p(x; θ + δ) in δ up to second order, with the score s and its derivative s'. (2) Insert: the zeroth-order
+%> terms cancel, leaving −δ E[s] − ½ δ² E[s']. (3) E[s] = 0 from the previous slide, and −E[s'] = E[s²] = I (proof in
+%> the small print: differentiate ∫ s p dx = 0 with respect to θ). Result: KL ≈ ½ I δ².
+%>
+%> Plot: a coin with P(head) = 0.3, I = 1/(0.3 · 0.7) = 4.76. The exact KL (blue) and the parabola (orange, dashed)
+%> agree for small δ and separate for larger δ.
+\begin{frame}[t,geekbreak]{\geekbreak}{Fisher information (2/3) KL in small steps}
+
+	% coin with P(head) = 0.3: I = 1/(0.3 * 0.7) = 4.76; delta = 0.1: KL 0.0216 vs 0.0238; delta = 0.2: 0.0823 vs 0.0952 (numpy)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			Change the parameter from $\theta$ to $\theta + \delta$. Kullback--Leibler divergence
+			(see \emph{Logistic Regression II}), with $x\sim p(x;\theta)$:
+			\;$\mathrm{KL}(\theta\,\|\,\theta + \delta) = E\big[\log p(x;\theta) - \log p(x;\theta + \delta)\big]$
+			\begin{enumerate}
+				\item \structure{Taylor} in $\delta$ for each $x$, with $s' = \frac{\partial s}{\partial\theta}$: \\
+					$\log p(x;\theta + \delta)\approx\log p(x;\theta) + \delta\,s(x) + \frac12\delta^2 s'(x)$
+				\item \structure{Insert:} $\mathrm{KL}\approx -\delta\,E[s] - \frac12\delta^2 E[s']$
+				\item $E[s] = 0$ (previous slide), and $-E[s'] = E[s^2] = I$:
+					\begin{displaymath}
+						\mathrm{KL}(\theta\,\|\,\theta + \delta)\approx\tfrac12\,I\,\delta^2
+					\end{displaymath}
+			\end{enumerate}
+			{\footnotesize ($-E[s'] = E[s^2]$: differentiate $\int s\,p\,\mathsf{d}x = 0$ w.\,r.\,t.\ $\theta$ and use
+				$\frac{\partial p}{\partial\theta} = s\,p$.)}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-.25, xmax=.35, ymin=0, ymax=.25, axis lines=left,
+						tick label style={font=\tiny}, xtick={-.2,-.1,0,.1,.2,.3}, ytick={0,.1,.2},
+						xlabel={\scriptsize $\delta$}, samples=80, domain=-.25:.35,
+						legend style={font=\tiny, at={(.5,.98)}, anchor=north, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[BaseColor, very thick] {0.3*ln(0.3/(0.3+x)) + 0.7*ln(0.7/(0.7-x))};
+					\addlegendentry{exact KL}
+					\addplot[PhilOrange, thick, dashed] {0.5*x^2/0.21};
+					\addlegendentry{$\frac12 I\delta^2$, $I = 4.76$}
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize a coin with $P(\text{head}) = \theta = 0.3$, $I = \frac{1}{\theta(1 - \theta)}$:
+				the parabola fits for small $\delta$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} near $\delta = 0$ the KL divergence is a parabola, and its curvature is the Fisher information.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: the Fisher information matrix is the curvature of KL, and its inverse makes
+%> the Fisher kernel independent of the units of the parameters.
+%>
+%> Bullets: for the Gaussian mean, KL = δ²/(2σ²) = ½ I δ² holds exactly (plot: narrower models give steeper
+%> parabolas, I = 4, 1, 0.25 for σ = 0.5, 1, 2). With n parameters, KL ≈ ½ δ^T I δ, and I is the n × n matrix of
+%> second derivatives. Why I^(−1) appears in the kernel: if μ is measured in mm instead of m, the score shrinks by a
+%> factor 1000 and I by 10^6, but J(x)^T I^(−1) J(x') stays the same. The kernel compares scores in the model's own
+%> units.
+\begin{frame}[t,geekbreak]{\geekbreak}{Fisher information (3/3) Curvature and the kernel}
+
+	% KL(N(mu, s^2) || N(mu + delta, s^2)) = delta^2 / (2 s^2) exactly, for s = 0.5, 1, 2
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Gaussian check:} $\mathrm{KL}\big(\mathcal{N}(\mu, \sigma^2)\,\|\,\mathcal{N}(\mu + \delta, \sigma^2)\big)
+					= \frac{\delta^2}{2\sigma^2} = \frac12 I\delta^2$ -- here even exact.
+				\item \structure{Many parameters} $\vec\theta\in\real^n$ ($n$ parameters), change $\vec\delta\in\real^n$:
+					$\mathrm{KL}\approx\frac12\vec\delta^T\mat I\vec\delta$ with $\mat I = E[\mat J_{\vec\theta}\mat J_{\vec\theta}^T]
+					\in\real^{n\times n}$ -- the matrix of second derivatives (curvature) of KL at $\vec\delta = \vec 0$.
+				\item Why $\mat I^{-1}$ in the kernel: measure $\mu$ in mm instead of m, then $\mat J$ shrinks by $10^3$ and
+					$\mat I$ by $10^6$ -- but $\mat J_{\vec\theta}^T(\vec x)\,\mat I^{-1}\mat J_{\vec\theta}(\vec x')$ stays the same.
+					The kernel compares scores in the model's own units.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.6cm, height=4.6cm, xmin=-1.5, xmax=1.5, ymin=0, ymax=2.2, axis lines=left,
+						tick label style={font=\tiny}, xtick={-1,0,1}, ytick={0,1,2},
+						xlabel={\scriptsize $\delta$}, ylabel={\scriptsize KL}, samples=61, domain=-1.5:1.5,
+						legend style={font=\tiny, at={(.5,.98)}, anchor=north, draw=none, fill=none},
+						legend cell align=left]
+					\addplot[BaseColor, very thick, domain=-1.05:1.05] {x^2/(2*0.25)};
+					\addlegendentry{$\sigma = 0.5$, $I = 4$}
+					\addplot[PhilOrange, thick] {x^2/2};
+					\addlegendentry{$\sigma = 1$, $I = 1$}
+					\addplot[NatGreen!70!black, thick] {x^2/8};
+					\addlegendentry{$\sigma = 2$, $I = 0.25$}
+				\end{axis}
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize the narrower the model, the faster the KL divergence grows when $\mu$ moves}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} Fisher information is how fast the model notices a parameter change.}
+\end{frame}
+
+
+%> Key point: two variants of the Fisher kernel. The simple one is the plain inner product of the two score vectors.
+%> The proper one (Jaakkola and Haussler) weights them with the inverse Fisher information: J(x)^T I^(−1) J(x'),
+%> which is invariant to reparametrization of the model (see the Geek Break). In practice I is often approximated by
+%> the identity, which gives the first variant. As on the previous slide, I does not depend on x; read I^(−1)(x) as
+%> I^(−1) evaluated at the current parameters θ. Both are inner products of explicit features, so they are valid
+%> kernels.
 \begin{frame}
 	\frametitle{Fisher Kernels \cont}
 
@@ -779,7 +1874,75 @@
 	\end{displaymath}
 \end{frame}
 
+%> Key point: a Fisher kernel on a concrete model, where the generative model provides features that make the classes
+%> linearly separable.
+%>
+%> Top lines: model N(x; μ, σ²) with θ = (μ, σ). The score has one component per parameter: (x − μ)/σ² for μ and ((x
+%> − μ)² − σ²)/σ³ for σ (with the slide's minus sign); I = diag(1/σ², 2/σ²). At μ = 0, σ = 1 the kernel becomes x x'
+%> + ½ (x² − 1)(x'² − 1), a quadratic kernel derived from the model.
+%>
+%> Left: in input space the blue class lies in the middle (|x| < 0.7), the orange class on both sides, so no single
+%> threshold separates them. After the click, right: the score space with axes −x and 1 − x²; all points lie on a
+%> parabola, and the horizontal dashed line at −0.5 separates the classes. (The plot shows the raw scores; the factor
+%> ½ from I^(−1) only rescales the vertical axis and does not change separability.) Message: a generative model hands
+%> a discriminative classifier its features (Jaakkola and Haussler, 1998).
+\begin{frame}
+	\frametitle{Fisher Kernels: Example}
 
+	{\small
+	$p(x; \vec\theta) = \mathcal{N}(x; \mu, \sigma^2)$, $\vec\theta = (\mu, \sigma)^T$:
+	$\mat J_{\vec\theta}(x) = -\left(\frac{x - \mu}{\sigma^2}, \frac{(x - \mu)^2 - \sigma^2}{\sigma^3}\right)^T$,
+	$\mat I = \left(\begin{smallmatrix} 1/\sigma^2 & 0 \\ 0 & 2/\sigma^2 \end{smallmatrix}\right)$; \\
+	at $\mu = 0$, $\sigma = 1$: $\mat J_{\vec\theta}(x) = -(x, x^2 - 1)^T$ and
+	$k(x, x') = \mat J_{\vec\theta}^T(x)\, \mat I^{-1} \mat J_{\vec\theta}(x') = x x' + \frac{1}{2}(x^2 - 1)(x'^2 - 1)$}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.48\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=\linewidth, height=.42\textheight,
+						xmin=-3, xmax=3, ymin=-0.05, ymax=0.45, ytick=\empty,
+						axis lines=left, tick label style={font=\scriptsize},
+						xlabel={\scriptsize $x$}, title={\small input space: not linearly separable}]
+					\addplot[gray, thick, domain=-3:3, samples=81] {exp(-x^2/2)/sqrt(2*pi)};
+					\addplot[only marks, mark=*, mark size=1.8pt, BaseColor] coordinates {(-0.6,0) (-0.3,0) (0.1,0) (0.4,0) (0.65,0)};
+					\addplot[only marks, mark=square*, mark size=1.6pt, PhilOrange] coordinates {(-2.3,0) (-1.8,0) (-1.6,0) (1.7,0) (2.1,0)};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\pause
+		\begin{column}{.48\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=\linewidth, height=.42\textheight,
+						xmin=-2.6, xmax=2.6, ymin=-4.6, ymax=1.4,
+						axis lines=left, tick label style={font=\scriptsize},
+						xlabel={\scriptsize $-x$}, ylabel={\scriptsize $1 - x^2$},
+						title={\small Fisher score space}]
+					\addplot[gray, domain=-2.4:2.4, samples=49] {1 - x^2};
+					\addplot[NatGreen, thick, dashed, domain=-2.6:2.6, samples=2] {-0.5};
+					\addplot[only marks, mark=*, mark size=1.8pt, BaseColor] coordinates {(0.60,0.6400) (0.30,0.9100) (-0.10,0.9900) (-0.40,0.8400) (-0.65,0.5775)};
+					\addplot[only marks, mark=square*, mark size=1.6pt, PhilOrange] coordinates {(2.30,-4.2900) (1.80,-2.2400) (1.60,-1.5600) (-1.70,-1.8900) (-2.10,-3.4100)};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\centering
+	\small
+	A generative model hands a discriminative classifier its features
+	{\footnotesize (Jaakkola \& Haussler, NIPS 1998)}
+\end{frame}
+
+
+%> Key point: the typical application is learning from partially labeled data.
+%>
+%> Bullets step by step: some tasks (text, speech) need huge data collections; labeling them is time-consuming and
+%> costly; if the data form a few well separated components, one per class, a handful of labels suffices to name each
+%> component; using the unlabeled data as well usually gives much better classifiers than the labeled data alone.
+%> Fisher kernels do exactly that: fit the generative model on all data, labeled and unlabeled, and train the SVM on
+%> the few labeled samples with the Fisher kernel. Transition: the next chapter, Laplacian SVMs, is a different way
+%> to use unlabeled data.
 \begin{frame}
 	\frametitle{Fisher Kernels \cont}
 
@@ -803,6 +1966,11 @@
 
 \subsection{Lessons Learned}
 
+%> Summarize: linear boundaries are limited; non-linear feature transforms make data linearly separable; kernel
+%> functions compute inner products in feature space without φ, and valid kernels have positive semidefinite kernel
+%> matrices (Mercer); the kernel trick turns linear algorithms such as SVM and PCA into non-linear ones; kernels can
+%> also be built from probability models (Fisher kernels) and for sequences (DTW, with care). Point to the footnote:
+%> the function space behind kernels follows in the Laplacian SVM chapter.
 \begin{frame}
 	\frametitle{Lessons Learned}
 
@@ -813,12 +1981,16 @@
 		\item Kernel trick \\[.5cm]
 		\item Probabilities and kernels
 	\end{itemize}
+	\vfill
+	{\footnotesize (the function space behind kernels -- RKHS, representer theorem: see \emph{Laplacian Support Vector Machines})}
 \end{frame}
 
 \input{nextTime.tex}
 
 %\subsection{Further Readings}
 
+%> Point to the books: Schölkopf and Smola is the standard reference on kernel methods, Vapnik for the theory, and
+%> Shawe-Taylor and Cristianini for many kernel algorithms and kernels for strings and other structured data.
 \begin{frame}
 	\frametitle{Further Readings}
 
@@ -839,6 +2011,11 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest the questions as exam preparation. Short answers: a kernel is symmetric and equals an inner product in
+%> some feature space, equivalently its kernel matrices are positive semidefinite; the kernel matrix contains k(x_i,
+%> x_j) for all pairs of training samples; the kernel trick replaces inner products by a kernel, or one kernel by
+%> another; for strings or sequences, use a kernel built on a sequence distance such as DTW, but check positive
+%> semidefiniteness.
 \begin{frame}
 	\frametitle{Comprehensive Questions}
 

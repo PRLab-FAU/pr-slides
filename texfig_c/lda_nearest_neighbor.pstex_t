@@ -26,6 +26,6 @@
 }}}}
 \put(676,-556){\makebox(0,0)[rb]{\smash{{\SetFigFont{8}{9.6}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vec{b} = \phi(\vec{x}) - \phi(\vec{\mu}_0)$}%
 }}}}
-\put(1126,-1276){\makebox(0,0)[lb]{\smash{{\SetFigFont{8}{9.6}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}$\frac{\vec{b}^T \vec{a}}{\vec{a}^T \vec{a}} \vec{a}$}%
+\put(1126,-1276){\makebox(0,0)[lb]{\smash{{\SetFigFont{8}{9.6}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}$\frac{\vec{b}^T \vec{a}}{\vec{a}^T \vec{a}} \vec{a}$}%
 }}}}
 \end{picture}%

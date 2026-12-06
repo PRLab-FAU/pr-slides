@@ -1,0 +1,96 @@
+# Builds the slides (one PDF and one PowerPoint with speaker notes per chapter) and the interactive companion book,
+# and publishes both on GitHub Pages: https://prlab-fau.github.io/pr-slides/
+# Pull requests build and check everything but do not publish.
+name: Slides and book
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demos:
+    name: Check the demos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax
+        run: for f in book/assets/*.js book/demos/*/*.js; do node --check "$f"; done
+      - name: Mount every demo headlessly (exceptions, NaN coordinates)
+        run: node book/check_demos.mjs
+
+  slides:
+    name: Build the slides (PDF and PowerPoint)
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools for the PowerPoint export
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq poppler-utils ffmpeg python3-pip > /dev/null
+          pip3 install --break-system-packages -q pymupdf python-pptx
+      - name: Chapter PDFs
+        run: |
+          JOBS=4 scripts/build_chapters.sh | tee build.txt
+          if grep -q '^FAIL' build.txt; then
+            for log in build/pr-*.log; do grep -H -A3 '^! ' "$log" || true; done
+            exit 1
+          fi
+      - name: Speaker notes present for every frame
+        run: python3 scripts/check_notes.py
+      - name: PowerPoint (every page a slide, speaker notes, clickable links)
+        run: python3 scripts/build_pptx.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slides
+          path: |
+            chapters/*.pdf
+            chapters/*.pptx
+          retention-days: 30
+
+  book:
+    name: Build the book
+    needs: [demos, slides]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r book/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: slides
+          path: chapters
+      - name: Book with the slides
+        run: scripts/build_book.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+  deploy:
+    name: Publish on GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: book
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

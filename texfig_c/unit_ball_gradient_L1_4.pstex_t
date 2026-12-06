@@ -38,6 +38,6 @@
 \put(856,-1681){\makebox(0,0)[lb]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$-\nabla f$}%
 }}}}
 %  text 
-\put(1846,-781){\makebox(0,0)[b]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}$\Delta x$}%
+\put(1846,-781){\makebox(0,0)[b]{\smash{{\SetFigFont{14}{16.8}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}$\Delta x$}%
 }}}}
 \end{picture}%

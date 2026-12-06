@@ -16,7 +16,7 @@
 }}}}
 \put(181,299){\makebox(0,0)[rb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\mathcal{D}_1$}%
 }}}}
-\put(1081,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}variance}%
+\put(1081,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}variance}%
 }}}}}
 \put(1261,479){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$F(x)$}%
 }}}}
@@ -40,13 +40,13 @@
 }}}}
 \put(406,-3031){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$p$}%
 }}}}
-\put(586,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(586,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(586,569){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(586,569){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(586,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(586,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(451,-3391){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}bias}%
+\put(451,-3391){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}bias}%
 }}}}
 \put(136,-2716){\makebox(0,0)[rb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vdots$}%
 }}}}
@@ -54,7 +54,7 @@
 }}}}
 \put(811,1289){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}a)}%
 }}}}
-\put(811,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x) =$ fixed }%
+\put(811,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x) =$ fixed }%
 }}}}
 \put(2971,479){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$F(x)$}%
 }}}}
@@ -78,27 +78,27 @@
 }}}}
 \put(1936,839){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$y$}%
 }}}}
-\put(2296,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(2296,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(2296,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(2296,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(2296,569){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(2296,569){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(2476,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}variance}%
+\put(2476,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}variance}%
 }}}}}
-\put(2161,-3391){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}bias}%
+\put(2161,-3391){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}bias}%
 }}}}
 \put(2566,-2716){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vdots$}%
 }}}}
 \put(2521,1289){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}b)}%
 }}}}
-\put(2521,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x) =$ fixed }%
+\put(2521,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x) =$ fixed }%
 }}}}
-\put(4591,614){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(4591,614){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(4591,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(4591,-601){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(4546,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(4546,-1771){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
 \put(4636,-2401){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$x$}%
 }}}}
@@ -122,23 +122,23 @@
 }}}}
 \put(3736,-286){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$y$}%
 }}}}
-\put(3871,-3346){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}bias}%
+\put(3871,-3346){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}bias}%
 }}}}
-\put(4006,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}variance}%
+\put(4006,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}variance}%
 }}}}}
 \put(4276,-2716){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vdots$}%
 }}}}
 \put(4231,1289){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}c)}%
 }}}}
-\put(4231,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{6}{7.2}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x) = a_0 + a_1x + x_2x^2 + a_3x^3$}%
+\put(4231,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{6}{7.2}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x) = a_0 + a_1x + x_2x^2 + a_3x^3$}%
 }}}}
-\put(4231,974){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}learned}%
+\put(4231,974){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}learned}%
 }}}}
-\put(5851,-2311){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(5851,-2311){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(6256,-736){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(6256,-736){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
-\put(6121,479){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x)$}%
+\put(6121,479){\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x)$}%
 }}}}
 \put(6391,479){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$F(x)$}%
 }}}}
@@ -162,16 +162,16 @@
 }}}}
 \put(5446,839){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$y$}%
 }}}}
-\put(5554,-3370){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}bias}%
+\put(5554,-3370){\makebox(0,0)[lb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}bias}%
 }}}}
-\put(5851,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.200,0.404}variance}%
+\put(5851,-3796){\rotatebox{90.0}{\makebox(0,0)[rb]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.000,0.184,0.424}variance}%
 }}}}}
 \put(5986,-2716){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vdots$}%
 }}}}
 \put(5941,1289){\makebox(0,0)[b]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}d)}%
 }}}}
-\put(5941,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}$g(x) = a_0 + a_1x$}%
+\put(5941,1109){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}$g(x) = a_0 + a_1x$}%
 }}}}
-\put(5941,974){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}learned}%
+\put(5941,974){\makebox(0,0)[b]{\smash{{\SetFigFont{7}{8.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}learned}%
 }}}}
 \end{picture}%

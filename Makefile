@@ -16,9 +16,17 @@ EPS_C= $(EPS:eps/%.eps=eps_c/%.pdf)
 #GIF_C2 = $(GIF:gif/%.gif=gif_c/%.png)
 
 
-.PHONY: all clean cleanall pdf pdf! A5 a5 A6 a6
+.PHONY: all clean cleanall pdf pdf! A5 a5 A6 a6 chapters pptx
 
 pdf: prV.pdf
+
+# one PDF per chapter in chapters/ (new FAU 16:9 layout)
+chapters:
+	./scripts/build_chapters.sh
+
+# one PowerPoint per chapter (chapters/NN_name.pptx): every PDF page as a slide, web links clickable
+pptx: chapters
+	python3 scripts/build_pptx.py
 
 pdf!: cleanall pdf
 

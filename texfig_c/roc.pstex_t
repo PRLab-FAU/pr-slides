@@ -62,16 +62,16 @@
 \put(2791,-1276){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}(4)}%
 }}}}
 %  text 
-\put(946,929){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}perfect}%
+\put(946,929){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}perfect}%
 }}}}
 %  text 
-\put(3826,929){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}always positive}%
+\put(3826,929){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}always positive}%
 }}}}
 %  text 
-\put(1891,-1051){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}random decision}%
+\put(1891,-1051){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}random decision}%
 }}}}
 %  text 
-\put(1126,-1951){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.675,0.596,0.471}always negative}%
+\put(1126,-1951){\makebox(0,0)[lb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.263,0.690,0.165}always negative}%
 }}}}
 %  text 
 \put(1306,-376){\makebox(0,0)[rb]{\smash{{\SetFigFont{10}{12.0}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}(3)}%

@@ -1,7 +1,23 @@
+%> This chapter introduces naive Bayes: the Bayes classifier under the assumption that all features are
+%> independent given the class. It matters because it shows the central trade-off of the whole lecture: a wrong
+%> but simple model with few parameters can beat a correct but complex model that cannot be estimated reliably
+%> from limited data.
+%>
+%> We also see the middle ground (first-order dependency) and, in Geek Breaks, why naive Bayes classifies well
+%> despite bad probabilities and how to handle zero counts.
 \section{Na{\"i}ve Bayes}
 
 \subsection{Independency Assumptions}
 
+%> Key point: naive Bayes is an old, simple method that is still competitive in practice.
+%>
+%> Walk through the four bullets: it is widely used (text classification, spam filtering, medical scoring), it
+%> often keeps up with much more advanced classifiers, and it is especially suited for high-dimensional features
+%> because it needs few parameters, which is our weapon against the curse of dimensionality. The nickname
+%> "Idiot's Bayes" refers to the deliberately over-simplified independence assumption.
+%>
+%> Tease the question that the Geek Breaks answer later: why does a model with an obviously wrong assumption work
+%> so well? Next we see what the assumption actually is.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes and Statistical Independency}
   
@@ -16,20 +32,48 @@
  \end{frame}
  
  
+%> Key point: the chain rule factorizes any class-conditional density exactly, without any assumption.
+%>
+%> Walk through the overlays: Step 1 shows p(x|y) as the joint density of all d components. Step 2 splits off
+%> x_1: p(x_1|y) times the density of the rest given y and x_1. Step 3 repeats this for x_2. Step 4 gives the
+%> general product: each x_i is conditioned on y and all previous components x_1 to x_(i-1). The last step
+%> reveals the two bullets.
+%>
+%> Stress: this is exact, so nothing is gained yet; the last factor still is a d-dimensional conditional. The
+%> second bullet motivates why dependencies matter: a duplicated feature carries no new information, and two
+%> individually weak features can be strong in combination (XOR-like situations). Any model that drops
+%> dependencies loses exactly this.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes and Statistical Independency \cont}
 
   For the class dependent pdf we can do the following factorization:
 %
   \begin{eqnarray*}
-    p(\vec x| y) &=& p(x_1, x_2, \dots, x_d |y) \\[.3cm] \pause
-                 &=& p(x_1|y)p(x_2, x_3,\dots, x_d | y, x_1) \\[.3cm] \pause
-                 &=& p(x_1|y)p(x_2|y,x_1)p(x_3,x_4,\dots, x_d | y, x_1, x_2) \\[.3cm] \pause
+    p(\vec x| y) &=& p(x_1, x_2, \dots, x_d |y) \\[.1cm] \pause
+                 &=& p(x_1|y)p(x_2, x_3,\dots, x_d | y, x_1) \\[.1cm] \pause
+                 &=& p(x_1|y)p(x_2|y,x_1)p(x_3,x_4,\dots, x_d | y, x_1, x_2) \\[.1cm] \pause
                  &=& p(x_1|y)\prod_{i=2}^d p(x_i|y, x_1,\dots,x_{i-1})
   \end{eqnarray*}
+  \pause
+  \begin{itemize}
+    \item Exact, but every factor still depends on all previous components
+    \item How informative a feature is depends on the others: a redundant feature adds nothing,
+      two weak features can be strong together
+  \end{itemize}
 \end{frame}
  
  
+%> Key point: naive Bayes assumes the d features are mutually independent given the class, so p(x|y) becomes the
+%> product of the d one-dimensional densities p(x_i|y).
+%>
+%> Step 1 states the assumption, step 2 the resulting factorization, step 3 the Gaussian case: for Gaussian
+%> classes independence is the same as a diagonal covariance matrix, only the d variances remain.
+%>
+%> Pitfall worth saying explicitly: the assumption is conditional independence given y, not independence of the
+%> features overall. Also: uncorrelated does not imply independent in general, only for jointly Gaussian
+%> variables. So decorrelating with whitening makes the assumption exact only in the Gaussian case; the ICA
+%> chapter later gives the counterexample and the full story. In practice the assumption is rarely true for raw
+%> data.
 \begin{frame} 
   \frametitle{Na{\"i}ve Bayes and Statistical Independency \cont}
   
@@ -40,25 +84,166 @@
       \begin{eqnarray*}
         p(\vec x| y) &=& \prod_{i=1}^d p(x_i|y)
       \end{eqnarray*}
+      \pause
+    \item For Gaussian classes: independence $\Leftrightarrow$ \structure{diagonal covariance matrix} \\
+      (only the variances remain, no cross terms)
+    \item Rarely true for raw data; more plausible for carefully designed features or after a
+      decorrelating transform (e.\,g.\ whitening) -- note: uncorrelated implies independent only for
+      \emph{jointly} Gaussian variables (counterexample and the full story: see \emph{Independent Component Analysis})
   \end{itemize}
 \end{frame}
 
 
+%> Key point: dependency assumptions can be drawn as graphs; every missing edge saves parameters.
+%>
+%> Point at the three panels from left to right. Left, the chain rule: y points to every feature and every
+%> earlier feature points to every later one, nothing is assumed, 5150 parameters for a 100-dimensional Gaussian
+%> class. Middle, naive Bayes: only edges from y, 200 parameters (100 means and 100 variances). Right,
+%> first-order dependency: each feature also depends on its predecessor, 299 parameters (100 means, 100 diagonal and 99
+%> off-diagonal precision entries).
+%>
+%> Rule for reading the graphs: the arrows into x_i tell you what its factor is conditioned on. For Gaussians a
+%> missing edge corresponds to a zero in the precision matrix, the inverse covariance; this is the "pattern
+%> ladder" shown a few slides later.
+\begin{frame}
+  \frametitle{Three Dependency Graphs}
+
+  \centering
+  \begin{tikzpicture}[>=stealth,
+      yn/.style={circle,draw=gray,fill=gray!20,thick,minimum size=.55cm,inner sep=0pt,font=\small},
+      xn/.style={circle,draw=BaseColor,fill=BaseColor!15,thick,minimum size=.55cm,inner sep=0pt,font=\small},
+      e/.style={->,thick,gray}, d/.style={->,thick,BaseColor},
+      lab/.style={font=\scriptsize,align=center}]
+    \foreach \s/\t in {0/{chain rule (exact)},4.4/{na{\"i}ve Bayes},8.8/{first-order dependency}} {
+      \begin{scope}[xshift=\s cm]
+        \node[font=\small\bfseries,BaseColor] at (1.5,1.95) {\t};
+        \node[yn] (y) at (1.5,1.25) {$y$};
+        \foreach \i in {1,...,4} {
+          \node[xn] (x\i) at (\i-1,0) {$x_{\i}$};
+          \draw[e] (y) -- (x\i);
+        }
+      \end{scope}
+    }
+    % panel 1: all earlier -> later (explicit coordinates: the node names x1..x4 belong to the last panel)
+    \begin{scope}[xshift=0cm]
+      \draw[d] (.28,0) -- (.72,0); \draw[d] (1.28,0) -- (1.72,0); \draw[d] (2.28,0) -- (2.72,0);
+      \draw[d] (0.15,-.27) to[bend right=40] (1.85,-.27);
+      \draw[d] (1.15,-.27) to[bend right=40] (2.85,-.27);
+      \draw[d] (0.05,-.29) to[bend right=50] (2.95,-.29);
+    \end{scope}
+    % panel 3: chain x1 -> x2 -> x3 -> x4
+    \begin{scope}[xshift=8.8cm]
+      \draw[d] (.28,0) -- (.72,0); \draw[d] (1.28,0) -- (1.72,0); \draw[d] (2.28,0) -- (2.72,0);
+    \end{scope}
+    % formulas
+    \node[lab] at (1.5,-1.45) {$p(x_1|y)\prod\limits_{i=2}^d p(x_i|y,x_1,\dots,x_{i-1})$\\ nothing assumed};
+    \node[lab] at (5.9,-1.45) {$\prod\limits_{i=1}^d p(x_i|y)$\\ $x_i$ independent given $y$};
+    \node[lab] at (10.3,-1.45) {$p(x_1|y)\prod\limits_{i=2}^d p(x_i|y,x_{i-1})$\\ depends on the feature order};
+    \node[lab] at (1.5,-2.2) {Gaussians, $d=100$: \structure{$5150$}};
+    \node[lab] at (5.9,-2.2) {Gaussians, $d=100$: \structure{$200$}};
+    \node[lab] at (10.3,-2.2) {Gaussians, $d=100$: \structure{$299$}};
+  \end{tikzpicture}\\[.2cm]
+  \raggedright
+  \begin{itemize}
+    \item Arrows into $x_i$ = what its factor is conditioned on; every missing edge saves parameters
+    \item Gaussians: missing edge $\Leftrightarrow$ zero in the precision matrix $\mat\Sigma^{-1}$ (pattern ladder below)
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: naive Bayes keeps the marginals of each feature but throws away the correlation, i.e. the tilt of
+%> the density.
+%>
+%> Left figure: the blue tilted ellipses are the 1 sigma and 2 sigma contours of the true class density, a 2-D
+%> Gaussian with unit variances and correlation 0.8. The orange dashed circles are what naive Bayes models: the
+%> product of the two marginals, a standard normal with identity covariance. The gray curves on the axes are the
+%> marginals, identical for both models. So naive Bayes literally multiplies the marginals.
+%>
+%> Step 2 reveals the numbers: the points (1,1) and (1,-1) are equally far from the origin, so naive Bayes gives
+%> them the same density. The true density at (1,-1), which lies across the ellipse, is about 85 times smaller
+%> than at (1,1), which lies along it. (Check if asked: the exponents differ by 4.4, and e to the 4.4 is about
+%> 85.)
+%>
+%> Transition: despite this distortion, the decision rule is very simple, as the next slide shows.
+\begin{frame}
+  \frametitle{What Na{\"i}ve Bayes Sees}
+  \demolink{05_naive_bayes}{what-naive-bayes-sees}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.78, >=stealth]
+        % axes
+        \draw[->,gray] (-3.1,0) -- (3.3,0) node[below left,font=\scriptsize,black] {$x_1$};
+        \draw[->,gray] (0,-3.1) -- (0,3.3) node[below left,font=\scriptsize,black] {$x_2$};
+        % marginals N(0,1) along both axes (same for both models)
+        \draw[thick,gray,fill=gray!10] plot[domain=-3:3,samples=61,smooth] (\x,{-3.1+1.1*exp(-\x*\x/2)}) -- (3,-3.1) -- (-3,-3.1) -- cycle;
+        \draw[thick,gray,fill=gray!10] plot[domain=-3:3,samples=61,smooth] ({-3.1+1.1*exp(-\x*\x/2)},\x) -- (-3.1,3) -- (-3.1,-3) -- cycle;
+        % true model: rho = 0.8, axes sqrt(1.8), sqrt(0.2)
+        \draw[very thick,BaseColor,rotate around={45:(0,0)}] (0,0) ellipse (1.342 and 0.447);
+        \draw[thick,BaseColor,rotate around={45:(0,0)}] (0,0) ellipse (2.683 and 0.894);
+        % naive approximation: circles
+        \draw[very thick,PhilOrange,dashed] (0,0) circle (1);
+        \draw[thick,PhilOrange,dashed] (0,0) circle (2);
+        % test points
+        \fill (1,-1) circle (2.2pt) node[below right,font=\scriptsize] {$(1,-1)$};
+        \fill (1,1) circle (2.2pt) node[right,font=\scriptsize] {$(1,1)$};
+      \end{tikzpicture}\\
+      {\scriptsize $1\sigma$/$2\sigma$ contours; gray: the common marginals $\mathcal N(0,1)$}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \begin{itemize}
+        \item \structure{True class:} $\mathcal N(\vec x;\vec 0,\mat\Sigma)$ with $\sigma_1=\sigma_2=1$,
+          $\rho=0.8$ (\textcolor{BaseColor}{tilted ellipses})
+        \item \structure{Na{\"i}ve Bayes:} $p(x_1|y)\,p(x_2|y)=\mathcal N(\vec x;\vec 0,\mat I)$
+          (\textcolor{PhilOrange}{dashed circles})
+        \item Same marginals, lost tilt: na{\"i}ve Bayes \structure{multiplies the marginals} \pause
+        \item $(1,1)$ and $(1,-1)$ get the same na{\"i}ve density, \\
+          but the true density at $(1,-1)$ is $85\times$ smaller than at $(1,1)$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the naive Bayes decision rule is argmax over y of log prior plus the sum of the per-feature log
+%> likelihoods.
+%>
+%> Walk through the overlay steps: start with the MAP rule argmax p(y|x). Step 2 applies Bayes' rule; the
+%> evidence p(x) is the same for all classes and drops out. Step 3 inserts the independence assumption, so p(x|y)
+%> becomes a product of d one-dimensional densities. Step 4 takes the logarithm, which is monotonic and does not
+%> change the argmax.
+%>
+%> Practical point: always implement the log form. A product of, say, a few hundred probabilities below one
+%> underflows to zero in floating-point arithmetic, while the sum of logs is numerically harmless.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes and Statistical Independency \cont}
 
   The decision rule of na{\"i}ve Bayes reads as follows:
 
-  \begin{eqnarray*}
+  \vspace{-.3cm}\begin{eqnarray*}
      y^*  &=& \argmax\limits_{y} p(y|\vec x) \\ \pause
           &=& \argmax\limits_{y} p(y) p(\vec x| y) \\ \pause
-          &=& \argmax\limits_{y} p(y) \prod_{i=1}^d p(x_i | y)
+          &=& \argmax\limits_{y} p(y) \prod_{i=1}^d p(x_i | y) \\ \pause
+          &=& \argmax\limits_{y} \left( \log p(y) + \sum_{i=1}^d \log p(x_i | y) \right)
    \end{eqnarray*}
+   \vspace{-.2cm}\begin{itemize}
+     \item The evidence $p(\vec x)$ does not depend on $y$ and drops out of the $\argmax$
+     \item In practice use the log form: a product of $d$ small numbers underflows quickly
+   \end{itemize}
 \end{frame}
  
 
 \subsection{An Example: Gaussians}
 
+%> Key point: a full Gaussian model per class needs many parameters: 5150 for d = 100.
+%>
+%> Read the example: a 100-dimensional mean vector gives 100 parameters. The covariance matrix is symmetric, so
+%> only the diagonal and one triangle are free: 100 times 101 divided by 2 = 5050. The total, revealed after the
+%> pause, is 5150 per class.
+%>
+%> Ask the audience before revealing the number, it is a nice quick exercise. Next slide: the same count under
+%> the naive Bayes assumption.
 \begin{frame}
   \frametitle{An Example: Na{\"i}ve Bayes and Gaussians}
 
@@ -75,6 +260,15 @@
 \end{frame}
 
 
+%> Key point: with independent components only 200 parameters per class are needed instead of 5150.
+%>
+%> The density factorizes into 100 one-dimensional Gaussians, each with its own mean mu_i and variance sigma_i
+%> squared, so 100 plus 100 = 200 parameters (revealed after the first pause).
+%>
+%> Step 3 reveals the practical consequence: with typical training sets of 30 to 100 samples per class, 5150
+%> parameters cannot be estimated reliably. Even worse, if the number of samples m is at most d, the estimated
+%> covariance matrix is singular and cannot be inverted, so the full Gaussian classifier cannot even be
+%> evaluated. The diagonal model has no such problem.
 \begin{frame}
   \frametitle{An Example: Na{\"i}ve Bayes and Gaussians \cont}
 
@@ -87,15 +281,30 @@
     For each component $i=\{1,2,3,\dots, 100\}$ we have to estimate mean $\mu_i\in \real$ and variance $\sigma_i^2\in \real$.
     The total number of parameters to be estimated for each class is \pause $$100+100= 200.$$
   \end{ovalblock}
+  \pause
+  \begin{itemize}
+    \item With, say, $30$--$100$ training samples per class, $5150$ parameters cannot be estimated reliably;
+      for $m\le d$ samples the estimated covariance matrix is even singular
+  \end{itemize}
 \end{frame}
 
 
+%> Key point: the number of parameters of the full model grows quadratically with the dimension, for naive Bayes
+%> only linearly.
+%>
+%> Point at the plot: the parameter count of the full Gaussian model (d plus d times (d+1) over 2) against the
+%> linear count 2d of naive Bayes as a function of the dimension d. The gap grows quickly; at d = 100 it is 5150
+%> versus 200.
+%>
+%> Use this to restate the curse of dimensionality: more parameters require more training data for a reliable
+%> estimate.
 \begin{frame}
    \frametitle{An Example: Na{\"i}ve Bayes and Gaussians \cont}
+  \demolink{05_naive_bayes}{parameter-count}
 
   \begin{ovalblock}{Example cont.}
     \begin{figure}
-      \resizebox{.75\linewidth}{!}{
+      \resizebox{!}{.6\textheight}{
         \input{\texfigdir/naive_bayes_parameters.pstex_t}
       }
    \end{figure}
@@ -103,12 +312,23 @@
 \end{frame}
 
 
+%> Key point: with full covariance matrices the Gaussian classifier can model correlated classes and gets a
+%> general quadratic decision boundary.
+%>
+%> Point at the figure: two Gaussian classes with equal priors (0.5 each). The orange class at the lower left
+%> has a tilted, elongated contour, i.e. x_1 and x_2 are strongly correlated within this class; the blue class
+%> at the upper right is broad and axis-aligned. Because both covariance matrices are full and different, the
+%> decision boundary is a general quadratic curve that wraps around the orange class.
+%>
+%> Transition: on the next slide the same data is modelled with the naive Bayes assumption; compare the
+%> boundaries.
 \begin{frame}
   \frametitle{An Example: Na{\"i}ve Bayes and Gaussians \cont}
+  \demolink{05_naive_bayes}{full-vs-diagonal}
   
   \begin{ovalblock}{Example cont.}
     \begin{figure}
-      \resizebox{.5\linewidth}{!}{
+      \resizebox{!}{.52\textheight}{
         \input{\texfigdir/gaussian1.pstex_t}
       }
       \caption{Quadratic decision boundary that considers statistical dependency}
@@ -117,12 +337,22 @@
  \end{frame}
  
  
+%> Key point: under the independence assumption the boundary is still quadratic, but the class models are
+%> axis-aligned and ignore the correlation.
+%>
+%> Point at the figure and compare with the previous slide: same data, but both classes are now modelled with
+%> diagonal covariance matrices. The orange class is drawn as an axis-aligned ellipse that no longer follows the
+%> tilted point cloud, and the boundary, a smooth quadratic curve without the mixed term x_1 x_2, differs clearly
+%> from the previous one.
+%>
+%> Likely question: "Is the naive Bayes boundary always linear?" No, for Gaussian naive Bayes it is quadratic as
+%> long as the variances differ between classes; this is discussed two slides later.
 \begin{frame}
   \frametitle{An Example: Na{\"i}ve Bayes and Gaussians \cont}
 
   \begin{ovalblock} {Example cont.}
     \begin{figure}
-      \resizebox{.5\linewidth}{!}{
+      \resizebox{!}{.52\textheight}{
         \input{\texfigdir/gaussian4.pstex_t}
       }      
       \caption{Quadratic decision boundary assuming independency of $x_1$ and $x_2$}
@@ -131,6 +361,16 @@
 \end{frame}
 
 
+%> Key point: under the naive Bayes assumption the log-odds become a sum of one-dimensional functions, one per
+%> feature: a generalized additive model.
+%>
+%> Walk through the overlays: step 1 applies Bayes' rule to both posteriors, the evidence cancels in the ratio.
+%> Step 2 splits the log into the log prior ratio and the log likelihood ratio. Step 3 inserts the factorized
+%> densities. Step 4: the log of the product ratio is a sum of per-feature terms. alpha_0 is the log prior ratio,
+%> and alpha_(0,i)(x_i) is the log ratio of p(x_i|y=0) and p(x_i|y=1), a function of x_i alone.
+%>
+%> Connect this to logistic regression from the previous chapters: there the log-odds were a linear function a^T
+%> x; here they are a sum of arbitrary one-dimensional functions, with no interaction terms between features.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes}
  
@@ -147,15 +387,120 @@
 \end{frame}
 
 
+%> Key point: Gaussian naive Bayes gives a quadratic boundary without mixed terms; with equal variances in both
+%> classes it becomes linear.
+%>
+%> Left column: each per-feature term alpha_(0,i) is the log ratio of two 1-D Gaussians, a quadratic polynomial
+%> a_i x_i squared plus b_i x_i plus c_i. The quadratic coefficient a_i is 1 over 2 sigma_(1,i) squared minus 1
+%> over 2 sigma_(0,i) squared, so it vanishes if both classes have the same variance in feature i.
+%>
+%> Right figure: class 0 (blue) has standard deviations 0.5 and 0.7, class 1 (orange) 1.0 and 0.7. In x_2 the
+%> variances are equal, so x_2 enters only linearly; in x_1 they differ, so x_1 enters quadratically. Solving for
+%> x_2 gives the black parabola.
+%>
+%> Step 2 reveals the last bullet: logistic regression on the lifted features (all x_i squared, all x_i, and a
+%> constant) has exactly the same functional form. It is the discriminative counterpart: it fits the same family
+%> of boundaries directly instead of via class densities.
+\begin{frame}
+  \frametitle{Na{\"i}ve Bayes \cont}
+  \demolink{05_naive_bayes}{additive-model}
+
+  \structure{Gaussian na{\"i}ve Bayes:} what does the decision boundary look like? \\[.2cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.54\textwidth}
+      \begin{itemize}
+        \item One 1-D function per feature, no interactions: \\[.1cm]
+          the log-ratio of two 1-D Gaussians \\[.1cm]
+          $\alpha_{0,i}(x_i) = a_i x_i^2 + b_i x_i + c_i$, \quad
+          $a_i = \frac{1}{2\sigma_{1,i}^2}-\frac{1}{2\sigma_{0,i}^2}$
+        \item Boundary: still \structure{quadratic}, but without mixed terms $x_ix_j$ (axis-aligned)
+        \item Equal variances in both classes $\Rightarrow$ $a_i=0$ $\Rightarrow$ \structure{linear} boundary \pause
+        \item Logistic regression on the lifted features $(x_1^2,\dots,x_d^2,x_1,\dots,x_d,1)$ has the same form:
+          the discriminative counterpart of Gaussian na{\"i}ve Bayes
+      \end{itemize}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=5.2cm, axis lines=left, xmin=-3, xmax=3.4, ymin=-2.6, ymax=2.6,
+            xtick=\empty, ytick=\empty, xlabel={$x_1$}, ylabel={$x_2$}, label style={font=\scriptsize},
+            axis equal image]
+          \draw[thick, BaseColor] (axis cs:-1,-0.6) ellipse [x radius=0.5, y radius=0.7];
+          \draw[BaseColor, dashed] (axis cs:-1,-0.6) ellipse [x radius=1.0, y radius=1.4];
+          \fill[BaseColor] (axis cs:-1,-0.6) circle (1.5pt);
+          \draw[thick, PhilOrange] (axis cs:1,0.6) ellipse [x radius=1.0, y radius=0.7];
+          \draw[PhilOrange, dashed] (axis cs:1,0.6) ellipse [x radius=2.0, y radius=1.4];
+          \fill[PhilOrange] (axis cs:1,0.6) circle (1.5pt);
+          \addplot[very thick, black, domain=-3:0.75, samples=60]
+            {(-2*(x+1)^2 + 0.5*(x-1)^2 + 0.6931)/2.449};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $\sigma_{0}=(0.5,\,0.7)$, $\sigma_{1}=(1.0,\,0.7)$: equal variance in $x_2$, \\
+        different variance in $x_1$ $\Rightarrow$ parabola}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: between full dependency and full independence there is a ladder of intermediate models.
+%>
+%> Ask the question first and let students think. Step 2 reveals the ladder: the matrices show the non-zero
+%> pattern (dark = diagonal, light = off-diagonal). Left, mutually independent: diagonal covariance, 2d
+%> parameters including the means. Middle, first-order dependency: the precision matrix, the inverse of Sigma, is
+%> tridiagonal, giving 3d minus 1 parameters (d means, d diagonal and d minus 1 off-diagonal entries). Right,
+%> full dependency: d plus d(d+1)/2. For d = 100 read out: 200, 299, 5150.
+%>
+%> Pitfall: for the first-order model the sparsity is in the precision matrix, not in Sigma itself, which is
+%> generally dense. The next slides make this precise.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes \cont}
 
   \begin{center}
     Is there anything between Bayes and Na{\"i}ve Bayes?
   \end{center}
+  \pause
+  \vspace{.2cm}
+  \centering
+  \begin{tikzpicture}[lab/.style={font=\small,align=center}]
+    % independent: diagonal
+    \begin{scope}
+      \draw[gray] (0,0) rectangle (1.8,1.8);
+      \foreach \i in {0,...,5} \fill[BaseColor] (\i*.3,1.5-\i*.3) rectangle ++(.3,.3);
+      \node[lab] at (.9,-.45) {mutually independent};
+      \node[lab] at (.9,-.95) {$\mat\Sigma$ diagonal: $2d$};
+    \end{scope}
+    \draw[->,thick,gray] (2.3,.9) -- (3.3,.9);
+    % first order: tridiagonal precision
+    \begin{scope}[xshift=3.8cm]
+      \draw[gray] (0,0) rectangle (1.8,1.8);
+      \foreach \i in {0,...,5} \fill[BaseColor] (\i*.3,1.5-\i*.3) rectangle ++(.3,.3);
+      \foreach \i in {0,...,4} {
+        \fill[BaseColor!45] (\i*.3+.3,1.5-\i*.3) rectangle ++(.3,.3);
+        \fill[BaseColor!45] (\i*.3,1.2-\i*.3) rectangle ++(.3,.3); }
+      \node[lab] at (.9,-.45) {first-order dependency};
+      \node[lab] at (.9,-.95) {$\mat\Sigma^{-1}$ tridiagonal: $3d-1$};
+    \end{scope}
+    \draw[->,thick,gray] (6.1,.9) -- (7.1,.9);
+    % full
+    \begin{scope}[xshift=7.6cm]
+      \fill[BaseColor!45] (0,0) rectangle (1.8,1.8);
+      \foreach \i in {0,...,5} \fill[BaseColor] (\i*.3,1.5-\i*.3) rectangle ++(.3,.3);
+      \draw[gray] (0,0) rectangle (1.8,1.8);
+      \node[lab] at (.9,-.45) {full dependency};
+      \node[lab] at (.9,-.95) {$\mat\Sigma$ full: $d+\frac{d(d+1)}{2}$};
+    \end{scope}
+  \end{tikzpicture}\\[.3cm]
+  {\small Parameters per Gaussian class; $d=100$: $200$ \quad$\to$\quad $299$ \quad$\to$\quad $5150$}
 \end{frame}
 
 
+%> Key point: there are two families of strategies against the curse of dimensionality.
+%>
+%> First, reduce the number of parameters: either by independence assumptions (anything from full dependency down
+%> to mutual independence, as on the ladder) or by parameter tying, where several parameters are forced to share
+%> one value (an example follows in two slides). Second, reduce the dimension of the feature vectors themselves;
+%> this is the topic of the following chapters on discriminant analysis and dimensionality reduction.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes \cont}
 
@@ -174,8 +519,19 @@
 \end{frame}
 
 
+%> Key point: a first-order dependency model lets each feature depend only on its predecessor.
+%>
+%> The first three overlay steps repeat the exact chain rule from the beginning of the chapter. Step 4 is where
+%> the assumption enters: instead of conditioning on all earlier components x_1 to x_(i-1), each factor is
+%> conditioned only on y and x_(i-1). This is a Markov chain over the features.
+%>
+%> Step 5 reveals the caution: this model imposes an order on the features. If you permute the components of x,
+%> you get a different model and a different classifier. Both extremes, full dependency and full independence,
+%> are invariant to permutations. So this model makes sense when the features have a natural order, e.g. samples
+%> of a time signal or neighbouring frequency bands.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes \cont}
+  \demolink{05_naive_bayes}{first-order}
 
   First order dependency
   \begin{eqnarray*}
@@ -184,47 +540,73 @@
                  &=& p(x_1|y)p(x_2|y,x_1)p(x_3,x_4,\dots, x_d | y, x_1, x_2) \\[.3cm] \pause
                  &=& p(x_1|y)\prod_{i=2}^d p(x_i|y, x_{i-1})
   \end{eqnarray*}
+  \pause
+  \structure{Caution:} only the previous feature affects the next one -- this imposes an \structure{order} on the
+  features. Permuting the components of $\vec x$ changes the model (unlike full or no dependency).
 \end{frame}
 
 
+%> Key point: for Gaussians, first-order dependency shows up as a tridiagonal precision matrix Lambda, the
+%> inverse covariance.
+%>
+%> Point at the matrix: only the diagonal and the first off-diagonals are non-zero. The note at the bottom gives
+%> the interpretation: lambda_(i,j) = 0 means x_i and x_j are independent given all other components (conditional
+%> independence), not that they are uncorrelated.
+%>
+%> Pitfall: Sigma itself is generally dense. Example on the slide: for a stationary chain the covariance is rho
+%> to the power of the absolute index difference, which is non-zero everywhere, but its inverse is tridiagonal.
+%> Small notation remark: the upper off-diagonal entries are written lambda_(2,1), lambda_(3,2) etc., i.e. the
+%> matrix is symmetric and the same symbol is used above and below the diagonal.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes \cont}
 
   \begin{ovalblock}{Example}
-    \structure{First order dependency} in a Gaussian random vector can be identified through the covariance matrix $\mat\Sigma$. It has the following structure:
+    \structure{First order dependency} in a Gaussian random vector can be identified through the
+    \structure{inverse} covariance (precision) matrix $\mat\Lambda=\mat\Sigma^{-1}$. It has the following structure:
     
     \begin{eqnarray*}
-      \mat\Sigma &=& \left(
+      \mat\Sigma^{-1} &=& \left(
         \begin{array}{ccccccc}
-          \sigma_{1,1} & \sigma_{2,1} & 0            & 0            & \cdots & 0              & 0 \\
-          \sigma_{2,1} & \sigma_{2,2} & \sigma_{3,2} & 0            & \cdots & 0              & 0 \\
-          0            & \sigma_{3,2} & \sigma_{3,3} & \sigma_{4,3} & \cdots & 0              & 0 \\
-          0            & 0            & \sigma_{4,3} & \sigma_{4,4} & \cdots & 0              & 0 \\
-          \vdots       & \vdots       & \vdots       & \vdots       & \ddots & \vdots         & \sigma_{d,d-1} \\
-          0            & 0            & 0            & 0            & \cdots & \sigma_{d,d-1} & \sigma_{d,d} \\
+          \lambda_{1,1} & \lambda_{2,1} & 0            & 0            & \cdots & 0              & 0 \\
+          \lambda_{2,1} & \lambda_{2,2} & \lambda_{3,2} & 0            & \cdots & 0              & 0 \\
+          0            & \lambda_{3,2} & \lambda_{3,3} & \lambda_{4,3} & \cdots & 0              & 0 \\
+          0            & 0            & \lambda_{4,3} & \lambda_{4,4} & \cdots & 0              & 0 \\
+          \vdots       & \vdots       & \vdots       & \vdots       & \ddots & \vdots         & \lambda_{d,d-1} \\
+          0            & 0            & 0            & 0            & \cdots & \lambda_{d,d-1} & \lambda_{d,d} \\
         \end{array}
       \right)
     \end{eqnarray*}
+    {\small $\lambda_{i,j}=0$ $\Leftrightarrow$ $x_i$ and $x_j$ independent given all other components.
+    $\mat\Sigma$ itself is in general dense, e.\,g.\ $\sigma_{i,j}=\rho^{|i-j|}$ for a stationary chain.}
   \end{ovalblock}
 \end{frame}
 
 
+%> Key point: parameter tying further reduces the model: here all diagonal elements of the precision matrix share
+%> one value lambda.
+%>
+%> Compare with the previous slide: the off-diagonal entries are still free, but the diagonal is tied to a single
+%> lambda. That leaves d means, one lambda and d minus 1 off-diagonal values, i.e. 2d parameters, the same count
+%> as naive Bayes, while still modelling neighbour dependencies.
+%>
+%> Tying makes sense if the features are of the same kind, e.g. a stationary signal where every component has the
+%> same conditional variance. This concludes the main part; the following orange slides are optional Geek Breaks.
 \begin{frame}
   \frametitle{Na{\"i}ve Bayes \cont}
 
   \begin{ovalblock}{Example}
     First order dependency in Gaussian random vector with \\
-    \structure{tied diagonal elements}, i.\,e.\ $\sigma_{i,i}=\sigma$:
+    \structure{tied diagonal elements} of the precision matrix, i.\,e.\ $\lambda_{i,i}=\lambda$:
  
    \begin{eqnarray*}
-     \mat\Sigma &=& \left(
+     \mat\Sigma^{-1} &=& \left(
        \begin{array}{ccccccc}
-         \sigma       & \sigma_{2,1} & 0            & 0            & \cdots & 0              & 0 \\
-         \sigma_{2,1} & \sigma       & \sigma_{3,2} & 0            & \cdots & 0              & 0 \\
-         0            & \sigma_{3,2} & \sigma       & \sigma_{4,3} & \cdots & 0              & 0 \\
-         0            & 0            & \sigma_{4,3} & \sigma       & \cdots & 0              & 0 \\
-         \vdots       & \vdots       & \vdots       & \vdots       & \ddots & \vdots         & \sigma_{d,d-1} \\
-         0            & 0            & 0            & 0            & \cdots & \sigma_{d,d-1} & \sigma \\
+         \lambda       & \lambda_{2,1} & 0            & 0            & \cdots & 0              & 0 \\
+         \lambda_{2,1} & \lambda       & \lambda_{3,2} & 0            & \cdots & 0              & 0 \\
+         0            & \lambda_{3,2} & \lambda       & \lambda_{4,3} & \cdots & 0              & 0 \\
+         0            & 0            & \lambda_{4,3} & \lambda       & \cdots & 0              & 0 \\
+         \vdots       & \vdots       & \vdots       & \vdots       & \ddots & \vdots         & \lambda_{d,d-1} \\
+         0            & 0            & 0            & 0            & \cdots & \lambda_{d,d-1} & \lambda \\
        \end{array}
      \right)
     \end{eqnarray*}
@@ -232,16 +614,469 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for all three "Copying a feature" slides): shows that naive Bayes
+%> double-counts correlated evidence. If time is short, skip all three and only state the punchline of slide 3:
+%> decisions are fine, probabilities are over-confident.
+%>
+%> Key point of this slide: set up a one-dimensional toy problem where every quantity can be computed by hand.
+%>
+%> Walk through: one feature x, two classes with equal priors, Gaussian densities with variance 1 centred at +1
+%> (class 0, blue) and minus 1 (class 1, orange). In the log posterior ratio the constants and the x squared
+%> terms cancel, leaving exactly 2x. Example x = 0.5: the densities are 0.352 and 0.130 (point at the dots in the
+%> plot), the ratio is e to the 1, about 2.72, and the posterior of class 0 is 0.73.
+%>
+%> Punchline: one such feature contributes the evidence 2x. Next: what if we feed the same feature several times?
+\begin{frame}[t,geekbreak]{\geekbreak}{Copying a feature (1/3) One feature, two classes}
+
+  % N(x;1,1) and N(x;-1,1) at x = 0.5: 0.352 and 0.130, ratio e^1 = 2.72, posterior 1/(1+e^-1) = 0.73
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} na{\"i}ve Bayes multiplies the $p(x_i|y)$ as if every feature brought
+          \emph{new} evidence. What if two are the same?
+        \item One feature $x\in\real$, classes $y\in\{0,1\}$, equal priors $p(y) = \frac12$, Gaussian class
+          densities with variance $1$: \ $p(x|y=0) = \mathcal N(x;1,1)$, \ $p(x|y=1) = \mathcal N(x;-1,1)$
+        \item $\log\mathcal N(x;\mu,1) = -\frac12(x-\mu)^2 + \text{const}$; the constants cancel:
+      \end{itemize}
+      \begin{displaymath}
+        \log\frac{p(y=0|x)}{p(y=1|x)} = -\tfrac12(x-1)^2 + \tfrac12(x+1)^2 = 2x
+      \end{displaymath}
+      Example $x = 0.5$: ratio $e^{1} = 2.72$, \ $p(y=0|x) = \frac{1}{1+e^{-1}} = 0.73$
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-3.5, xmax=3.5, ymin=0, ymax=0.48, axis lines=left,
+            xlabel={\scriptsize $x$}, tick label style={font=\tiny}, xtick={-1,0,0.5,1}, ytick={0,0.13,0.35},
+            yticklabels={0,0.13,0.35}, samples=100, domain=-3.5:3.5]
+          \addplot[very thick, BaseColor] {exp(-(x-1)^2/2)/sqrt(2*pi)};
+          \addplot[very thick, PhilOrange] {exp(-(x+1)^2/2)/sqrt(2*pi)};
+          \draw[gray, dashed] (axis cs:0.5,0) -- (axis cs:0.5,0.352);
+          \addplot[only marks, mark=*, BaseColor] coordinates {(0.5,0.352)};
+          \addplot[only marks, mark=*, PhilOrange] coordinates {(0.5,0.130)};
+          \node[BaseColor, font=\tiny, anchor=south west] at (axis cs:1.1,0.40) {$p(x|y{=}0)$};
+          \node[PhilOrange, font=\tiny, anchor=south east] at (axis cs:-1.1,0.40) {$p(x|y{=}1)$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize at $x = 0.5$: $0.352/0.130 = 2.72 = e^{2\cdot 0.5}$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} for two Gaussians with equal variance, one feature contributes the evidence $2x$ to the
+    log-ratio.}
+\end{frame}
+
+
+%> Key point: copying a feature k times makes naive Bayes add the same evidence k times, so the posterior becomes
+%> over-confident.
+%>
+%> Walk through: the feature vector consists of k copies of the same measurement. Naive Bayes treats them as
+%> independent, multiplies k identical likelihood ratios, so the log-ratio is 2kx and the posterior is a sigmoid
+%> of 2kx. At x = 0.5 read out: 0.73 for k = 1, 0.88 for k = 2, 0.98 for k = 4 (orange dots in the plot). The
+%> curves get steeper with k.
+%>
+%> Important: the sign of 2kx is the sign of x, so the decision point x = 0 does not move. Only the confidence
+%> grows. In real data, strongly correlated features act like partial copies and have the same effect.
+\begin{frame}[t,geekbreak]{\geekbreak}{Copying a feature (2/3) Feed it $k$ times}
+  \demolink{05_naive_bayes}{copying-a-feature}
+
+  % posterior 1/(1+exp(-2kx)) at x = 0.5: k = 1: 0.73, k = 2: 0.88, k = 4: 0.98
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item Feature vector $\vec x = (x,\dots,x)^T\in\real^k$: the same measurement $k$ times
+        \item Na{\"i}ve Bayes multiplies $k$ identical factors, so the log-ratio adds $k$ identical terms:
+      \end{itemize}
+      \begin{displaymath}
+        \log\frac{p(y=0|\vec x)}{p(y=1|\vec x)} = \sum_{i=1}^k 2x = 2kx, \quad
+        p(y=0|\vec x) = \frac{1}{1+e^{-2kx}}
+      \end{displaymath}
+      \begin{itemize}
+        \item $x = 0.5$: \ $0.73$ ($k = 1$), \ $0.88$ ($k = 2$), \ $0.98$ ($k = 4$)
+        \item The sign of $2kx$ is the sign of $x$: the decision point $x = 0$ stays -- only the confidence grows
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, xmin=-2, xmax=2, ymin=0, ymax=1.02, axis lines=left,
+            xlabel={$x$}, ylabel={$p(y=0|\vec x)$}, label style={font=\scriptsize},
+            tick label style={font=\tiny}, ytick={0,0.5,1}, xtick={-2,-1,0,0.5,1,2},
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, BaseColor!40, domain=-2:2, samples=80] {1/(1+exp(-2*x))};
+          \addplot[thick, BaseColor!70, domain=-2:2, samples=80] {1/(1+exp(-4*x))};
+          \addplot[very thick, BaseColor, domain=-2:2, samples=120] {1/(1+exp(-8*x))};
+          \legend{$k=1$, $k=2$, $k=4$}
+          \draw[gray, dashed] (axis cs:0,0) -- (axis cs:0,1);
+          \draw[gray, dotted] (axis cs:0.5,0) -- (axis cs:0.5,0.98);
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.5,0.731) (0.5,0.881) (0.5,0.982)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} correlated features are \emph{double-counted evidence} -- the posterior becomes
+    over-confident.}
+\end{frame}
+
+
+%> Key point: naive Bayes makes the right decisions here, but its probabilities are wrong.
+%>
+%> Walk through: the copies carry no new information, so the true posterior stays the k = 1 sigmoid. With k = 4
+%> and x = 0.5, naive Bayes claims 0.98 but the truth is 0.73: among all samples that receive this claim, about
+%> 27 percent are actually class 1.
+%>
+%> Explain the reliability diagram on the right: x-axis the claimed probability, y-axis the true one. A
+%> calibrated model lies on the diagonal (k = 1). The k = 4 curve is flat in the middle and only rises near the
+%> ends: claims close to 0 or 1 are much too extreme. The orange point is our example (claim 0.98, truth 0.73).
+%> Both curves pass through one half at the same point, so the decisions are identical.
+%>
+%> Lesson: use naive Bayes outputs for the argmax, not as calibrated probabilities. If calibrated probabilities
+%> are needed, recalibrate on held-out data.
+\begin{frame}[t,geekbreak]{\geekbreak}{Copying a feature (3/3) Right decision, wrong probability}
+
+  % true posterior 1/(1+e^{-2x}); NB with k copies claims p = 1/(1+e^{-2kx})
+  % => true = 1/(1+((1-p)/p)^(1/k)); k = 4: claimed 0.98 -> true 0.73, claimed 0.9 -> true 0.63
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item The copies bring no new information: the \structure{true} posterior stays $\frac{1}{1+e^{-2x}}$
+        \item Na{\"i}ve Bayes with $k = 4$ copies at $x = 0.5$ claims $0.98$; the truth is $0.73$: \\
+          of all samples with this claim, about $27\,\%$ belong to class $1$
+        \item \structure{Reliability diagram}: claimed probability against the true one; a calibrated model lies on
+          the diagonal. Here: true $= \big(1 + ((1-p)/p)^{1/k}\big)^{-1}$ for the claim $p$
+        \item Both curves cross $\frac12$ at the same point: the decisions are identical
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=5cm, xmin=0, xmax=1, ymin=0, ymax=1, axis lines=left,
+            xlabel={claimed $p(y=0|\vec x)$}, ylabel={true $p(y=0|\vec x)$}, label style={font=\scriptsize},
+            tick label style={font=\tiny}, xtick={0,0.5,1}, ytick={0,0.5,0.73,1}, samples=120, domain=0.0005:0.9995,
+            legend style={font=\tiny, at={(0.98,0.02)}, anchor=south east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, BaseColor!40] {x};
+          \addplot[thick, BaseColor!70] {1/(1+((1-x)/x)^(1/2))};
+          \addplot[very thick, BaseColor] {1/(1+((1-x)/x)^(1/4))};
+          \legend{$k=1$ (calibrated), $k=2$, $k=4$}
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.982,0.731)};
+          \draw[gray, dotted] (axis cs:0,0.731) -- (axis cs:0.982,0.731);
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} na{\"i}ve Bayes probabilities are scores, not calibrated probabilities --
+    trust the $\argmax$, not the $0.999$.}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for both "idiot's model" slides): why naive Bayes classifies well although
+%> its assumption is almost always wrong. Skippable; the punchlines are the message.
+%>
+%> Key point: under zero-one loss only the side of one half matters, not the exact probability.
+%>
+%> Walk through: the classifier only uses the argmax, for two classes only the question whether p(y=0|x) exceeds
+%> one half. Zero-one loss counts a wrong decision as 1 and a correct one as 0, regardless of confidence. Figure:
+%> top row is the example from "Copying a feature": truth 0.73, model 0.98, both on the class-0 side, so the same
+%> decision (green). Bottom row is a made-up example: truth 0.45, model 0.60, the distortion crosses one half and
+%> the decision flips (red). Such flips can only happen for samples near the decision boundary, where the true
+%> posterior is close to one half anyway.
+%>
+%> Reference: Domingos and Pazzani (1997) analysed this optimality of the simple Bayesian classifier under
+%> zero-one loss.
+\begin{frame}[t,geekbreak]{\geekbreak}{An ``idiot's'' model? (1/2) Only the winner counts}
+
+  % example of "Copying a feature": truth 0.73, naive Bayes (k = 4) 0.98; second, made-up case: truth 0.45, model 0.60
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the independence assumption is almost always wrong
+          (\emph{What Na{\"i}ve Bayes Sees}) -- yet na{\"i}ve Bayes often classifies as well as far more advanced methods.
+        \item The classifier only uses $y^* = \argmax_y p(y|\vec x)$; for two classes only the question
+          ``is $p(y=0|\vec x) > \frac12$?''
+        \item \structure{Zero-one loss:} a decision costs $1$ if wrong, $0$ if right -- how sure we were does not count
+        \item A distorted posterior only hurts if it lands on the \emph{other} side of $\frac12$ -- which can only
+          happen close to the decision boundary
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[x=4.6cm, >=stealth, font=\scriptsize]
+        \foreach \yy/\t/\n/\c/\lab in {0/0.73/0.98/NatGreen!70!black/{same decision}, -1.6/0.45/0.60/RWRed/{decision flips}} {
+          \fill[BaseColor!10] (0,\yy-.15) rectangle (0.5,\yy+.15);
+          \fill[PhilOrange!12] (0.5,\yy-.15) rectangle (1,\yy+.15);
+          \draw[gray] (0,\yy) -- (1,\yy);
+          \draw[thick] (0.5,\yy-.25) -- (0.5,\yy+.25);
+          \fill[gray] (\t,\yy) circle (2pt);
+          \fill[BaseColor] (\n,\yy) circle (2pt);
+          \draw[->, thick, \c] (\t,\yy+.3) to[bend left=30] (\n,\yy+.3);
+          \node[gray, anchor=north, align=center, font=\tiny] at (\t,\yy-.17) {truth\\$\t$};
+          \node[BaseColor, anchor=north, align=center, font=\tiny] at (\n,\yy-.17) {model\\$\n$};
+          \node[\c, anchor=south] at (0.72,\yy+.55) {\lab};
+        }
+        \node[anchor=north] at (0.5,-2.35) {$\frac12$};
+        \node[anchor=north, align=center] at (0.2,-2.35) {class 1};
+        \node[anchor=north, align=center] at (0.8,-2.35) {class 0};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize axis: $p(y=0|\vec x)$ from $0$ to $1$; top: example of \emph{Copying a feature}}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a wrong probability only costs a mistake if it crosses $\frac12$
+    (P.\ Domingos, M.\ Pazzani, 1997).}
+\end{frame}
+
+
+%> Key point: naive Bayes has a bias, but its few parameters can be estimated with low variance; with little data
+%> this wins.
+%>
+%> Explain the simulation (details are in the source comments): d = 20 correlated features, two Gaussian classes
+%> with a common correlated covariance, m training samples per class, averaged over 40 training sets. The full
+%> Gaussian classifier needs 230 parameters per class, naive Bayes only 40.
+%>
+%> Read the plot from left to right: at m = 25 the full model has 47 percent test error, close to guessing, naive
+%> Bayes 37 percent. Naive Bayes stays better up to several hundred samples per class; the curves cross between m
+%> = 500 and m = 1000. For large m the full model approaches the Bayes optimum of 0.27 (dashed), while naive
+%> Bayes levels off at about 0.30: that remaining gap is its bias from the wrong assumption.
+%>
+%> This is the bias-variance trade-off in a nutshell. Classic application: spam filters, which the next Geek
+%> Break uses.
+\begin{frame}[t,geekbreak]{\geekbreak}{An ``idiot's'' model? (2/2) Stable estimates}
+  \demolink{05_naive_bayes}{idiots-model}
+
+  % simulation (numpy default_rng(0)): d = 20, both classes N(mu_y, Sigma), sigma_ij = 0.3^|i-j|,
+  % mu_0 - mu_1 = 0.4 * (1, 0.3, 1, 0.3, ...); m samples per class, 40 training sets, 2 x 20000 test samples;
+  % class-wise full covariance vs. diagonal (na"ive Bayes); Bayes error 0.272
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item $d = 20$ correlated features, two Gaussian classes, $m$ training samples per class
+        \item Full Gaussian classifier: $d + \frac{d(d+1)}{2} = 230$ parameters per class -- na{\"i}ve Bayes:
+          $2d = 40$
+        \item Small $m$: the $230$ estimates are noisy $\Rightarrow$ na{\"i}ve Bayes wins up to $m\approx 1000$
+        \item Large $m$: the full model approaches the optimum $0.27$; na{\"i}ve Bayes stays at $0.30$ (its bias)
+        \item Classic use: spam filters (next slides)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=5cm, xmode=log, xmin=20, xmax=5000, ymin=0.25, ymax=0.49,
+            axis lines=left, xlabel={\scriptsize training samples per class $m$},
+            ylabel={\scriptsize test error}, tick label style={font=\tiny}, ytick={0.27,0.3,0.35,0.4,0.45},
+            yticklabels={0.27,0.30,0.35,0.40,0.45},
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, PhilOrange, mark=*, mark size=1.2pt] coordinates {(25,0.473) (50,0.423) (100,0.390) (200,0.357) (500,0.318) (1000,0.299) (2000,0.288) (4000,0.280)};
+          \addlegendentry{full covariance}
+          \addplot[very thick, BaseColor, mark=*, mark size=1.2pt] coordinates {(25,0.373) (50,0.342) (100,0.322) (200,0.312) (500,0.304) (1000,0.302) (2000,0.301) (4000,0.301)};
+          \addlegendentry{na{\"i}ve Bayes}
+          \addplot[gray, dashed, domain=20:5000] {0.272};
+          \addlegendentry{optimum (Bayes)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a wrong model is not necessarily a bad classifier --
+    judge a model by its decisions and by how well its parameters can be estimated.}
+\end{frame}
+
+
+%> Optional Geek Break (about 8 min for the three "Zero counts" slides): the zero-count problem and Laplace
+%> smoothing. If time is short, show only this slide and the formula of the next one.
+%>
+%> Key point: a single word count of zero in the training data sets the whole class likelihood to zero.
+%>
+%> Walk through: Bernoulli naive Bayes with binary features, x_i = 1 if word i occurs in the mail. The ML
+%> estimate of p(x_i=1|y) is the fraction of training mails of class y containing word i. Toy data: 10 mails per
+%> class, equal priors. Bar chart: "free" 0.8 vs 0.2, "winner" 0.6 vs 0.1, "meeting" 0 vs 0.5. A new mail
+%> contains all three words: spam gets 0.8 times 0.6 times 0 = 0, ham gets 0.01. The single zero vetoes spam,
+%> although two strong spam words are present.
+%>
+%> Simplification to mention if asked: a complete Bernoulli model also multiplies the factors 1 minus p for all
+%> vocabulary words that do not occur; the toy restricts the vocabulary to these three words.
+\begin{frame}[t,geekbreak]{\geekbreak}{Zero counts (1/3) A single word vetoes a class}
+  \demolink{05_naive_bayes}{zero-counts}
+
+  % toy counts, m_y = 10 mails per class: spam (free 8, winner 6, meeting 0), ham (free 2, winner 1, meeting 5)
+  % ML: spam 0.8 * 0.6 * 0 = 0, ham 0.2 * 0.1 * 0.5 = 0.01
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Bernoulli na{\"i}ve Bayes:} $x_i\in\{0,1\}$: does word $i$ ($d$ words in the vocabulary)
+          occur in the mail? Classes $y\in\{\text{spam},\text{ham}\}$
+        \item ML estimate $\hat p(x_i = 1|y) = \frac{n_{i,y}}{m_y}$: $n_{i,y}$ of the $m_y$ training mails of
+          class $y$ contain word $i$
+        \item Toy: $m_y = 10$ per class, equal priors; a new mail with ``free'', ``winner'', ``meeting'':
+          \begin{displaymath}
+            \text{spam: } 0.8\cdot 0.6\cdot\mathbf{0} = 0, \qquad \text{ham: } 0.2\cdot 0.1\cdot 0.5 = 0.01
+          \end{displaymath}
+        \item ``meeting'' never occurred in spam $\Rightarrow$ $p(\text{spam}|\vec x) = 0$ despite two spam words
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, ybar, bar width=8pt, ymin=0, ymax=1.05,
+            symbolic x coords={free,winner,meeting}, xtick=data, axis lines=left, enlarge x limits=0.25,
+            tick label style={font=\tiny}, ytick={0,0.5,1}, ylabel={\scriptsize $\hat p(x_i = 1|y)$},
+            nodes near coords={\pgfmathprintnumber[fixed,precision=1]{\pgfplotspointmeta}},
+            every node near coord/.append style={font=\tiny},
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[fill=PhilOrange!60, draw=PhilOrange] coordinates {(free,0.8) (winner,0.6) (meeting,0)};
+          \addlegendentry{spam}
+          \addplot[fill=BaseColor!60, draw=BaseColor] coordinates {(free,0.2) (winner,0.1) (meeting,0.5)};
+          \addlegendentry{ham}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize ML estimates from $10$ mails per class; \\ the orange $0$ multiplies everything away}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} one zero count vetoes the class, whatever the other features say.}
+\end{frame}
+
+
+%> Key point: Laplace (add-one) smoothing replaces zero estimates by small positive ones.
+%>
+%> Walk through: pretend each class had two extra mails, one containing word i and one not; this gives n plus 1
+%> over m plus 2. With m = 10: estimates become (n+1)/12. The toy mail now scores 0.036 for spam and 0.021 for
+%> ham, so p(spam|x) = 0.64 and spam wins, which matches intuition.
+%>
+%> Right plot: ML in gray versus Laplace in blue; n = 0 gives 0.08 instead of 0, n = 10 gives 0.92 instead of 1.
+%> All estimates are pulled towards one half, and this pull vanishes as m grows. For the multinomial model (word
+%> counts instead of presence), add one to each word count and the vocabulary size |V| to the denominator.
+\begin{frame}[t,geekbreak]{\geekbreak}{Zero counts (2/3) Laplace smoothing}
+
+  % m_y = 10: Laplace (n+1)/12; toy mail: spam 9/12 * 7/12 * 1/12 = 0.036, ham 3/12 * 2/12 * 6/12 = 0.021,
+  % p(spam | mail) = 0.036 / (0.036 + 0.021) = 0.64
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Add-one (Laplace) smoothing:} pretend each class had two more mails, one with and one
+          without word $i$:
+          \begin{displaymath}
+            \hat p(x_i = 1|y) = \frac{n_{i,y}+1}{m_y+2}
+          \end{displaymath}
+        \item Toy mail: spam $\frac{9}{12}\cdot\frac{7}{12}\cdot\frac{1}{12} = 0.036$, \
+          ham $\frac{3}{12}\cdot\frac{2}{12}\cdot\frac{6}{12} = 0.021$
+          $\Rightarrow$ $p(\text{spam}|\vec x) = 0.64$: spam wins
+        \item Multinomial (word counts): $\frac{n_{w,y}+1}{N_y+|V|}$, word $w$ occurs $n_{w,y}$ times among the
+          $N_y$ words of class $y$; vocabulary $V$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.2cm, xmin=0, xmax=10, ymin=0, ymax=1.05, axis lines=left,
+            xlabel={\scriptsize $n_{i,y}$ (of $m_y = 10$)}, ylabel={\scriptsize estimate of $p(x_i = 1|y)$},
+            tick label style={font=\tiny}, xtick={0,3,5,10}, ytick={0,0.5,1},
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, gray, mark=*, mark size=1.2pt, samples at={0,3,5,10}] {x/10};
+          \addlegendentry{ML $\frac{n}{10}$}
+          \addplot[very thick, BaseColor, mark=*, mark size=1.2pt, samples at={0,3,5,10}] {(x+1)/12};
+          \addlegendentry{Laplace $\frac{n+1}{12}$}
+          \node[font=\tiny, BaseColor, anchor=south west] at (axis cs:1.2,0.0) {$n = 0$: $0.08$};
+          \node[font=\tiny, BaseColor, anchor=north east] at (axis cs:9.8,0.7) {$n = 10$: $0.92$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize pulled towards $\frac12$; the pull vanishes for large $m_y$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a few pretended observations turn ``never seen'' into ``rare''.}
+\end{frame}
+
+
+%> Key point: Laplace smoothing is the posterior mean under a uniform prior, while ML is the posterior mode.
+%>
+%> Walk through: treat theta = p(x_i=1|y) as a random variable. The Beta(a,b) density is proportional to
+%> theta^(a-1) times (1-theta)^(b-1), with mean a/(a+b); Beta(1,1) is uniform. The likelihood of n occurrences in
+%> m mails is theta^n (1-theta)^(m-n). Multiplying by the uniform prior gives the posterior Beta(n+1, m-n+1). Its
+%> peak is n/m, the ML estimate; its mean is (n+1)/(m+2), the Laplace estimate.
+%>
+%> Plot: m = 10. Orange, n = 0: Beta(1,11), peak at 0 but mean 1/12, so "never seen" becomes "rare". Blue, n = 3:
+%> Beta(4,8), peak 0.3, mean 4/12.
+%>
+%> Lesson: never trust a probability of exactly 0 from a finite sample. Historical note on the slide: this is
+%> Laplace's rule of succession.
+\begin{frame}[t,geekbreak]{\geekbreak}{Zero counts (3/3) The Bayesian view}
+  \demolink{05_naive_bayes}{bayesian-view}
+
+  % m = 10: n = 0 -> Beta(1,11), density 11 (1-t)^10, mean 1/12; n = 3 -> Beta(4,8), density 1320 t^3 (1-t)^7, mean 1/3, mode 0.3
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Treat the unknown $\theta = p(x_i = 1|y)\in[0,1]$ as a random variable
+        \item \structure{Beta distribution} $\mathrm{Beta}(a,b)$: density $\propto\theta^{a-1}(1-\theta)^{b-1}$
+          on $[0,1]$, mean $\frac{a}{a+b}$; \ $\mathrm{Beta}(1,1)$ = uniform prior
+        \item Likelihood of $n$ word occurrences in $m$ mails: $\theta^{n}(1-\theta)^{m-n}$
+        \item Posterior $\propto$ prior $\cdot$ likelihood $= \theta^{n}(1-\theta)^{m-n}$, i.\,e.\
+          $\mathrm{Beta}(n+1,\,m-n+1)$:
+          \begin{displaymath}
+            \text{peak (mode)} = \frac{n}{m} \;\text{(ML)}, \qquad \text{mean} = \frac{n+1}{m+2} \;\text{(Laplace)}
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=0, xmax=1, ymin=0, ymax=11.5, axis lines=left,
+            xlabel={\scriptsize $\theta$}, ylabel={\scriptsize posterior density}, tick label style={font=\tiny},
+            xtick={0,0.3,0.5,1}, ytick={0,5,10}, samples=120, domain=0:1,
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, PhilOrange] {11*(1-x)^10};
+          \addlegendentry{$n = 0$: $\mathrm{Beta}(1,11)$}
+          \addplot[very thick, BaseColor] {1320*x^3*(1-x)^7};
+          \addlegendentry{$n = 3$: $\mathrm{Beta}(4,8)$}
+          \draw[PhilOrange, dashed] (axis cs:0.0833,0) -- (axis cs:0.0833,4.6);
+          \draw[BaseColor, dashed] (axis cs:0.3333,0) -- (axis cs:0.3333,3.6);
+          \node[font=\tiny, PhilOrange, anchor=south west] at (axis cs:0.09,4.6) {mean $\frac{1}{12}$};
+          \node[font=\tiny, BaseColor, anchor=south west] at (axis cs:0.34,3.4) {mean $\frac{4}{12}$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $m = 10$ mails, uniform prior}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} never trust a probability of exactly $0$ estimated from a finite sample -- a prior
+    turns ``never seen'' into ``rare'' (Laplace's rule of succession, 1814).}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Summarize the chapter with these bullets: naive Bayes works surprisingly well and needs little training data;
+%> the core trade-off is modelled dependency versus number of parameters; Gaussian naive Bayes is the Gaussian
+%> classifier with diagonal covariances, whose boundary is still quadratic (linear only with equal variances);
+%> first-order dependency is a middle ground, but it depends on the feature order. Encourage students to try it:
+%> it is available in every standard toolbox.
 \begin{frame}
   \frametitle{Lessons Learned}
 
   \begin{itemize}
-    \item Na{\"i}ve Bayes is rather successful. \\[.5cm]
-    \item Na{\"i}ve Bayes does not require a huge set of training data. \\[.5cm]
-    \item Statistical dependency vs. dimension of the search space. \\[.5cm]
-    \item Na{\"i}ve Bayes: give it a try!
+    \item Na{\"i}ve Bayes is rather successful. \\[.3cm]
+    \item Na{\"i}ve Bayes does not require a huge set of training data. \\[.3cm]
+    \item Statistical dependency vs. dimension of the search space. \\[.3cm]
+    \item Gaussian na{\"i}ve Bayes = Gaussian classifier with diagonal covariance matrices; \\
+      the decision boundary is still quadratic. \\[.3cm]
+    \item First-order dependencies make the order of the features matter. \\[.3cm]
+    \item Na{\"i}ve Bayes: give it a try! It is in every toolbox (e.\,g.\ scikit-learn, Weka).
   \end{itemize}
 \end{frame}
 
@@ -249,6 +1084,8 @@
 
 \subsection{Further Readings}
 
+%> Point to the two books for further reading: Ripley for a statistical treatment of classifiers, Bishop for the
+%> probabilistic view, including naive Bayes and graphical models of dependencies.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -263,6 +1100,9 @@
 \end{frame}
 
 
+%> Suggest these questions as exam preparation. Short answers if needed: features are independent given the
+%> class; p(x|y) factorizes into the product of the p(x_i|y); the covariance matrix is diagonal; first-order
+%> dependency conditions each feature on its predecessor, giving a tridiagonal precision matrix.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

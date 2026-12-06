@@ -1,9 +1,22 @@
 \def\err{{\mathop{\overline{\mathsf{err}}}}}
 
+%> This chapter is about boosting: combining many weak classifiers into one strong committee, with AdaBoost as
+%> the main algorithm.
+%>
+%> We cover the algorithm with a toy example, its interpretation as forward stagewise additive modelling with the
+%> exponential loss, and the Viola-Jones face detector as the classic application. It matters because it shows
+%> how a simple re-weighting idea, backed by a clean loss-function view, became one of the most used methods in
+%> practice.
 \section{AdaBoost}
 
 %\subsection{Boosting}
 
+%> Key point: boosting combines many weak classifiers into a strong committee; AdaBoost is the most popular
+%> boosting algorithm.
+%>
+%> Read the three bullets. Note on the first bullet: "the last twenty years" is older wording; AdaBoost dates
+%> from the mid-1990s (journal version Freund and Schapire 1997). Boosting is still widely used today, e.g.
+%> gradient-boosted trees are a standard tool for tabular data.
 \begin{frame}
   \frametitle{Boosting Methods}
 
@@ -16,6 +29,15 @@
 \end{frame}
 
 
+%> Key point: a weak classifier is only slightly better than random guessing; boosting applies it repeatedly to
+%> re-weighted data and combines the results by a weighted vote.
+%>
+%> Walk through the definition, then the idea in three steps: sequential training on modified (re-weighted)
+%> versions of the data, which gives a sequence of classifiers, and a weighted majority vote at the end.
+%>
+%> Typical weak classifiers: decision stumps (a threshold on a single feature) or a single linear classifier.
+%> Contrast with bagging if students ask: bagging trains classifiers independently on bootstrap samples; boosting
+%> trains them sequentially, each one depending on the errors of the previous ones.
 \begin{frame}
   \frametitle{Boosting Methods \cont}
 
@@ -35,72 +57,103 @@
 \end{frame}
 
 
+%> Key point: notation: two classes with labels minus 1 and plus 1, and the training error rate err-bar.
+%>
+%> The error rate is the fraction of training samples where the classifier G disagrees with the label, using the
+%> indicator function I, which is 1 if the condition holds and 0 otherwise. The labels minus 1 and plus 1
+%> (instead of 0 and 1) are chosen so that the product y times G(x) is plus 1 for a correct and minus 1 for a
+%> wrong decision; this will be used heavily later.
 \begin{frame}
   \frametitle{Boosting Methods \cont}
 
   \begin{itemize}
     \item Consider a two-class problem with $y \in \{ -1, +1\}$. \\[.25cm] %\pause
-    \item Given a set of observations $\mathcal{D} = \{(\vec{x}_i, y_i); \quad i=1,\ldots,N\}$ and a classifier $G(\vec x)$, the \structure{error rate} on the training sample is:
+    \item Given a set of observations $\mathcal{D} = \{(\vec{x}_i, y_i); \quad i=1,\ldots,m\}$ and a classifier $G(\vec x)$, the \structure{error rate} on the training sample is:
       \begin{displaymath}
-        \err = \frac{1}{N} \sum_{i=1}^N I(y_i \neq G(\vec{x}_i))
+        \err = \frac{1}{m} \sum_{i=1}^m I(y_i \neq G(\vec{x}_i))
       \end{displaymath}
       where $I$ is the \structure{indicator function}.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the final classifier is the sign of a weighted sum of the T weak classifiers.
+%>
+%> Read the formula: G(x) = sign of the sum over t of alpha_t G_t(x). Each G_t outputs plus or minus 1, alpha_t
+%> says how much its vote counts. The boosting algorithm computes both the classifiers and the weights alpha_t;
+%> better classifiers get larger weights, as we will see.
 \begin{frame}
   \frametitle{Boosting Methods \cont}
 
   \begin{itemize}
-    \item Sequentially applied weak classifiers produce a sequence $G_m(\vec x)$ with $m=1,2,\ldots,M$ %\pause
+    \item Sequentially applied weak classifiers produce a sequence $G_t(\vec x)$ with $t=1,2,\ldots,T$ %\pause
     \item The \structure{combined prediction} is then:
       \begin{displaymath}
-        G(\vec x) = \sign \left( \sum_{m=1}^M \alpha_m G_m(\vec x) \right)
+        G(\vec x) = \sign \left( \sum_{t=1}^T \alpha_t G_t(\vec x) \right)
       \end{displaymath}
       %\pause
-    \item The weighting factors $\alpha_1, \ldots, \alpha_M$ are computed by the boosting algorithm. %\pause
-    \item Each $\alpha_m$ weights the output of the corresponding classifier $G_m(\vec x)$.
+    \item The weighting factors $\alpha_1, \ldots, \alpha_T$ are computed by the boosting algorithm. %\pause
+    \item Each $\alpha_t$ weights the output of the corresponding classifier $G_t(\vec x)$.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the schematic of boosting: a chain of classifiers, each trained on a re-weighted version of the
+%> training sample.
+%>
+%> Point at the figure from bottom to top: the first classifier G_1 is trained on the original training sample.
+%> Each following classifier is trained on a weighted sample, where the weights depend on the errors of the
+%> previous classifier. At the top all classifiers are combined as the sign of the weighted sum of alpha_t
+%> G_t(x).
 \begin{frame}
   \frametitle{Boosting Methods}
 
   \structure{Schematic of boosting procedure:}
 
   \begin{center}
-    \resizebox{.35\linewidth}{!}{
+    \resizebox{!}{.66\textheight}{
       \input{\texfigdir/boosting_schematic.pstex_t}
     }
   \end{center}
 \end{frame}
 
 
+%> Key point: the data is modified only through sample weights w_i.
+%>
+%> Walk through: all weights start at 1/m, so the first classifier is trained in the usual way. From the second
+%> round on, the weights are changed individually and each new classifier is trained on the differently weighted
+%> samples. The weak learner must be able to handle weights, e.g. a weighted error for stumps; alternatively one
+%> can resample the training set according to the weights.
 \begin{frame}
   \frametitle{Boosting Methods \cont}
 
   \structure{Modifications on the data:}
 
   \begin{itemize}
-    \item Each boosting step consists of applying weights $w_1, w_2, \ldots, w_N$ to the training samples. %\pause
-    \item Initially, the weights are set to $w_i = 1/N$. %\pause
+    \item Each boosting step consists of applying weights $w_1, w_2, \ldots, w_m$ to the training samples. %\pause
+    \item Initially, the weights are set to $w_i = 1/m$. %\pause
     \item Thus the first classifier in the sequence is trained the usual way. %\pause
-    \item For $m \geq 2$ the weights are individually modified. %\pause
-    \item The classifiers $G_m$, with $m \geq 2$ are trained on differently-weighted samples.
+    \item For $t \geq 2$ the weights are individually modified. %\pause
+    \item The classifiers $G_t$, with $t \geq 2$ are trained on differently-weighted samples.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: misclassified samples get more weight, correctly classified samples less, so later classifiers
+%> focus on the hard cases.
+%>
+%> Explain the effect: samples that are hard to classify keep gaining weight and increasingly dominate the
+%> training of later classifiers. Each new classifier is forced to fix what the previous one got wrong. Keep this
+%> in mind: the same mechanism makes AdaBoost sensitive to wrong labels, which we will see at the end of the
+%> chapter.
 \begin{frame}
   \frametitle{Boosting Methods}
 
   \structure{Weighting scheme:}
 
   \begin{itemize}
-    \item At step $m$ the misclassified observations from $G_{m-1}$ have increased weights.
-    \item The weights for correctly classified samples from $G_{m-1}$ have decreased weights.
+    \item At step $t$ the misclassified observations from $G_{t-1}$ have increased weights.
+    \item The weights for correctly classified samples from $G_{t-1}$ have decreased weights.
   \end{itemize}
   \pspread
 
@@ -115,6 +168,17 @@
 
 \subsection{AdaBoost}
 
+%> Key point: the complete AdaBoost algorithm in one diagram.
+%>
+%> Walk through the box line by line: initialize all weights to 1/m. In every round t: fit the weak classifier
+%> G_t using the weights; compute its weighted error err_t (sum of the weights of the misclassified samples
+%> divided by the total weight); compute the classifier weight alpha_t = log of (1 minus err_t) over err_t;
+%> multiply the weights of the misclassified samples by e to the alpha_t (correct samples keep their weight, but
+%> lose relative weight after normalization). After T rounds output the sign of the weighted vote.
+%>
+%> Likely question: "What if err_t is 0 or above one half?" With err_t = 0 alpha_t is infinite: a perfect weak
+%> classifier, stop. With err_t above one half alpha_t becomes negative; in practice one stops or flips the
+%> classifier. The next slides show a worked example.
 \begin{frame}
   \frametitle{AdaBoost}
 
@@ -122,89 +186,217 @@
 %
   \begin{centernss}
     \small
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{.65\linewidth}{!}{\vbox{\hsize=100mm % vbox drops the stray spaces struktex emits before the diagram
       \begin{struktogramm}(100,50)
-        \assign{Initialize weights: $w_i =\gets 1/N ~,~i=1, \ldots, N$}
-        \assign{$m \gets 1$}
-        \until{$ m = M$}
-          \assign{\structure{Fit classifier $G_m(\vec x)$ to training data using $\vec w$}}
+        \assign{Initialize weights: $w_i \gets 1/m ~,~i=1, \ldots, m$}
+        \assign{$t \gets 1$}
+        \until{$ t = T$}
+          \assign{\structure{Fit classifier $G_t(\vec x)$ to training data using $\vec w$}}
           \assign{\structure{Compute classification error:}\\
-            $ \mathsf{err}_m = \frac{\sum_{i=1}^N w_i I(y_i \neq G_m(x_i))}{\sum_{i=1}^N w_i}$
+            $ \mathsf{err}_t = \frac{\sum_{i=1}^m w_i I(y_i \neq G_t(x_i))}{\sum_{i=1}^m w_i}$
           }
           \assign{\structure{Compute classifier weights:}\\
-            $ \alpha_m = \log \left( \frac{1- \mathsf{err}_m}{\mathsf{err}_m} \right) $
+            $ \alpha_t = \log \left( \frac{1- \mathsf{err}_t}{\mathsf{err}_t} \right) $
           }
           \assign{\structure{Compute new sample weights:}\\
-            $ w_i \leftarrow w_i \exp \left[ \alpha_m I(y_i \neq G_m(x_i)) \right] ~,~ i = 1, \ldots, N $
+            $ w_i \leftarrow w_i \exp \left[ \alpha_t I(y_i \neq G_t(x_i)) \right] ~,~ i = 1, \ldots, m $
           }
-          \assign{$m \gets m + 1$}
+          \assign{$t \gets t + 1$}
         \untilend
-        \assign{\structure{Output:} $G(\vec x) = \sign \left( \sum_{m=1}^M \alpha_m G_m(\vec x) \right) $}
-      \end{struktogramm}
+        \assign{\structure{Output:} $G(\vec x) = \sign \left( \sum_{t=1}^T \alpha_t G_t(\vec x) \right) $}
+      \end{struktogramm}}%
     }
   \end{centernss}
 
 %   \begin{center}
 %     \small
 %     \begin{struktogramm}{10cm}{0.7cm}
-%       \BLOCK {Initialize weights: $w_i = 1/N ~,~i=1, \ldots, N$}
-%       \BLOCK {Set $m:=1$}
+%       \BLOCK {Initialize weights: $w_i = 1/m ~,~i=1, \ldots, m$}
+%       \BLOCK {Set $t:=1$}
 %       \REPEAT {
-%         \BLOCK {\structure{Fit classifier $G_m(\vec x)$ to training data using $\vec w$}}
+%         \BLOCK {\structure{Fit classifier $G_t(\vec x)$ to training data using $\vec w$}}
 %         \BLOCK {\structure{Compute classification error:}\\
-%           $ \mathsf{err}_m = \frac{\sum_{i=1}^N w_i I(y_i \neq G_m(x_i))}{\sum_{i=1}^N w_i}$
+%           $ \mathsf{err}_t = \frac{\sum_{i=1}^m w_i I(y_i \neq G_t(x_i))}{\sum_{i=1}^m w_i}$
 %         }
 %         \BLOCK {\structure{Compute classifier weights:}\\
-%           $ \alpha_m = \log \left( \frac{1- \mathsf{err}_m}{\mathsf{err}_m} \right) $
+%           $ \alpha_t = \log \left( \frac{1- \mathsf{err}_t}{\mathsf{err}_t} \right) $
 %         }
 %         \BLOCK {\structure{Compute new sample weights:}\\
-%           $ w_i \leftarrow w_i \exp \left[ \alpha_m I(y_i \neq G_m(x_i)) \right] ~,~ i = 1, \ldots, N $
+%           $ w_i \leftarrow w_i \exp \left[ \alpha_t I(y_i \neq G_t(x_i)) \right] ~,~ i = 1, \ldots, m $
 %         }
-%         \BLOCK {Set $m:= m + 1$}
+%         \BLOCK {Set $t:= t + 1$}
 %       }
-%       UNTIL {$ m = M$}
-%       \BLOCK {\structure{Output:} $G(\vec x) = \sign \left( \sum_{m=1}^M \alpha_m G_m(\vec x) \right) $}
+%       UNTIL {$ t = T$}
+%       \BLOCK {\structure{Output:} $G(\vec x) = \sign \left( \sum_{t=1}^T \alpha_t G_t(\vec x) \right) $}
 %     \end{struktogramm}
 %   \end{center}
 \end{frame}
 
 
+% toy example (m = 10 points on a line, decision stumps): helpers for the frame "AdaBoost on a Toy Example"
+\def\adalabels{\node[font=\normalsize, text=FAUBlue] at (axis cs:1,-0.025) {$+$}; \node[font=\normalsize, text=FAUBlue] at (axis cs:2,-0.025) {$+$}; \node[font=\normalsize, text=FAUBlue] at (axis cs:3,-0.025) {$+$}; \node[font=\normalsize, text=PhilOrange] at (axis cs:4,-0.025) {$-$}; \node[font=\normalsize, text=PhilOrange] at (axis cs:5,-0.025) {$-$}; \node[font=\normalsize, text=PhilOrange] at (axis cs:6,-0.025) {$-$}; \node[font=\normalsize, text=FAUBlue] at (axis cs:7,-0.025) {$+$}; \node[font=\normalsize, text=FAUBlue] at (axis cs:8,-0.025) {$+$}; \node[font=\normalsize, text=PhilOrange] at (axis cs:9,-0.025) {$-$}; \node[font=\normalsize, text=PhilOrange] at (axis cs:10,-0.025) {$-$};}
+% #1/#2: weights of the y=+1 / y=-1 samples, #3: stump threshold, #4: side of G_t = +1 (-1 left, 1 right),
+% #5: misclassified samples, #6: round t
+\def\adaround#1#2#3#4#5#6{%
+  \begin{tikzpicture}
+    \begin{axis}[width=9cm, height=4.9cm, xmin=.3, xmax=10.7, ymin=0, ymax=.3, axis lines=left, xtick=\empty,
+        ytick={0,.1,.2}, tick label style={font=\tiny}, ylabel={\scriptsize $w_i$ in round $t = #6$},
+        ylabel style={yshift=-.1cm}, clip=false, ybar, bar width=.4cm, bar shift=0pt]
+      \addplot[fill=BaseColor!65, draw=BaseColor] coordinates {#1};
+      \addplot[fill=PhilOrange!65, draw=PhilOrange] coordinates {#2};
+      \adalabels
+      \pgfplotsinvokeforeach{#5}{\draw[red, thick] (axis cs:##1,-0.025) circle (5.5pt);}
+      \draw[FAUBlue, dashed, thick] (axis cs:#3,0) -- (axis cs:#3,.29);
+      \draw[->, FAUBlue, thick] (axis cs:#3,.28) -- (axis cs:{#3+#4*1.4},.28)
+        node[below, font=\tiny, text=FAUBlue, yshift=-1pt] {$G_#6 = +1$};
+    \end{axis}
+  \end{tikzpicture}}
+
+%> Key point: three decision stumps on ten 1-D points already give a perfect classifier; the weights show how
+%> AdaBoost focuses on the errors.
+%>
+%> Setup: points x = 1 to 10 with labels + + + minus minus minus + + minus minus (blue plus, orange minus). Weak
+%> learner: a stump, plus 1 on one side of a threshold. Red circles mark misclassified samples; bar height is the
+%> current (normalized) weight.
+%>
+%> Step 1, round 1: equal weights 0.1. Best stump: plus 1 for x below 3.5; it misses x = 7 and 8. err = 0.2,
+%> alpha = log 4 = 1.39, so the two misses get weight times 4. Step 2, round 2: x = 7 and 8 now weigh 0.25 each.
+%> Best stump: plus 1 for x below 8.5; it misses 4, 5, 6 with total weight 0.1875; alpha = 1.47. Step 3, round 3:
+%> 4, 5, 6 are now heavy (0.167 each). Best stump: plus 1 for x above 6.5; it misses 1, 2, 3, 9, 10, which are
+%> all light; err = 0.192, alpha = 1.44. Step 4 shows the weighted sum of the three stumps per sample: all ten
+%> signs are correct (green checks). After only two stumps, 4, 5, 6 were still wrong (3 errors).
+%>
+%> Point out: no single stump can solve this problem, but their weighted vote can.
+\begin{frame}
+  \frametitle{AdaBoost on a Toy Example}
+  \demolink{21_adaboost}{adaboost}
+
+  {\small $m = 10$ points $x_i = 1, \ldots, 10$, labels \textcolor{BaseColor}{$+$} / \textcolor{PhilOrange}{$-$},
+  weak learner: decision stump (threshold $\theta$, one side $+1$, other side $-1$); \textcolor{red}{red circle}: misclassified}
+  \vspace*{.1cm}
+
+  \begin{columns}[c]
+    \begin{column}{.6\textwidth}
+      \centering
+      \only<1>{\adaround{(1,0.1000) (2,0.1000) (3,0.1000) (7,0.1000) (8,0.1000)}{(4,0.1000) (5,0.1000) (6,0.1000) (9,0.1000) (10,0.1000)}{3.5}{-1}{7,8}{1}}%
+      \only<2>{\adaround{(1,0.0625) (2,0.0625) (3,0.0625) (7,0.2500) (8,0.2500)}{(4,0.0625) (5,0.0625) (6,0.0625) (9,0.0625) (10,0.0625)}{8.5}{-1}{4,5,6}{2}}%
+      \only<3>{\adaround{(1,0.0385) (2,0.0385) (3,0.0385) (7,0.1538) (8,0.1538)}{(4,0.1667) (5,0.1667) (6,0.1667) (9,0.0385) (10,0.0385)}{6.5}{1}{1,2,3,9,10}{3}}%
+      \only<4->{%
+        \begin{tikzpicture}
+          \begin{axis}[width=9cm, height=4.9cm, xmin=.3, xmax=10.7, ymin=-1.8, ymax=1.8, axis lines=middle, xtick=\empty,
+              ytick={-1.5,0,1.5}, tick label style={font=\tiny}, ylabel={\scriptsize $\sum_{t=1}^3 \alpha_t G_t(x_i)$},
+              every axis y label/.style={at={(axis description cs:0,1)}, anchor=south west},
+              clip=false, ybar, bar width=.4cm, bar shift=0pt]
+            \addplot[fill=BaseColor!65, draw=BaseColor] coordinates {(1,1.42) (2,1.42) (3,1.42) (7,1.52) (8,1.52)};
+            \addplot[fill=PhilOrange!65, draw=PhilOrange] coordinates {(4,-1.36) (5,-1.36) (6,-1.36) (9,-1.42) (10,-1.42)};
+            \node[NatGreen, font=\small] at (axis cs:1,-.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:2,-.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:3,-.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:7,-.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:8,-.3) {\checkmark};
+            \node[NatGreen, font=\small] at (axis cs:4,.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:5,.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:6,.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:9,.3) {\checkmark}; \node[NatGreen, font=\small] at (axis cs:10,.3) {\checkmark};
+          \end{axis}
+        \end{tikzpicture}}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \small
+      \begin{tabular}{@{}c@{~~}l@{~~}c@{~~}c@{}}
+        $t$ & stump $G_t = +1$ if & $\mathsf{err}_t$ & $\alpha_t$ \\ \hline
+        1 & $x < 3.5$ & $0.200$ & $1.39$ \\
+        \uncover<2->{2} & \uncover<2->{$x < 8.5$} & \uncover<2->{$0.188$} & \uncover<2->{$1.47$} \\
+        \uncover<3->{3} & \uncover<3->{$x > 6.5$} & \uncover<3->{$0.192$} & \uncover<3->{$1.44$} \\
+      \end{tabular}
+      \spread
+
+      \only<1-3>{Bar height = current weight $w_i$: misclassified samples gain weight by $e^{\alpha_t}$ (round 1: $\times 4$).}%
+      \only<4->{\structure{Final classifier} $G(x) = \sign\big(\sum_t \alpha_t G_t(x)\big)$: all $10$ samples correct
+        after $3$ stumps (after $2$ stumps: $3$ errors).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: remarks on the algorithm, and how alpha_t depends on the weighted error.
+%>
+%> Left: this version is "discrete" AdaBoost because each G_t returns a class label; variants (Real AdaBoost) use
+%> real-valued outputs. In each round one usually picks the best weak classifier from a family, e.g. the best
+%> stump over all features and thresholds.
+%>
+%> Right plot: blue is alpha_t as a function of err_t, orange the weight factor e to the alpha_t = (1 minus
+%> err_t)/err_t. The toy example's first round is marked: err = 0.2 gives alpha = 1.39 and factor 4. At err_t =
+%> one half, alpha is 0: a classifier that guesses gets no vote. In the gray region above one half, alpha would
+%> be negative, the vote would be inverted. Hence the requirement: a weak learner must be better than guessing.
 \begin{frame}
   \frametitle{AdaBoost \cont}
+  \demolink{21_adaboost}{classifier-weight}
 
+  \begin{columns}[T]
+  \begin{column}{.52\textwidth}
   \structure{Notes:}
 
+  \small
   \begin{itemize}
-    \item This version of AdaBoost is called \structure{discrete}, because each $G_m(\vec x)$ returns a discrete class label. %\pause
+    \item This version of AdaBoost is called \structure{discrete}, because each $G_t(\vec x)$ returns a discrete class label. %\pause
     \item AdaBoost can be modified to return also a real-valued prediction in the interval $[-1,+1]$.  %\pause
-    \item Instead of taking just any classifier for $G_m(\vec x)$, that classifier may be used that results in the smallest error at step $m$.
+    \item Instead of taking just any classifier for $G_t(\vec x)$, that classifier may be used that results in the smallest error at step $t$.
   \end{itemize}
   \pspread
 
   AdaBoost dramatically increases the performance of even a very weak classifier.
+  \end{column}
+  \begin{column}{.46\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=6.2cm, height=5.2cm, xmin=0, xmax=1, ymin=-4, ymax=5, axis lines=middle, axis on top,
+          xtick={.2,.5}, ytick={-2,1,2,4}, tick label style={font=\tiny},
+          xlabel={\scriptsize $\mathsf{err}_t$}, every axis x label/.style={at={(current axis.right of origin)}, anchor=north east, yshift=-2pt},
+          samples=100, domain=.02:.98, restrict y to domain=-6:6,
+          legend style={font=\tiny, at={(0.02,0.02)}, anchor=south west, draw=none, fill=white}]
+        \fill[gray!15] (axis cs:.5,-4) rectangle (axis cs:1,5);
+        \addplot[BaseColor, very thick] {ln((1-x)/x)};
+        \addlegendentry{$\alpha_t = \log\frac{1-\mathsf{err}_t}{\mathsf{err}_t}$}
+        \addplot[PhilOrange, very thick, domain=.17:.98] {(1-x)/x};
+        \addlegendentry{weight factor $e^{\alpha_t}$}
+        \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(.2,1.386) (.2,4) (.5,0)};
+        \node[font=\tiny, anchor=west] at (axis cs:.21,1.6) {toy: $\alpha_1 = 1.39$};
+        \node[font=\tiny, anchor=west] at (axis cs:.21,4.1) {$\times 4$};
+        \node[font=\tiny, gray, align=center] at (axis cs:.75,3.6) {$\alpha_t < 0$:\\vote inverted};
+      \end{axis}
+    \end{tikzpicture} \\
+    {\scriptsize a weak learner must beat guessing: $\mathsf{err}_t < \frac{1}{2} \Leftrightarrow \alpha_t > 0$}
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: a 2-D example (from Matas and Sochman, Prague) where the weak learner is a single linear
+%> classifier.
+%>
+%> Point at the data: the blue class is a compact cloud in the centre, the orange class surrounds it like a ring.
+%> No single line can separate these classes, so a linear classifier is a weak learner here. Next slides: what
+%> AdaBoost does with it.
 \begin{frame}
   \frametitle{AdaBoost \cont}
+  \demolink{21_adaboost}{example-2d}
 
   \structure{Example from J.\ Matas and J.\ \v{S}ochman \\(Centre for Machine Perception, Technical University, Prague):}
 %
   \begin{center}
-    \resizebox{!}{6.5cm}{
+    \resizebox{!}{.61\textheight}{
       \input{\texfigdir/adaboost1.pstex_t}
     }
   \end{center}
 \end{frame}
 
 
+%> Key point: the first weak classifier is a line; the samples it misclassifies get higher weights.
+%>
+%> Step 1 shows the first linear classifier, a line through the data. Step 2 shows the result: the samples on the
+%> wrong side are drawn larger (higher weight), the correctly classified ones smaller. Note how the orange
+%> samples below the line, which it gets wrong, gain weight.
 \begin{frame}
   \frametitle{AdaBoost \cont}
 
   \structure{Example from J.\ Matas and J.\ \v{S}ochman \\(Centre for Machine Perception, Technical University, Prague):}
 
   \begin{center}
-    \resizebox{!}{6.5cm}{
+    \resizebox{!}{.61\textheight}{
       \alt<2->{
         \input{\texfigdir/adaboost3.pstex_t}
       }{
@@ -215,19 +407,33 @@
 \end{frame}
 
 
+%> Key point: after several rounds the weight concentrates on the hard samples near the class border.
+%>
+%> Point at the large markers: they are the samples that were misclassified repeatedly, mostly in the overlap
+%> region between the inner blue cloud and the orange ring. The many easy samples far from the border have very
+%> small weights. This is exactly the "focus on the hard cases" effect.
 \begin{frame}
   \frametitle{AdaBoost \cont}
 
   \structure{Example from J.\ Matas and J.\ \v{S}ochman \\(Centre for Machine Perception, Technical University, Prague):}
 %
   \begin{center}
-    \resizebox{!}{6.5cm}{
+    \resizebox{!}{.61\textheight}{
       \input{\texfigdir/adaboost4.pstex_t}
     }
   \end{center}
 \end{frame}
 
 
+%> Key point: the weighted vote of many lines approximates the round class border, and the training error drops
+%> with the number of rounds.
+%>
+%> Steps 1 to 8 show increasing numbers of weak classifiers. Left: the combined decision region (orange and blue
+%> shading) and the individual lines; with more lines it approaches a polygon around the blue cloud. Right: the
+%> training error against the number of rounds; it drops quickly at first and then levels off at a low value.
+%>
+%> The caption says the weak classifier is based on the perceptron from the earlier chapter. Message: weak linear
+%> classifiers combined by boosting produce a non-linear decision boundary.
 \begin{frame}
   \frametitle{AdaBoost \cont}
 
@@ -237,7 +443,7 @@
     \begin{column}{0.5\textwidth}
       \begin{figure}
         \centering
-        \resizebox{.7\linewidth}{!}{
+        \resizebox{!}{.5\textheight}{
           \alt<8->{
             \input{\texfigdir/adaboost-classifier.pstex_t}
           }{\alt<7>{
@@ -256,12 +462,12 @@
             \input{\texfigdir/adaboost-classifier1.pstex_t}
           }}}}}}}
         }
-        \caption{\footnotesize Final classifier (based on a perceptron).}
+        \caption{\footnotesize Final classifier (based on a perceptron; see \emph{Perceptron}).}
       \end{figure}
     \end{column}\begin{column}{0.5\textwidth}
       \begin{figure}
         \centering
-        \resizebox{\linewidth}{!}{
+        \resizebox{!}{.5\textheight}{
           \alt<8->{
             \input{\texfigdir/adaboost-error.pstex_t}
           }{\alt<7>{
@@ -286,10 +492,65 @@
   \end{columns}
 \end{frame}
 
+%> Optional Geek Break (about 4 min): the historical question behind boosting. Skippable; nothing later depends
+%> on it except the reference to the Error bound Geek Break.
+%>
+%> Key point: weak learnability equals strong learnability, and AdaBoost grew out of the constructive proof.
+%>
+%> Walk through: a weak learner beats guessing by a fixed edge gamma for every weighting of the data; a strong
+%> learner can push its error below any epsilon. Kearns and Valiant asked whether weak implies strong; Schapire
+%> proved it by construction. Then read the timeline: PAC learning (1984), the question (1988), Schapire's paper
+%> (1990), AdaBoost by Freund and Schapire (1995, journal 1997), Viola and Jones' real-time face detection
+%> (2001), and the Goedel Prize for AdaBoost (2003).
+\begin{frame}[t,geekbreak]{\geekbreak}{Can a committee of weak classifiers become perfect?}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Weak} learner: for every weighting of the training data its error is at most
+          $\frac12 - \gamma$ for some fixed edge $\gamma > 0$ -- slightly better than guessing.
+        \item \structure{Strong} learner: its error can be pushed below any $\varepsilon > 0$.
+        \item M.\ Kearns and L.\ Valiant asked: is every weak learner secretly a strong one?
+          R.\,E.\ Schapire proved: yes -- by construction.
+        \item How fast the training error falls: Geek Break \emph{Error bound} below.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[gray, thick, ->] (0,0) -- (0,-4.1);
+        \foreach \y/\yr/\txt in {0/1984/{L.\,G.\ Valiant: PAC learning},
+            -.7/1988/{M.\ Kearns, L.\,G.\ Valiant: weak = strong?},
+            -1.4/1990/{R.\,E.\ Schapire: \emph{The Strength of Weak Learnability}},
+            -2.1/1995/{Y.\ Freund, R.\,E.\ Schapire: AdaBoost (journal 1997)},
+            -2.8/2001/{P.\ Viola, M.\ Jones: real-time face detection},
+            -3.5/2003/{G{\"o}del Prize for AdaBoost}} {
+          \fill[PhilOrange] (0,\y) circle (2.2pt);
+          \node[anchor=east, BaseColor] at (-.15,\y) {\textbf{\yr}};
+          \node[anchor=west, text width=4.4cm, align=left] at (.15,\y) {\txt};
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} theory asked a yes/no question -- the constructive proof became one of the most used
+    algorithms in pattern recognition.}
+\end{frame}
+
+
 \input{nextTime.tex}
 
 \subsection{Exponential Loss}
 
+%> Key point: boosting fits an additive model, a weighted sum of basis functions.
+%>
+%> Formula: f_T(x) = sum over t of beta_t b(x; gamma_t), with expansion coefficients beta_t and basis functions b
+%> with parameters gamma_t. For AdaBoost, the basis functions are the weak classifiers.
+%>
+%> Step 2 reveals examples of additive expansions: a single-hidden-layer neural network (each hidden unit is one
+%> basis function), wavelets, classification trees (each leaf region acts as a basis function). This is the start
+%> of the statistical view of AdaBoost, which we derive over the next slides.
 \begin{frame}
   \frametitle{Exponential Loss}
 
@@ -301,14 +562,14 @@
             \color{bl3}
             $
               \displaystyle
-              f_M(\vec x) = 
-              \sum_{m=1}^M \beta_m \, b(\vec x ; \vec \gamma_m)
+              f_T(\vec x) = 
+              \sum_{t=1}^T \beta_t \, b(\vec x ; \vec \gamma_t)
             $
           };
         }
       \end{center}
       \vspace{.1cm}
-      where $\beta_m$ are expansion coefficients and $b(\vec x ; \vec \gamma_m)$ is a basis function given a set of parameters $\vec \gamma_m$. \\[.3cm] \pause
+      where $\beta_t$ are expansion coefficients and $b(\vec x ; \vec \gamma_t)$ is a basis function given a set of parameters $\vec \gamma_t$. \\[.3cm] \pause
     \item Additive expansions are very popular in learning techniques:
       \begin{itemize}
         \item single-hidden-layer neural networks (perceptron)
@@ -320,6 +581,75 @@
 \end{frame}
 
 
+% step function plot for the stagewise staircase: #1 = const-plot coordinates, #2 = label
+\def\stagestep#1#2{%
+  \begin{tikzpicture}
+    \begin{axis}[scale only axis, width=4.4cm, height=1.05cm, xmin=.5, xmax=10.5, ymin=-.95, ymax=.95, axis lines=middle,
+        xtick=\empty, ytick={-.7,.7}, yticklabels={}, tick label style={font=\tiny}, clip=false]
+      \addplot[BaseColor, very thick, const plot] coordinates {#1};
+      \node[font=\scriptsize, anchor=west] at (axis cs:10.6,0) {#2};
+    \end{axis}
+  \end{tikzpicture}}
+
+%> Key point: in the toy example the additive model is a sum of three step functions, which together form a
+%> non-linear staircase.
+%>
+%> Left: the three stumps from the toy example, each scaled by beta_t = alpha_t / 2 (the factor 1/2 will come out
+%> of the derivation). Step 2 reveals the sum f_3 on the right: four plateaus with values 0.71, minus 0.68, 0.76,
+%> minus 0.71; the shading shows the decision regions and the dots the training samples. Its sign classifies all
+%> ten points correctly.
+%>
+%> Emphasize "stagewise": when the third stump is added, the first two are not re-fitted; they stay frozen.
+\begin{frame}
+  \frametitle{Exponential Loss \cont}
+
+  \structure{Toy example} (stumps from the AdaBoost example, $\beta_t = \alpha_t/2$): three steps make a staircase
+  \vspace*{.1cm}
+
+  \begin{columns}[c]
+    \begin{column}{.45\textwidth}
+      \centering
+      \stagestep{(0.5,0.693) (3.5,-0.693) (10.5,-0.693)}{$\beta_1 G_1$} \\[.25cm]
+      \stagestep{(0.5,0.733) (8.5,-0.733) (10.5,-0.733)}{$+\,\beta_2 G_2$} \\[.25cm]
+      \stagestep{(0.5,-0.718) (6.5,0.718) (10.5,0.718)}{$+\,\beta_3 G_3$}
+    \end{column}
+    \pause
+    \begin{column}{.53\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.6cm, height=4.4cm, xmin=.5, xmax=10.5, ymin=-1, ymax=1, axis lines=middle,
+            xtick={1,...,10}, ytick={-.5,.5}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, every axis x label/.style={at={(current axis.right of origin)}, anchor=west},
+            ylabel={\scriptsize $f_3(x)$}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south}]
+          \fill[BaseColor!15] (axis cs:.5,-1) rectangle (axis cs:3.5,1);
+          \fill[PhilOrange!15] (axis cs:3.5,-1) rectangle (axis cs:6.5,1);
+          \fill[BaseColor!15] (axis cs:6.5,-1) rectangle (axis cs:8.5,1);
+          \fill[PhilOrange!15] (axis cs:8.5,-1) rectangle (axis cs:10.5,1);
+          \addplot[FAUBlue, very thick, const plot] coordinates {(0.5,0.708) (3.5,-0.678) (6.5,0.758) (8.5,-0.708) (10.5,-0.708)};
+          \addplot[only marks, mark=*, mark size=2pt, BaseColor] coordinates {(1,0) (2,0) (3,0) (7,0) (8,0)};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(4,0) (5,0) (6,0) (9,0) (10,0)};
+          \node[font=\tiny, anchor=south] at (axis cs:2,.72) {$0.71$};
+          \node[font=\tiny, anchor=north] at (axis cs:5,-.69) {$-0.68$};
+          \node[font=\tiny, anchor=south] at (axis cs:7.5,.77) {$0.76$};
+          \node[font=\tiny, anchor=north] at (axis cs:9.5,-.72) {$-0.71$};
+        \end{axis}
+      \end{tikzpicture} \\
+      {\small $f_3 = \beta_1 G_1 + \beta_2 G_2 + \beta_3 G_3$: sum of $3$ steps $=$ non-linear decision function;
+      earlier terms stay frozen (\structure{stagewise}).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: expansion models are fitted by minimizing a loss over the training data, and forward stagewise
+%> modelling approximates this by adding one basis function at a time.
+%>
+%> First bullet: the full problem optimizes all beta_t and gamma_t jointly, which is usually too hard. Step 2
+%> reveals forward stagewise modelling: basis functions are added one by one; already added functions and
+%> coefficients are not changed; each iteration only solves the small problem of fitting one basis function.
+%>
+%> Possible question: "Is stagewise the same as stepwise?" No: stepwise methods would re-adjust the earlier
+%> terms; stagewise keeps them fixed.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
@@ -327,10 +657,10 @@
     \item Expansion models are typically fit by \structure{minimizing a loss function $L$} averaged over the training data:
       \begin{equation} 
         \label{eq:loss}
-        \min_{\{ \beta_m, \vec \gamma_m \}_1^M } ~ 
+        \min_{\{ \beta_t, \vec \gamma_t \}_1^T } ~ 
         \left\{
-          \sum_{i=1}^N L \big( y_i, f_M(\vec{x}_i) \big) =
-          \sum_{i=1}^N L \left( y_i, \sum_{m=1}^M \beta_m \, b(\vec{x}_i ; \vec \gamma_m) \right)
+          \sum_{i=1}^m L \big( y_i, f_T(\vec{x}_i) \big) =
+          \sum_{i=1}^m L \left( y_i, \sum_{t=1}^T \beta_t \, b(\vec{x}_i ; \vec \gamma_t) \right)
         \right\}
       \end{equation}
       \\[.3cm] \pause
@@ -341,24 +671,30 @@
         \item At each iteration, the subproblem of fitting just a single basis function is solved.
       \end{itemize}
 %       \begin{displaymath}
-%         \min_{\beta, \vec \gamma} ~\sum_{i=1}^N L(y_i, \beta b(\vec{x}_i ; \vec{\gamma}))
+%         \min_{\beta, \vec \gamma} ~\sum_{i=1}^m L(y_i, \beta b(\vec{x}_i ; \vec{\gamma}))
 %        \end{displaymath}
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the t-th stagewise subproblem fits beta and gamma for one new basis function on top of the current
+%> model f_(t-1), and AdaBoost is this procedure with the exponential loss.
+%>
+%> Read the boxed formula: minimize the loss of f_(t-1)(x_i) + beta b(x_i; gamma) over beta and gamma only. Step
+%> 2 reveals the claim of this section: AdaBoost is equivalent to forward stagewise additive modelling with the
+%> exponential loss, L(y, f) = exp(minus y f). The next slides prove it.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
   \begin{itemize}
-    \item The \structure{$m$-th subproblem} may be rewritten as: \\[.3cm]
+    \item The \structure{$t$-th subproblem} may be rewritten as: \\[.3cm]
       \begin{center}
         \tikz[baseline]{
           \node[fill=bl1!100, anchor=base, rounded corners=3pt, inner sep=1mm] (d1) {
             \color{bl3}
             $
               \displaystyle
-              (\beta_m, \vec \gamma_m) = \argmin_{\beta, \vec \gamma} ~\sum_{i=1}^N L\big(y_i, f_{m-1}(\vec{x}_i) + \beta \, b(\vec{x}_i ; \vec{\gamma})\big)
+              (\beta_t, \vec \gamma_t) = \argmin_{\beta, \vec \gamma} ~\sum_{i=1}^m L\big(y_i, f_{t-1}(\vec{x}_i) + \beta \, b(\vec{x}_i ; \vec{\gamma})\big)
             $
           };
         }
@@ -372,60 +708,118 @@
 \end{frame}
 
 
+%> Key point: with the exponential loss, the stagewise subproblem becomes a weighted problem with weights w_i^(t)
+%> = exp(minus y_i f_(t-1)(x_i)).
+%>
+%> Walk through: the basis functions are classifiers G with outputs plus or minus 1. Insert the exponential loss
+%> into the stagewise problem. Since the exponential of a sum is a product, the part that depends on the frozen
+%> model f_(t-1) factors out as w_i^(t). What is left is the weighted sum of exp(minus beta y_i G(x_i)).
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
   \structure{Proof:}
 
   \begin{itemize}
-    \item For AdaBoost, the basis functions are the classifiers $G_m(\vec x) \in \{-1,+1\}$. %\pause
+    \item For AdaBoost, the basis functions are the classifiers $G_t(\vec x) \in \{-1,+1\}$. %\pause
     \item Using the \structure{exponential loss function}, one must solve at each step:
       \begin{eqnarray*}
-        (\beta_m, G_m) = \argmin_{\beta, G} ~\sum_{i=1}^N \exp \left[ -y_i \big(f_{m-1}(\vec{x}_i) + \beta G(\vec{x}_i)\big) \right]
+        (\beta_t, G_t) = \argmin_{\beta, G} ~\sum_{i=1}^m \exp \left[ -y_i \big(f_{t-1}(\vec{x}_i) + \beta G(\vec{x}_i)\big) \right]
       \end{eqnarray*}
       %\pause
-    \item Using the weight $w_i^{(m)} = \exp(-y_i \, f_{m-1}(\vec{x}_i))$ this can be rewritten as:
+    \item Using the weight $w_i^{(t)} = \exp(-y_i \, f_{t-1}(\vec{x}_i))$ this can be rewritten as:
       \begin{eqnarray*}
-        (\beta_m, G_m) = \argmin_{\beta, G} ~\sum_{i=1}^N w_i^{(m)} \exp (-\beta y_i G(\vec{x}_i))
+        (\beta_t, G_t) = \argmin_{\beta, G} ~\sum_{i=1}^m w_i^{(t)} \exp (-\beta y_i G(\vec{x}_i))
       \end{eqnarray*}
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the weights w_i^(t) are the current exponential losses of the samples, and they reproduce the
+%> AdaBoost weights exactly.
+%>
+%> Bullets: w_i^(t) does not depend on beta and G, so it acts as a fixed sample weight in round t, but it changes
+%> from round to round because it depends on f_(t-1).
+%>
+%> Plot: the exponential loss as a function of the margin y f_2(x) after two rounds of the toy example. Samples
+%> 1, 2, 3, 9, 10 have margin 1.43 and loss 0.24; samples 7, 8 are barely correct (loss 0.96); samples 4, 5, 6
+%> are barely wrong (red, loss 1.04). Normalized, these are 0.038, 0.154 and 0.167, exactly the AdaBoost weights
+%> of round 3 on the toy slide. Negative margins get exponentially growing weights. The footnote points to the
+%> Bayes classifier chapter for the logistic and hinge losses.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
   \structure{Observations:}
 
   \begin{itemize}
-    \item Since $w_i^{(m)}$ is independent of $\beta$ and $G(\vec x)$, it can be seen as a weight applied to each observation. %\pause
-    \item However, this weight depends on $f_{m-1}$, so the weights change with \\
-      each iteration $m$.
+    \item Since $w_i^{(t)}$ is independent of $\beta$ and $G(\vec x)$, it can be seen as a weight applied to each observation. %\pause
+    \item However, this weight depends on $f_{t-1}$, so the weights change with \\
+      each iteration $t$.
   \end{itemize}
+  \spread
+
+  \begin{columns}[c]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=3.9cm, xmin=-2, xmax=3, ymin=0, ymax=4, axis lines=middle,
+            xtick={-2,-1,1,2,3}, ytick={1,2,3}, tick label style={font=\tiny}, samples=80, domain=-2:3,
+            restrict y to domain=0:5,
+            xlabel={\scriptsize $y\,f_2(x)$}, every axis x label/.style={at={(current axis.right of origin)}, anchor=north east, yshift=-6pt},
+            ylabel={\scriptsize $e^{-y f_2(x)}$}, every axis y label/.style={at={(axis description cs:0.4,1)}, anchor=south}]
+          \addplot[BaseColor, very thick] {exp(-x)};
+          \addplot[only marks, mark=*, mark size=2pt, NatGreen] coordinates {(1.426,0.240)};
+          \addplot[only marks, mark=*, mark size=2pt, red] coordinates {(-0.040,1.041)};
+          \addplot[only marks, mark=*, mark size=2pt, NatGreen] coordinates {(0.040,0.961)};
+          \node[font=\tiny, anchor=south west] at (axis cs:1.45,.3) {$x_{1,2,3,9,10}$: $0.24$};
+          \node[font=\tiny, anchor=west, text=red] at (axis cs:.25,1.65) {$x_{4,5,6}$: $1.04$};
+          \node[font=\tiny, anchor=west] at (axis cs:.25,1.2) {$x_{7,8}$: $0.96$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \small
+      Toy example after $t = 2$ rounds ($f_2 = \beta_1 G_1 + \beta_2 G_2$): \\
+      weight $w_i^{(3)} = e^{-y_i f_2(x_i)}$ = current exponential loss of sample $i$.
+      \begin{itemize}
+        \item normalized: $0.038$, $0.167$, $0.154$ -- exactly the AdaBoost weights of round $3$
+        \item negative margin (misclassified) $\Rightarrow$ the weight grows exponentially
+      \end{itemize}
+      {\scriptsize (logistic and hinge loss: \emph{Bayes Classifier})}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: for any fixed beta greater than 0, the best G_t is the classifier with the smallest weighted error.
+%>
+%> Walk through the three lines: split the sum into correctly classified samples (factor e to the minus beta) and
+%> misclassified samples (factor e to the beta). Then rewrite: e to the minus beta times the total weight, plus
+%> (e to the beta minus e to the minus beta) times the weighted error sum. The second term does not depend on G,
+%> and the factor in front of the error sum is positive for beta greater than 0.
+%>
+%> Step 2 reveals the conclusion: G_t minimizes the weighted misclassification error, which is exactly the "fit
+%> classifier using w" step of AdaBoost.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
   \vspace{-.5cm}
   \begin{eqnarray*}
-    (\beta_m, G_m) 
-      &=& \argmin_{\beta, G} ~\sum_{i=1}^N w_i^{(m)} \exp (-\beta y_i G(\vec{x}_i)) \\ %\pause
-      &=& \argmin_{\beta, G} ~ e^{-\beta} \sum_{y_i = G(\vec{x}_i)} w_i^{(m)} + e^{\beta} \sum_{y_i \neq G(\vec{x}_i)} w_i^{(m)} \\ %\pause
-      &=& \argmin_{\beta, G} ~ \left( e^{\beta} - e^{-\beta} \right) \sum_{i=1}^N w_i^{(m)} I(y_i \neq G(\vec{x}_i)) + e^{-\beta} \sum_{i=1}^N w_i^{(m)}
+    (\beta_t, G_t) 
+      &=& \argmin_{\beta, G} ~\sum_{i=1}^m w_i^{(t)} \exp (-\beta y_i G(\vec{x}_i)) \\ %\pause
+      &=& \argmin_{\beta, G} ~ e^{-\beta} \sum_{y_i = G(\vec{x}_i)} w_i^{(t)} + e^{\beta} \sum_{y_i \neq G(\vec{x}_i)} w_i^{(t)} \\ %\pause
+      &=& \argmin_{\beta, G} ~ \left( e^{\beta} - e^{-\beta} \right) \sum_{i=1}^m w_i^{(t)} I(y_i \neq G(\vec{x}_i)) + e^{-\beta} \sum_{i=1}^m w_i^{(t)}
   \end{eqnarray*}
   \pause
 
   \begin{itemize}
-    \item Thus, for any value $\beta > 0$ the solution for $G_m(\vec x)$ is: \\[.25cm]
+    \item Thus, for any value $\beta > 0$ the solution for $G_t(\vec x)$ is: \\[.25cm]
       \begin{center}
         \tikz[baseline]{
           \node[fill=bl1!100, anchor=base, rounded corners=3pt, inner sep=1mm] (d1) {
             \color{bl3}
             $
               \displaystyle
-              G_m = \argmin_G \sum_{i=1}^N w_i^{(m)} \, I(y_i \neq G(\vec{x}_i))
+              G_t = \argmin_G \sum_{i=1}^m w_i^{(t)} \, I(y_i \neq G(\vec{x}_i))
             $
           };
         }
@@ -434,55 +828,101 @@
 \end{frame}
 
 
+%> Key point: the optimal coefficient is beta_t = one half log of (1 minus err_t) over err_t.
+%>
+%> Explain with the plot on the right: with normalized weights the objective as a function of beta is J(beta) =
+%> (1 minus err) e to the minus beta + err e to the beta. Setting the derivative to zero gives e to the 2 beta =
+%> (1 minus err)/err. The three curves are for err = 0.1, 0.25 and 0.4; the dots mark the minima at beta = 1.10,
+%> 0.55 and 0.20. Smaller error gives a larger beta and a deeper minimum, 2 times the square root of err(1 minus
+%> err), which is used later in the Error bound Geek Break.
+%>
+%> err_t is the weighted error rate from the previous slide, the same definition as in the AdaBoost algorithm.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
+  \begin{columns}[c]
+  \begin{column}{.56\textwidth}
   \begin{itemize}
-    \item Plugging the reformulated $G_m(\vec x)$ into the objective function and solving for $\beta_m$ yields: \\[.15cm]
+    \item Plugging the reformulated $G_t(\vec x)$ into the objective function and solving for $\beta_t$ yields: \\[.15cm]
       \begin{center}
         \tikz[baseline]{
           \node[fill=bl1!100, anchor=base, rounded corners=3pt, inner sep=1mm] (d1) {
             \color{bl3}
             $
               \displaystyle
-              \beta_m = \frac{1}{2} \log \frac{1 - \mathsf{err}_m}{\mathsf{err}_m}
+              \beta_t = \frac{1}{2} \log \frac{1 - \mathsf{err}_t}{\mathsf{err}_t}
             $
           };
         }
       \end{center}
       \vspace{.25cm}
       
-      with $\mathsf{err}_m$ being the \structure{minimized weighted error rate}: \\[.15cm]
+      with $\mathsf{err}_t$ being the \structure{minimized weighted error rate}: \\[.15cm]
       
       \begin{displaymath}
-        \mathsf{err}_m = \frac{\sum_{i=1}^N w_i^{(m)} I(y_i \neq G_m(\vec{x}_i))}{\sum_{i=1}^N w_i^{(m)}}
+        \mathsf{err}_t = \frac{\sum_{i=1}^m w_i^{(t)} I(y_i \neq G_t(\vec{x}_i))}{\sum_{i=1}^m w_i^{(t)}}
       \end{displaymath}
   \end{itemize}
+  \end{column}
+  \begin{column}{.42\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=5.8cm, height=4.6cm, xmin=0, xmax=2, ymin=.5, ymax=1.35, axis lines=left,
+          xtick={0,.5,1,1.5,2}, ytick={.6,.8,1,1.2}, tick label style={font=\tiny}, samples=80, domain=0:2,
+          xlabel={\scriptsize $\beta$}, xlabel style={yshift=.15cm},
+          ylabel={\scriptsize $J(\beta)$}, ylabel style={yshift=-.2cm},
+          legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none}]
+        \addplot[BaseColor, thick] {0.9*exp(-x) + 0.1*exp(x)};
+        \addplot[PhilOrange, thick] {0.75*exp(-x) + 0.25*exp(x)};
+        \addplot[NatGreen, thick] {0.6*exp(-x) + 0.4*exp(x)};
+        \node[font=\tiny, BaseColor, anchor=north] at (axis cs:1.1,.59) {$\mathsf{err} = 0.1$};
+        \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:.6,.86) {$\mathsf{err} = 0.25$};
+        \node[font=\tiny, NatGreen, anchor=south west] at (axis cs:.02,1.03) {$\mathsf{err} = 0.4$};
+        \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(1.099,0.600) (0.549,0.866) (0.203,0.980)};
+      \end{axis}
+    \end{tikzpicture} \\
+    {\scriptsize $J(\beta) = (1 - \mathsf{err}) e^{-\beta} + \mathsf{err}\, e^{\beta}$ (normalized weights): \\
+    $J'(\beta) = 0 \Leftrightarrow e^{2\beta} = \frac{1 - \mathsf{err}}{\mathsf{err}}$, \quad
+    $\min_\beta J = 2\sqrt{\mathsf{err}(1 - \mathsf{err})}$}
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the weight update of the exponential loss is the AdaBoost weight update, with alpha_t = 2 beta_t.
+%>
+%> Walk through: the model is updated as f_t = f_(t-1) + beta_t G_t, so the new weight is the old weight times e
+%> to the minus beta_t y_i G_t(x_i). Use the identity minus y G = 2 I(y not equal G) minus 1: it is minus 1 for a
+%> correct and plus 1 for a wrong decision. This gives the old weight times e to the (alpha_t I) times e to the
+%> minus beta_t. The last factor is the same for all samples, so it disappears after normalization. End of proof.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
   \begin{itemize}
     \item From the update formula of the approximation:
       \begin{eqnarray*}
-        f_m(\vec x) = f_{m-1}(\vec x) + \beta_m \, G_m(\vec x)
+        f_t(\vec x) = f_{t-1}(\vec x) + \beta_t \, G_t(\vec x)
       \end{eqnarray*}
       we can calculate the \structure{weights for the next iteration}:
       \begin{eqnarray*}
-        w_i^{(m+1)} 
-          &=& w_i^{(m)} ~ e^{-\beta_m y_i G_m(\vec{x}_i)} \\ \vspace{1cm} %\pause
-          & & \mbox{\small(using: $-y_i G_m(\vec{x}_i) = 2 I (y_i \neq G_m(\vec{x}_i)) - 1$)} \\[.5cm] %\pause
-          &=& w_i^{(m)} e^{\alpha_m I(y_i \neq G_m(\vec{x}_i))} e^{-\beta_m}
+        w_i^{(t+1)} 
+          &=& w_i^{(t)} ~ e^{-\beta_t y_i G_t(\vec{x}_i)} \\ \vspace{1cm} %\pause
+          & & \mbox{\small(using: $-y_i G_t(\vec{x}_i) = 2 I (y_i \neq G_t(\vec{x}_i)) - 1$)} \\[.5cm] %\pause
+          &=& w_i^{(t)} e^{\alpha_t I(y_i \neq G_t(\vec{x}_i))} e^{-\beta_t}
       \end{eqnarray*}
-      with $\alpha_m = 2 \beta_m$.
+      with $\alpha_t = 2 \beta_t$.
   \end{itemize}
 
   \hfill \qed
 \end{frame}
 
 
+%> Key point: side-by-side comparison: the exponential-loss derivation and the AdaBoost algorithm give the same
+%> classifier weights (up to the factor 2) and the same weight update (up to a common factor).
+%>
+%> Point at the correspondences: alpha_t = 2 beta_t; the weight update has the same factor e to the (alpha_t I)
+%> for misclassified samples, the extra factor e to the minus beta_t is common to all samples. The factor 2 in
+%> alpha does not change the sign of the weighted vote, so the final classifiers are identical.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
@@ -491,25 +931,195 @@
   \begin{itemize}
     \item \structure{Exponential loss:}
       \begin{eqnarray*}
-        \beta_m     &=& \frac{1}{2} \log \frac{1 - \mathsf{err}_m}{\mathsf{err}_m} \\
-        \alpha_m    &=& 2 \beta_m \\
-        w_i^{(m+1)} &=& w_i^{(m)} ~ e^{\alpha_m I(y_i \neq G_m(\vec{x}_i))} ~ e^{-\beta_m}
+        \beta_t     &=& \frac{1}{2} \log \frac{1 - \mathsf{err}_t}{\mathsf{err}_t} \\
+        \alpha_t    &=& 2 \beta_t \\
+        w_i^{(t+1)} &=& w_i^{(t)} ~ e^{\alpha_t I(y_i \neq G_t(\vec{x}_i))} ~ e^{-\beta_t}
       \end{eqnarray*}
       \pspread
     \item \structure{AdaBoost:}
       \begin{eqnarray*}
-        \alpha_m &=&          \log \frac{1- \mathsf{err}_m}{\mathsf{err}_m} \\
-        w_i      &\leftarrow& w_i \, e^{\alpha_m I(y_i \neq G_m(\vec{x}_i))}
+        \alpha_t &=&          \log \frac{1- \mathsf{err}_t}{\mathsf{err}_t} \\
+        w_i      &\leftarrow& w_i \, e^{\alpha_t I(y_i \neq G_t(\vec{x}_i))}
       \end{eqnarray*}
   \end{itemize}
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for all three "Error bound" slides): proves that the training error of
+%> AdaBoost decreases exponentially fast. Skippable; the punchline of slide 3 is the message.
+%>
+%> Key point: the exponential loss is an upper bound on the training error.
+%>
+%> Walk through: after T rounds the score is f_T(x), and the margin of sample i is z_i = y_i f_T(x_i), positive
+%> exactly if correct. For every real z, the error indicator I(z at most 0) is at most e to the minus z (plot:
+%> orange step below the blue exponential). Averaging over the training samples: the training error is at most
+%> the average exponential loss. Toy example after three rounds: margins between 0.68 and 0.76, so the error
+%> count is 0, and the bound is 0.49.
+\begin{frame}[t,geekbreak]{\geekbreak}{Error bound (1/3) Count errors with a smooth curve}
+
+  % toy example of "AdaBoost on a Toy Example" after T = 3 rounds: margins y_i f_3(x_i) = 0.709 (x_1,2,3,9,10),
+  % 0.678 (x_4,5,6), 0.758 (x_7,8); e^{-z} = 0.492, 0.508, 0.469; mean 0.492; training error 0 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Why here:} in the toy example $3$ stumps classify all $10$ samples correctly. Does the training
+          error always reach $0$ -- and how fast?
+        \item Score after $T$ rounds: $f_T(\vec x) = \sum_{t=1}^T \beta_t G_t(\vec x)\in\real$, $\beta_t = \alpha_t/2$.
+          \structure{Margin} of sample $i$: $z_i = y_i f_T(\vec x_i)$; $\;z_i > 0$ $\Leftrightarrow$ correct.
+        \item Error count $I(z \le 0) \le e^{-z}$ for every $z\in\real$: $e^{-z}\ge 1$ for $z\le 0$, and $e^{-z} > 0$.
+        \item Average over the $m$ training samples:
+          \begin{displaymath}
+            \err \;\le\; \frac1m\sum_{i=1}^m e^{-y_i f_T(\vec x_i)}
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.2cm, xmin=-1.5, xmax=2, ymin=0, ymax=3.2, axis lines=middle,
+            xtick={-1,1,2}, ytick={1,2,3}, tick label style={font=\tiny}, samples=80, domain=-1.5:2,
+            xlabel={\scriptsize $z$}, every axis x label/.style={at={(current axis.right of origin)}, anchor=north east, yshift=-6pt}]
+          \addplot[PhilOrange, very thick] coordinates {(-1.5,1) (0,1)};
+          \addplot[PhilOrange, very thick] coordinates {(0,0) (2,0)};
+          \addplot[BaseColor, very thick] {exp(-x)};
+          \addplot[only marks, mark=*, mark size=1.6pt, NatGreen!70!black] coordinates {(0.678,0.508) (0.709,0.492) (0.758,0.469)};
+          \node[font=\tiny, BaseColor, anchor=west] at (axis cs:-1.45,2.0) {$e^{-z}$};
+          \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:-.75,1.02) {$I(z\le 0)$};
+          \node[font=\tiny, NatGreen!70!black, anchor=south west] at (axis cs:.75,.55) {toy, $T = 3$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize toy margins $0.68$--$0.76$: error count $0$, bound $0.49$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Step 1:} the training error is never larger than the average exponential loss.}
+\end{frame}
+
+%> Key point: the average exponential loss equals the product of the normalizers Z_t of all rounds.
+%>
+%> Walk through: use the normalized weights from the exponential-loss derivation, with normalizer Z_t in every
+%> round. Z_t is exactly the minimum of J(beta) from before: 2 times the square root of err_t (1 minus err_t).
+%> Unrolling all T rounds gives the weights as e to the minus y_i f_T(x_i) divided by m times the product of the
+%> Z_t. Since the weights sum to 1, the average exponential loss equals the product of the Z_t.
+%>
+%> Plot: blue line is the bound after each round (0.80, 0.62, 0.49), orange bars the actual training error (0.2,
+%> 0.3, 0). The error is not monotonic (it rises in round 2), but it always stays below the bound. Each round
+%> multiplies the bound by a factor Z_t less than 1, as long as err_t is not one half.
+\begin{frame}[t,geekbreak]{\geekbreak}{Error bound (2/3) The loss is a product}
+
+  % toy: err_t = 0.2, 0.1875, 0.1923 -> Z_t = 2 sqrt(err_t (1 - err_t)) = 0.800, 0.781, 0.788
+  % prod Z: 0.800, 0.624, 0.492 after t = 1, 2, 3; actual training error 0.2, 0.3, 0.0 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Weights of \emph{Exponential Loss}, normalized: start $w_i^{(1)} = \frac1m$, then
+          $w_i^{(t+1)} = w_i^{(t)} e^{-\beta_t y_i G_t(\vec x_i)}/Z_t$, where the normalizer $Z_t$ makes them sum to $1$.
+        \item $Z_t = (1 - \mathsf{err}_t)\,e^{-\beta_t} + \mathsf{err}_t\, e^{\beta_t} = 2\sqrt{\mathsf{err}_t(1-\mathsf{err}_t)}$:
+          the minimum of $J(\beta)$ on \emph{Exponential Loss}.
+        \item Unroll all $T$ rounds: $w_i^{(T+1)} = e^{-y_i f_T(\vec x_i)} / (m\prod_t Z_t)$. They sum to $1$, so
+          \begin{displaymath}
+            \frac1m\sum_{i=1}^m e^{-y_i f_T(\vec x_i)} = \prod_{t=1}^T Z_t
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.2cm, xmin=-.3, xmax=3.5, ymin=0, ymax=1.15, axis lines=left,
+            xtick={0,1,2,3}, ytick={0,.2,.4,.6,.8,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize round $t$}, xlabel style={yshift=.15cm}, mark size=1.5pt]
+          \addplot[ybar, bar width=.25cm, fill=PhilOrange!60, draw=PhilOrange] coordinates {(1,0.2) (2,0.3) (3,0.001)};
+          \addplot[BaseColor, thick, mark=*] coordinates {(0,1) (1,0.800) (2,0.624) (3,0.492)};
+          \node[font=\tiny, BaseColor, anchor=south west] at (axis cs:1.05,.82) {bound $\prod_{s\le t} Z_s$};
+          \node[font=\tiny, BaseColor, anchor=south] at (axis cs:3,.5) {$0.49$};
+          \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:1.5,.32) {training error};
+          \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:3,.01) {$0$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize toy: $0.800\cdot 0.781\cdot 0.788 = 0.49$; the actual error stays below the bound}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Step 2:} each round multiplies the bound by $Z_t < 1$ -- as long as $\mathsf{err}_t \neq \frac12$.}
+\end{frame}
+
+%> Key point: if each weak learner has an edge gamma over guessing, the training error falls exponentially in the
+%> number of rounds.
+%>
+%> Walk through: write err_t = one half minus gamma_t. Then Z_t = square root of (1 minus 4 gamma_t squared),
+%> which is at most e to the minus 2 gamma_t squared, using 1 + u at most e to the u. So the training error is at
+%> most exp(minus 2 times the sum of the gamma_t squared), which goes to 0 if all edges are at least some gamma
+%> greater than 0 (Freund and Schapire 1997).
+%>
+%> Second bullet: the training error is a multiple of 1/m, so once the bound is below 1/m it must be exactly 0;
+%> this happens after more than ln m over 2 gamma squared rounds. Plot (log scale): bounds for gamma = 0.1, 0.2
+%> and 0.3; the dashed line is 1/m for m = 10; they cross it at about 115, 29 and 13 rounds. Toy: gamma about
+%> 0.3, so 13 rounds are guaranteed, but 3 were enough; the bound is loose.
+%>
+%> Pitfall: this is about the training error only, not the test error; the overfitting Geek Break at the end
+%> addresses the test error.
+\begin{frame}[t,geekbreak]{\geekbreak}{Error bound (3/3) An edge gives exponential decay}
+
+  % bound exp(-2 T gamma^2) for gamma = 0.1, 0.2, 0.3; zero errors guaranteed once bound < 1/m = 0.1 (m = 10):
+  % T > ln(10)/(2 gamma^2) = 115.1, 28.8, 12.8 (numpy); toy edges gamma_t = 0.300, 0.313, 0.308
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Edge over guessing: $\gamma_t = \frac12 - \mathsf{err}_t > 0$. Then $Z_t = \sqrt{1 - 4\gamma_t^2}
+          \le e^{-2\gamma_t^2}$ (from $1 + u \le e^u$, $u = -4\gamma_t^2$):
+          \begin{displaymath}
+            \err \;\le\; \prod_{t=1}^T Z_t \;\le\; \exp\Big(-2\sum_{t=1}^T\gamma_t^2\Big)
+          \end{displaymath}
+          $\to 0$ for any edge $\gamma_t \ge \gamma > 0$ (Y.\ Freund, R.\,E.\ Schapire 1997).
+        \item $\err$ is a multiple of $\frac1m$: below $\frac1m$ \structure{no} error is left, i.\,e.\ after
+          $T > \frac{\ln m}{2\gamma^2}$ rounds. Toy ($m = 10$, $\gamma\approx 0.3$): $13$ guaranteed, $3$ were enough.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.2cm, xmin=0, xmax=130, ymin=0.003, ymax=1, ymode=log, axis lines=left,
+            xtick={0,13,29,50,115}, tick label style={font=\tiny}, samples=60, domain=0:130,
+            xlabel={\scriptsize rounds $T$}, xlabel style={yshift=.15cm},
+            ylabel={\scriptsize bound $e^{-2T\gamma^2}$}, ylabel style={yshift=-.2cm}]
+          \draw[gray, dashed] (axis cs:0,.1) -- (axis cs:130,.1);
+          \node[font=\tiny, gray, anchor=south west] at (axis cs:2,.1) {$\frac1m$};
+          \addplot[NatGreen!70!black, thick] {exp(-2*x*0.09)};
+          \addplot[PhilOrange, thick] {exp(-2*x*0.04)};
+          \addplot[BaseColor, thick] {exp(-2*x*0.01)};
+          \node[font=\tiny, NatGreen!70!black, anchor=west] at (axis cs:14,.025) {$\gamma = 0.3$};
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:42,.025) {$\gamma = 0.2$};
+          \node[font=\tiny, BaseColor, anchor=west] at (axis cs:70,.3) {$\gamma = 0.1$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $m = 10$: below the dashed line the error count must be $0$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the exponential loss is an upper bound on the error count -- push the bound down
+    and the errors must follow.}
+\end{frame}
+
+
+%> Key point: comparison of loss functions as functions of the margin y f.
+%>
+%> Steps 1 to 4 add the curves one by one: the misclassification (0-1) loss, a step at margin 0; the squared
+%> error, which also penalizes large positive margins (correct and confident samples), a bad property for
+%> classification; the exponential loss of AdaBoost, a smooth upper bound on the 0-1 loss that keeps decreasing
+%> for positive margins; and the SVM hinge loss, which is exactly 0 for margins above 1.
+%>
+%> Point out: the exponential loss grows very fast for negative margins, which is the reason for the noise
+%> sensitivity discussed next. The footnote refers to the earlier chapters for the logistic and hinge losses; the
+%> logistic loss itself is not drawn in this figure.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
+  \demolink{21_adaboost}{losses}
 
   \begin{center}
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{!}{.72\textheight}{
       \alt<4->{
         \input{\texfigdir/exploss4.pstex_t}
       }{\alt<3>{
@@ -521,9 +1131,18 @@
       }}}
     }
   \end{center}
+  \vspace*{-.2cm}
+  {\scriptsize (logistic and hinge curves: \emph{The $(0,1)$-Loss in Practice}, \emph{Bayes Classifier})}
 \end{frame}
 
 
+%> Key point: AdaBoost minimizes a decreasing function of the margin y f(x), which plays the role of the residual
+%> in regression.
+%>
+%> First bullet: the statistical interpretation (Friedman, Hastie, Tibshirani 2000) came about five years after
+%> AdaBoost was proposed. Second: the criterion is a monotonically decreasing function of the margin. Third:
+%> margin positive means correctly classified, negative misclassified, and the decision boundary is f(x) = 0,
+%> just as residuals tell you how well a regression fits each sample.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
@@ -543,6 +1162,165 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for the three "What AdaBoost estimates" slides): what the AdaBoost score
+%> means, and its relation to logistic regression. Skippable.
+%>
+%> Key point: with infinitely many samples, the score that minimizes the expected exponential loss is half the
+%> log-odds.
+%>
+%> Walk through: fix one input x. Its label is random with posterior p = p(y=1|x), and f is one number. The
+%> expected loss is p e to the minus f + (1 minus p) e to the f. Setting the derivative to zero gives e to the 2f
+%> = p/(1 minus p), so f* = one half log of p over 1 minus p. Plot: f* is 0 at p = one half, 0.55 at p = 0.75 and
+%> 1.10 at p = 0.9. This is the same calculation as for beta_t on the exponential-loss slide.
+\begin{frame}[t,geekbreak]{\geekbreak}{What AdaBoost estimates (1/3) Infinitely many samples}
+
+  % f*(p) = 1/2 log(p / (1 - p)): p = 0.5, 0.75, 0.9: f* = 0, 0.549, 1.099 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Why here:} AdaBoost minimizes $\sum_i e^{-y_i f(\vec x_i)}$. Which $f$ does it find
+          for $m\to\infty$?
+        \item Fix one input $\vec x\in\real^d$. Its label $y\in\{-1,+1\}$ is random with posterior
+          $p = p(y = 1|\vec x)$; the score $f = f(\vec x)\in\real$ is one number. Expected loss:
+          $\;J(f) = E\{e^{-yf}|\vec x\} = p\,e^{-f} + (1-p)\,e^{f}$
+        \item Set the derivative to zero: $-p\,e^{-f} + (1-p)\,e^{f} = 0$ $\Leftrightarrow$ $e^{2f} = \frac{p}{1-p}$:
+          \begin{displaymath}
+            f^*(\vec x) = \frac12\log\frac{p(y = 1|\vec x)}{p(y = -1|\vec x)}
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.4cm, xmin=0, xmax=1, ymin=-2, ymax=2, axis lines=middle,
+            xtick={.25,.5,.75,1}, ytick={-1,1}, tick label style={font=\tiny}, samples=100, domain=.02:.98,
+            xlabel={\scriptsize $p(y = 1|\vec x)$}, every axis x label/.style={at={(axis description cs:1,0.5)}, anchor=north east, yshift=-8pt},
+            ylabel={\scriptsize $f^*$}, every axis y label/.style={at={(axis description cs:0,1)}, anchor=south}]
+          \addplot[BaseColor, very thick] {0.5*ln(x/(1-x))};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(.5,0) (.75,0.549) (.9,1.099)};
+          \node[font=\tiny, anchor=east] at (axis cs:.73,.65) {$0.55$};
+          \node[font=\tiny, anchor=east] at (axis cs:.88,1.2) {$1.10$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize half the log-odds: $0$ at $p = \frac12$, positive where class $+1$ is more probable}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Result:} AdaBoost's score estimates \structure{half the log-odds} -- the same calculation as for
+    $\beta_t$ on \emph{Exponential Loss}.}
+\end{frame}
+
+%> Key point: the AdaBoost score can be turned back into a probability with the logistic function of 2f.
+%>
+%> Walk through: solve e to the 2f = p/(1 minus p) for p; the result is p(y=1|x) = 1/(1 + e to the minus 2f), the
+%> sigmoid from logistic regression. The sign of f* is the Bayes decision, since f* is positive exactly when p is
+%> above one half.
+%>
+%> Plot: the sigmoid of 2f, with the toy scores of the three-stump model marked; they correspond to about 0.80 to
+%> 0.82 for the predicted class. Caution as on the slide: this is only a rough reading, because on training data
+%> the scores keep growing with more rounds, so these probabilities are typically over-confident.
+\begin{frame}[t,geekbreak]{\geekbreak}{What AdaBoost estimates (2/3) Back to a probability}
+
+  % p = 1 / (1 + exp(-2 f)); toy scores f_3 = 0.709, 0.678, 0.758 -> 0.805, 0.795, 0.820 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Solve $e^{2f} = \frac{p}{1-p}$ for $p$: $\;p\,(1 + e^{2f}) = e^{2f}$, i.\,e.
+          \begin{displaymath}
+            p(y = 1|\vec x) = \frac{e^{2f^*}}{1 + e^{2f^*}} = \frac{1}{1 + e^{-2f^*(\vec x)}}
+          \end{displaymath}
+          the logistic function of $2f^*$ (see \emph{Logistic Regression}).
+        \item $f^* > 0$ $\Leftrightarrow$ $p(y = 1|\vec x) > \frac12$: $\sign f^*$ is the Bayes decision
+          (see \emph{Bayes Classifier}).
+        \item Toy example, $|f_3| = 0.68$--$0.76$ $\Rightarrow$ $p\approx 0.80$--$0.82$ for the predicted class.
+          Only a rough reading: on training data the scores keep growing with $T$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.2cm, xmin=-2.5, xmax=2.5, ymin=0, ymax=1.05, axis lines=middle,
+            xtick={-2,-1,1,2}, ytick={.5,1}, tick label style={font=\tiny}, samples=100, domain=-2.5:2.5,
+            xlabel={\scriptsize $f$}, every axis x label/.style={at={(current axis.right of origin)}, anchor=north east, yshift=-6pt},
+            ylabel={\scriptsize $p(y = 1|\vec x)$}, every axis y label/.style={at={(axis description cs:0.5,1)}, anchor=south}]
+          \draw[gray, dashed] (axis cs:-2.5,.5) -- (axis cs:2.5,.5);
+          \addplot[BaseColor, very thick] {1/(1+exp(-2*x))};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.678,0.795) (0.709,0.805) (0.758,0.820)};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:.8,.78) {toy $f_3$};
+          \node[font=\tiny, anchor=west] at (axis cs:-2.4,.15) {class $-1$};
+          \node[font=\tiny, anchor=east] at (axis cs:2.4,.6) {class $+1$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the score $f$ read as a posterior: $\frac{1}{1 + e^{-2f}}$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Result:} AdaBoost and logistic regression aim at the same target -- the log-odds.}
+\end{frame}
+
+%> Key point: the logistic loss has the same minimizer as the exponential loss but gives much gentler weights to
+%> badly misclassified samples.
+%>
+%> Walk through: the logistic loss log(1 + e to the minus 2yf) is the negative log-likelihood of the logistic
+%> model from the previous slide, with the same minimizer f*. The weight a sample gets in the next round is the
+%> slope of its loss at its margin z: e to the minus z for the exponential loss, 2/(1 + e to the 2z) for the
+%> logistic loss, which never exceeds 2. Plot: both are 1 at z = 0; at z = minus 3, e.g. a wrongly labelled
+%> sample, the exponential weight is 20 and the logistic weight is 2.
+%>
+%> Reference: Friedman, Hastie and Tibshirani (2000) is the "five years later" paper and introduced LogitBoost,
+%> boosting with the logistic loss.
+\begin{frame}[t,geekbreak]{\geekbreak}{What AdaBoost estimates (3/3) Gentler weights}
+
+  % weight = -dL/dz at margin z: exponential loss e^{-z}; logistic loss log(1 + e^{-2z}): 2 / (1 + e^{2z})
+  % z = -3: 20.1 vs. 1.995; both 1 at z = 0 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item The \structure{logistic loss} $\log(1 + e^{-2yf})$ has the same minimizer $f^*$ -- it is the negative
+          log-likelihood of the logistic model above.
+        \item How much a sample with margin $z = yf$ pulls on the next round is the slope of its loss:
+          exponential $e^{-z}$, logistic $\frac{2}{1 + e^{2z}} < 2$.
+        \item A wrong label sits at a large negative margin, e.\,g.\ $z = -3$: weight $20$ (exponential) vs.\ $2$
+          (logistic).
+        \item J.\ Friedman, T.\ Hastie, R.\ Tibshirani: \emph{Additive Logistic Regression: a Statistical View of
+          Boosting}, Annals of Statistics 2000 -- the ``five years later'' above: \structure{LogitBoost}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.2cm, xmin=-3, xmax=2, ymin=0, ymax=21, axis lines=left,
+            xtick={-3,-2,-1,0,1,2}, ytick={0,10,20}, tick label style={font=\tiny}, samples=100, domain=-3:2,
+            xlabel={\scriptsize margin $z = yf$}, xlabel style={yshift=.15cm},
+            ylabel={\scriptsize weight}, ylabel style={yshift=-.3cm},
+            legend style={font=\tiny, at={(0.99,0.99)}, anchor=north east, draw=none, fill=none}, legend cell align=left]
+          \addplot[BaseColor, very thick] {exp(-x)};
+          \addlegendentry{exponential $e^{-z}$}
+          \addplot[PhilOrange, very thick] {2/(1+exp(2*x))};
+          \addlegendentry{logistic $\frac{2}{1+e^{2z}}$}
+          \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(-3,20.09) (-3,1.995)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the exponential weight of a wrong label grows without limit}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} AdaBoost and logistic regression aim at the same log-odds -- they only differ in
+    how hard they punish negative margins.}
+\end{frame}
+
+
+%> Key point: the exponential loss puts very strong emphasis on large negative margins, which makes AdaBoost
+%> sensitive to noise and wrong labels.
+%>
+%> Walk through: a classifier should produce positive margins as often as possible, so a loss should penalize
+%> negative margins more than positive ones. The exponential loss does so very aggressively: a sample with a
+%> large negative margin gets an exponentially large weight. Consequence: with noisy data or wrong class labels,
+%> AdaBoost keeps concentrating on samples it cannot and should not fit, and its performance degrades. The Geek
+%> Break on label noise at the end of the chapter shows this in numbers.
 \begin{frame}
   \frametitle{Exponential Loss \cont}
 
@@ -566,6 +1344,12 @@
 
 %\subsection{Face Detection}
 
+%> Key point: the Viola-Jones face detector (2001) made AdaBoost famous.
+%>
+%> Name the three contributions, each explained on the following slides: integral images for very fast feature
+%> computation, AdaBoost to select a few good features out of a huge set, and a cascade of classifiers that
+%> rejects most non-face regions very early. It was the first real-time face detector and became standard in
+%> digital cameras; an implementation is available in OpenCV.
 \begin{frame}
   \frametitle{Face Detection}
 
@@ -585,6 +1369,13 @@
 \end{frame}
 
 
+%> Key point: the features are simple rectangle differences, inspired by Haar basis functions.
+%>
+%> Point at the four feature types in the figure: two-rectangle features (horizontal and vertical), a
+%> three-rectangle feature and a four-rectangle feature. The value of a feature is the sum of the pixel
+%> intensities in one type of rectangle minus the sum in the other (the slide says white subtracted from gray).
+%> Such features respond to edges, lines and simple contrast patterns, e.g. the eye region is darker than the
+%> cheeks.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -598,15 +1389,26 @@
   \structure{4 types of features used:}
 
   \begin{center}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.42\textheight}{
       \input{\texfigdir/haar_features.pstex_t}
     }
   \end{center}
 \end{frame}
 
 
+%> Key point: there are very many rectangle features, but each can be computed in constant time with the integral
+%> image.
+%>
+%> First bullet: every position, size and type gives a feature, so the set is huge. Note on the number: in the
+%> Viola-Jones papers, the "more than 100,000" scale of features refers to all rectangle features inside the 24
+%> by 24 pixel detector window, and 384 by 288 is the size of the test images; the number on this slide (over
+%> 45,000 for a 380 by 280 image) seems to mix these, so just say "very large" if asked.
+%>
+%> Second bullet: the integral image II(x,y) is the sum of all pixel values above and to the left of (x,y),
+%> inclusive. It is computed once per image in a single pass.
 \begin{frame}
   \frametitle{Face Detection \cont}
+  \demolink{21_adaboost}{face-detection}
 
   \begin{itemize}
     \item The exhaustive set of features is very large: $> 45\,000$ for a 380x280 image. %\pause
@@ -626,17 +1428,26 @@
 \end{frame}
 
 
+%> Key point: with the integral image the sum over any rectangle needs only four look-ups and three additions or
+%> subtractions.
+%>
+%> Walk through the figure: the integral image at corner 1 is the sum over region A, at 2 it is A + B, at 3 it is
+%> A + C, and at 4 it is A + B + C + D. Hence the sum over D is value at 4 plus value at 1 minus values at 2 and
+%> 3. The cost is the same for every rectangle size, which makes the features cheap at any scale.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
   \structure{Computation of the sum of intensities for any rectangle D  with just \\ 3 basis operations based on the integral image:} \\[.5cm]
 
+  \begin{columns}[c]
+  \begin{column}{.5\textwidth}
   \begin{center}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{.8\linewidth}{!}{
       \input{\texfigdir/integral_image2.pstex_t}
     }
   \end{center}
-
+  \end{column}
+  \begin{column}{.45\textwidth}
   \begin{itemize}
     \item Value at 1: A %\pause
     \item Value at 2: A + B %\pause
@@ -644,9 +1455,16 @@
     \item Value at 4: A + B + C + D %\pause
     \item Sum within D: $4 + 1 - (2 + 3)$
   \end{itemize}
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: each weak classifier uses only one feature, so AdaBoost doubles as a feature selection method.
+%>
+%> Walk through: restricting each weak classifier to a single rectangle feature means that in every round
+%> AdaBoost picks the one feature (with its optimal threshold) that best separates the currently weighted
+%> samples. After T rounds the strong classifier uses only T features out of the huge set.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -663,9 +1481,45 @@
 \end{frame}
 
 
+% schematic: weighted class-conditional densities of one Haar feature value, #1 = weight of the faces, #2 = optimal threshold
+\def\haarplot#1#2{%
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm, height=4.4cm, xmin=-3, xmax=5, ymin=0, ymax=.42, axis lines=left,
+        xtick={#2}, xticklabels={$\theta_j$}, ytick=\empty, tick label style={font=\scriptsize}, samples=100,
+        xlabel={\scriptsize feature value $f_j(\vec x)$}, xlabel style={yshift=.1cm}]
+      \addplot[fill=BaseColor!35, draw=none, domain=-3:#2] {#1*exp(-(x-2)^2/(2*.64))/(.8*sqrt(2*pi))} \closedcycle;
+      \addplot[fill=PhilOrange!35, draw=none, domain=#2:5] {(1-#1)*exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+      \addplot[BaseColor, thick, domain=-3:5] {#1*exp(-(x-2)^2/(2*.64))/(.8*sqrt(2*pi))};
+      \addplot[PhilOrange, thick, domain=-3:5] {(1-#1)*exp(-x^2/2)/sqrt(2*pi)};
+      \draw[FAUBlue, thick] (axis cs:#2,0) -- (axis cs:#2,.4);
+      \draw[->, FAUBlue, thick] (axis cs:#2,.38) -- (axis cs:{#2+1.2},.38) node[right, font=\tiny] {face};
+      \node[font=\tiny, BaseColor] at (axis cs:3.6,.3) {faces};
+      \node[font=\tiny, PhilOrange] at (axis cs:-1.9,.25) {non-faces};
+      \node[font=\tiny, gray, anchor=north west] at (axis cs:-3,.42) {(schematic)};
+    \end{axis}
+  \end{tikzpicture}}
+
+%> Key point: a weak classifier is a threshold on one feature, with a parity that sets the direction of the
+%> inequality.
+%>
+%> Formula: G_j(x) = 1 (face) if s_j f_j(x) is below s_j theta_j, else 0. Note the notation: here the outputs are
+%> 1 and 0 as in the Viola-Jones paper, not plus and minus 1 as before, and the "feature x_j" in the text means
+%> the feature value f_j(x). The input x is a sub-window of the image.
+%>
+%> Plot (schematic): weighted densities of one feature value for faces (blue) and non-faces (orange); shaded
+%> areas are misses and false positives. Here the parity is minus 1, so values above the threshold count as face.
+%> Steps 1 and 2 show the same picture: equal weights give theta = 1.02 with weighted error 0.13. Step 3: after
+%> missed faces were up-weighted (0.7 to 0.3), the optimal threshold moves left to 0.70 to catch more faces. This
+%> is how the boosting weights change the weak classifier.
+%>
+%> The last bullet: the process aggressively discards the vast majority of features.
 \begin{frame}
   \frametitle{Face Detection \cont}
+  \demolink{21_adaboost}{weak-classifier}
 
+  \begin{columns}[c]
+  \begin{column}{.55\textwidth}
+  \small
   \begin{itemize}
     \item A weak classifier $G_j(\vec x)$ consists of a \structure{feature $x_j$}, an \structure{optimal threshold $\theta_j$}, and a \structure{parity $s_j$} to indicate the direction of the inequality:
       \begin{displaymath}
@@ -678,9 +1532,23 @@
       \pspread
     \item Very aggressive process to discard the vast majority of features.
   \end{itemize}
+  \end{column}
+  \begin{column}{.43\textwidth}
+    \centering
+    \only<-2>{\haarplot{.5}{1.023}\\ {\scriptsize equal weights: $\theta_j = 1.02$, weighted error $0.13$}}%
+    \only<3->{\haarplot{.7}{0.702}\\ {\scriptsize missed faces up-weighted ($0.7 : 0.3$): $\theta_j$ moves to $0.70$}}
+    \\[.1cm]
+    {\scriptsize shaded: misses / false positives; here parity $s_j = -1$}
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the first features chosen by AdaBoost are intuitive.
+%>
+%> Point at the image: the first feature compares the dark eye region with the brighter cheeks below it; the
+%> second compares the eyes with the brighter bridge of the nose between them. These two features form the first
+%> stage of the cascade (next slide). The figure is from a paper by Hacker, Batliner and Noeth at FAU.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -700,8 +1568,18 @@
 \end{frame}
 
 
+%> Key point: even with fast features, evaluating the full boosted classifier on every sub-window is too slow, so
+%> a cascade is used.
+%>
+%> Explain: an image contains a huge number of sub-windows (all positions and scales), almost all of them without
+%> a face. The cascade uses simple classifiers early to reject most sub-windows; every stage is itself an
+%> AdaBoost classifier. The first stage uses the two features just shown and is tuned to detect 100 percent of
+%> the faces while letting through about 40 percent of the non-faces. The threshold is set for a very high
+%> detection rate, accepting many false positives, because later stages will remove them. TPR and FPR were
+%> introduced in the introduction chapter (ROC curves).
 \begin{frame}
   \frametitle{Face Detection \cont}
+  \demolink{21_adaboost}{cascade}
 
   \structure{Classifier Cascade:}
 
@@ -713,28 +1591,42 @@
     \begin{itemize}
       \item Simpler classifiers used to reject the majority of sub-windows. %\pause
       \item Each stage is again created by AdaBoost. %\pause
-      \item Stage 1 uses the two features shown before; detects 100\,\% faces with \\ false positive rate (FPR) of around 40\,\%.
+      \item Stage 1 uses the two features shown before; detects 100\,\% faces with \\ false positive rate (FPR) of around 40\,\% {\small (TPR/FPR, ROC: see \emph{Introduction})}.
     \end{itemize}
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the cascade is a degenerate decision tree: every stage can only reject or pass on.
+%>
+%> Walk through the figure: all sub-windows enter stage 1; T (true, may be a face) passes the window to stage 2,
+%> then 3, and finally to further processing; F (false) at any stage rejects the window immediately. Step 2
+%> reveals the bullet that says exactly this: a negative decision at any stage is final.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
   \begin{itemize}
-    \item The cascade has the overall shape of a degenerated decision tree: \\[.5cm]
-      \begin{center}
-        \resizebox{.7\linewidth}{!}{
-          \input{\texfigdir/cascade.pstex_t}
-        }
-      \end{center}
-      \pspread
+    \item The cascade has the overall shape of a degenerated decision tree:
+  \end{itemize}
+  \begin{center}
+    \resizebox{!}{.5\textheight}{
+      \input{\texfigdir/cascade.pstex_t}
+    }
+  \end{center}
+  \pause
+  \begin{itemize}
     \item A negative classification at any stage yields an immediate rejection of the sub-window.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: the cascade is designed for the extreme imbalance between few faces and very many non-face windows,
+%> and it is trained stage by stage.
+%>
+%> Walk through: the goal is to reject as many negatives as early as possible. Training: each stage is trained
+%> only on the examples that passed all previous stages, so later stages see harder negatives and face a more
+%> difficult task. The trade-off: more features per stage give higher detection and lower false-positive rates
+%> but cost more computation time.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -754,6 +1646,14 @@
 \end{frame}
 
 
+%> Key point: the final detector is a 32-layer cascade whose stages get larger: from 2 features in the first
+%> layer to 200 in the last ones.
+%>
+%> Read the table: layer 1 uses 2 features (100 percent TPR, 40 percent FPR), layer 2 uses 5 features (100
+%> percent TPR, 20 percent FPR), layers 3 to 5 use 20, 6 and 7 use 50, 8 to 12 use 100, and 13 to 32 use 200
+%> features each. The rates of the later layers are not given on the slide. Number of stages and features were
+%> increased until the false-positive rate on validation data was nearly zero while the detection rate stayed
+%> high.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -762,7 +1662,8 @@
   \begin{itemize}
     \setlength\itemsep{0.5cm}
     \item 32 layer cascade of increasingly strong boosted classifiers
-    
+  \end{itemize}
+
     \begin{center}
       \begin{tabular}{r@{}l r c c}
         \multicolumn{2}{c}{\structure{Layer}} & 
@@ -779,11 +1680,111 @@
       \end{tabular}
     \end{center}
 
+  \begin{itemize}
+    \setlength\itemsep{0.5cm}
     \item Number of stages and features adapted until false positive rate on validation was nearly zero while maintaining high correct rate.
   \end{itemize}
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for both "Cascade" slides): why the cascade is both accurate and fast.
+%> Skippable.
+%>
+%> Key point: the detection and false-positive rates of the stages multiply.
+%>
+%> Walk through: summing the table gives 4667 features in total. Each stage l keeps a face with rate d_l and a
+%> non-face with rate f_l. A window is reported as face only if all stages say yes; for independent stages the
+%> overall rates are the products D and F. Example: 10 stages with d = 0.99 and f = 0.3 each give D = 0.904 and F
+%> = 5.9 times 10 to the minus 6. Plot (log scale): the green curve D stays near 1 while the red curve F falls by
+%> orders of magnitude.
+%>
+%> Caveat on the slide: misses multiply as well, so every stage must have a detection rate very close to 1.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cascade (1/2) Rates multiply}
+
+  % d_l = 0.99, f_l = 0.3 for all stages: D = 0.99^L, F = 0.3^L for L = 1..10; L = 10: D = 0.904, F = 5.9e-6 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Why here:} $32$ stages with $4667$ features in total -- how can this be fast?
+        \item Stage $l = 1,\dots,L$ keeps a face with \structure{detection rate} $d_l$ and a non-face with
+          \structure{false-positive rate} $f_l$ (shares between $0$ and $1$).
+        \item A face is reported only if \emph{all} $L$ stages say yes. Independent stages: the rates multiply,
+          $\;D = \prod_{l=1}^L d_l$, $\;F = \prod_{l=1}^L f_l$.
+        \item $L = 10$, $d_l = 0.99$, $f_l = 0.3$: $\;D = 0.904$, $\;F = 5.9\cdot 10^{-6}$. Misses multiply, too:
+          every $d_l$ must be very close to $1$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.4cm, xmin=.5, xmax=10.5, ymin=1e-6, ymax=30, ymode=log, axis lines=left,
+            xtick={1,...,10}, ytick={1e-6,1e-4,1e-2,1}, tick label style={font=\tiny}, mark size=1.3pt,
+            xlabel={\scriptsize number of stages $L$}, xlabel style={yshift=.15cm}]
+          \addplot[NatGreen!70!black, thick, mark=*, samples at={1,...,10}] {0.99^x};
+          \addplot[RWRed, thick, mark=*, samples at={1,...,10}] {0.3^x};
+          \node[font=\tiny, NatGreen!70!black, anchor=south] at (axis cs:5.5,1.3) {faces kept $D$: $0.99 \to 0.90$};
+          \node[font=\tiny, RWRed, anchor=east] at (axis cs:7.5,1e-5) {non-faces kept $F$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $d_l = 0.99$, $f_l = 0.3$ per stage (log scale)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} ten mediocre filters in a row make an excellent one -- for false positives.}
+\end{frame}
+
+%> Key point: on average only about 8 features are evaluated per window instead of 4667.
+%>
+%> Walk through: stage l evaluates n_l features, but only for windows that passed all earlier stages, which for a
+%> non-face happens with probability equal to the product of the earlier f_j. Since almost all windows are
+%> non-faces, the expected cost is the sum of n_l times that probability: 2 + 0.4 times 5 + 0.08 times 20 and so
+%> on. The table gives f_1 = 0.4 and f_2 = 0.2; for the later stages the slide assumes 0.5 (this is an
+%> assumption, not from the paper). Bar chart: expected features per stage; the first stages dominate, all stages
+%> from 9 to 32 together cost only 0.27. Sum about 8.1.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cascade (2/2) Expected cost per window}
+
+  % features per stage from the table: 2, 5, 20, 20, 20, 50, 50, 5 x 100, 20 x 200 (sum 4667);
+  % f_1 = 0.4, f_2 = 0.2 (table), assumed f_l = 0.5 for l >= 3; reach probability 1, 0.4, 0.08, 0.04, 0.02, 0.01, ...
+  % expected cost per stage n_l * reach: 2, 2, 1.6, 0.8, 0.4, 0.5, 0.25, 0.25; stages 9-32: 0.27; total 8.07 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Stage $l$ evaluates $n_l$ features ($2, 5, 20, \dots$ in the table) -- but only for windows that passed all
+          earlier stages, i.\,e.\ with probability $\prod_{j<l} f_j$ for a non-face.
+        \item Almost all windows are non-faces, so the expected cost per window is
+          \begin{displaymath}
+            E\{\#\mbox{features}\} = \sum_{l=1}^L n_l \prod_{j<l} f_j = 2 + 0.4\cdot 5 + 0.08\cdot 20 + \dots
+          \end{displaymath}
+        \item The table gives $f_1 = 0.4$, $f_2 = 0.2$; with $f_l = 0.5$ for the later stages (assumed): about
+          $8$ features instead of $4667$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.3cm, height=4.4cm, xmin=.4, xmax=9.6, ymin=0, ymax=2.6, axis lines=left,
+            xtick={1,...,9}, xticklabels={1,2,3,4,5,6,7,8,9--32}, ytick={0,1,2}, tick label style={font=\tiny},
+            xlabel={\scriptsize stage $l$}, xlabel style={yshift=.15cm},
+            ylabel={\scriptsize features per window}, ylabel style={yshift=-.2cm},
+            ybar, bar width=.3cm, nodes near coords, every node near coord/.append style={font=\tiny}]
+          \addplot[fill=BaseColor!55, draw=BaseColor] coordinates {(1,2) (2,2) (3,1.6) (4,0.8) (5,0.4) (6,0.5) (7,0.25) (8,0.25) (9,0.27)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize expected cost of each stage for a non-face window; sum $\approx 8.1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} spend computation where the faces are -- products make rare events cheap to reject.}
+\end{frame}
+
+
+%> Key point: the detector is trained on many small, aligned face images.
+%>
+%> Point at the examples from the Viola-Jones paper: frontal faces, cropped and scaled to the same small window
+%> size, with variation in lighting, identity and slight pose. Negative examples are taken from images without
+%> faces; the cascade training draws new hard negatives from the windows that pass the earlier stages.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -793,7 +1794,7 @@
   \begin{figure}
             \copyrightbox[b]{
       \makebox[.6\linewidth]{
-          \includegraphics[width=0.45\linewidth]{\pngdir/FaceTraining.\png}
+          \includegraphics[width=0.45\linewidth,height=.58\textheight,keepaspectratio]{\pngdir/FaceTraining.\png}
       }
     }{Paul Viola and Michael Jones. \href{https://www.researchgate.net/publication/3940582_Rapid_Object_Detection_using_a_Boosted_Cascade_of_Simple_Features}{Rapid Object Detection using a Boosted Cascade of Simple Features. IEEE Conf Comput Vis Pattern Recognit.}}
   \end{figure}
@@ -801,6 +1802,10 @@
 \end{frame}
 
 
+%> Key point: the detector finds faces in new images at different positions and scales.
+%>
+%> Point at the detections in the test image (from the FAU paper by Hacker, Batliner and Noeth). If there are
+%> false detections or misses in the figure, use them to recall the TPR versus FPR trade-off of the cascade.
 \begin{frame}
   \frametitle{Face Detection \cont}
 
@@ -817,8 +1822,129 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for both "Boosting and overfitting" slides): why boosting often does not
+%> overfit clean data but does overfit noisy labels. Skippable; the punchline of slide 2 is the key message.
+%>
+%> Key point: on clean data, continuing to boost after zero training errors increases the margins and does not
+%> hurt the test error.
+%>
+%> Walk through: the classical expectation (model assessment chapter) is that more rounds mean a more complex
+%> model and eventually overfitting. The normalized margin is the vote difference as a share of all votes,
+%> between minus 1 and 1. Experiment: 200 points in a square, label sign(x_1 + x_2), stumps as weak learners.
+%> Upper plot: the training error reaches 0 at T = 50, the test error stays at 5.5 to 5.7 percent up to T = 1000.
+%> Lower plot: cumulative margin distributions at T = 10 (gray), 100 (orange) and 1000 (blue); with more rounds
+%> the smallest margins move to the right. Schapire, Freund, Bartlett and Lee (1998) showed that the test error
+%> is bounded via the margin distribution, not via the number of rounds.
+\begin{frame}[t,geekbreak]{\geekbreak}{Boosting and overfitting (1/2) Keep going after $0$ errors?}
+
+  % numpy default_rng(seed): m = 200 points uniform in [-1,1]^2, label sign(x_1 + x_2), stumps on x_1 or x_2,
+  % discrete AdaBoost, 10000 test points, errors averaged over seeds 0..9. Training error 0 from T = 50 on;
+  % test error 0.054 (T = 50), 0.057 (T = 200), 0.056 (T = 1000). Margins: seed 0, 5 %-quantile 0.03 / 0.107 / 0.111
+  % at T = 10 / 100 / 1000, smallest margin -0.030 / 0.073 / 0.105
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Why here:} each round adds a stump. Classical view (\emph{Model Assessment}): the model must overfit.
+        \item \structure{Normalized margin} $y_i f_T(\vec x_i)/\sum_t\alpha_t\in[-1,1]$: correct minus wrong vote weight,
+          as a share of all votes.
+        \item $m = 200$ points in $[-1,1]^2$, label $\sign(x_1 + x_2)$, stumps: training error $0$ from $T = 50$ on,
+          test error stays at $5.5$--$5.7\,\%$ up to $T = 1000$.
+        \item Extra rounds push the smallest margins up; large margins bound the test error, not $T$
+          (R.\,E.\ Schapire, Y.\ Freund, P.\ Bartlett, W.\,S.\ Lee, 1998).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=3.3cm, xmode=log, xmin=1, xmax=1000, ymin=0, ymax=.3, axis lines=left,
+            xtick={1,10,100,1000}, ytick={0,.1,.2,.3}, tick label style={font=\tiny},
+            xlabel={\scriptsize rounds $T$}, xlabel style={yshift=.2cm}, ylabel={\scriptsize error}, ylabel style={yshift=-.25cm},
+            legend style={font=\tiny, at={(0.99,0.99)}, anchor=north east, draw=none, fill=none}, legend cell align=left]
+          \addplot[gray, thick] coordinates {(1,0.211) (2,0.258) (3,0.140) (5,0.095) (7,0.059) (10,0.037) (15,0.015) (20,0.008) (30,0.003) (50,0.000) (70,0.000) (100,0.000) (150,0.000) (200,0.000) (300,0.000) (500,0.000) (700,0.000) (1000,0.000)};
+          \addlegendentry{training}
+          \addplot[BaseColor, very thick] coordinates {(1,0.257) (2,0.256) (3,0.183) (5,0.137) (7,0.107) (10,0.088) (15,0.067) (20,0.061) (30,0.056) (50,0.054) (70,0.055) (100,0.055) (150,0.057) (200,0.057) (300,0.057) (500,0.057) (700,0.057) (1000,0.056)};
+          \addlegendentry{test}
+        \end{axis}
+      \end{tikzpicture}\\[-.05cm]
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=3.0cm, xmin=-.1, xmax=1, ymin=0, ymax=1, axis lines=left,
+            xtick={0,.5,1}, ytick={0,.5,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize normalized margin}, xlabel style={yshift=.2cm}, ylabel={\scriptsize cum.\ share},
+            ylabel style={yshift=-.25cm}]
+          \draw[gray, dashed] (axis cs:0,0) -- (axis cs:0,1);
+          \addplot[gray, thick, const plot] coordinates {(-0.030,0.00) (0.030,0.05) (0.089,0.10) (0.135,0.15) (0.136,0.20) (0.140,0.25) (0.181,0.30) (0.228,0.35) (0.254,0.40) (0.254,0.45) (0.407,0.50) (0.452,0.55) (0.452,0.60) (0.458,0.65) (0.518,0.70) (0.609,0.75) (0.623,0.80) (0.684,0.85) (0.833,0.90) (0.849,0.95) (1.000,1.00)};
+          \addplot[PhilOrange, thick, const plot] coordinates {(0.073,0.00) (0.107,0.05) (0.121,0.10) (0.123,0.15) (0.147,0.20) (0.151,0.25) (0.158,0.30) (0.177,0.35) (0.226,0.40) (0.315,0.45) (0.341,0.50) (0.347,0.55) (0.377,0.60) (0.393,0.65) (0.417,0.70) (0.418,0.75) (0.464,0.80) (0.610,0.85) (0.650,0.90) (0.781,0.95) (1.000,1.00)};
+          \addplot[BaseColor, thick, const plot] coordinates {(0.105,0.00) (0.111,0.05) (0.112,0.10) (0.114,0.15) (0.117,0.20) (0.120,0.25) (0.121,0.30) (0.159,0.35) (0.235,0.40) (0.287,0.45) (0.324,0.50) (0.336,0.55) (0.342,0.60) (0.347,0.65) (0.384,0.70) (0.420,0.75) (0.459,0.80) (0.565,0.85) (0.607,0.90) (0.780,0.95) (1.000,1.00)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize margin distribution at \textcolor{gray}{$T = 10$}, \textcolor{PhilOrange}{$T = 100$},
+      \textcolor{BaseColor}{$T = 1000$}}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} on clean data, more rounds after $0$ training errors widen the margins instead of overfitting.}
+\end{frame}
+
+%> Key point: with label noise, AdaBoost does overfit, because the exponential loss puts more and more weight on
+%> the wrong labels.
+%>
+%> Walk through: same experiment, but 20 percent of the training labels are flipped (test labels clean). Plot:
+%> the red test error is about 15 percent at T = 5 to 20 and rises to 24 percent at T = 1000, while the training
+%> error falls to 1.4 percent, i.e. the model memorizes the wrong labels. Reason: any good classifier
+%> misclassifies the flipped samples, so their weights grow round after round; the 20 percent flipped samples end
+%> up with 38 percent of the total weight.
+%>
+%> Remedies on the slide: choose T by cross-validation, shrink each step by a factor below 1, or use the logistic
+%> loss (LogitBoost). The footnote distinguishes the boosting margin (normalized vote) from the SVM margin
+%> (geometric distance), which will come in the SVM chapter.
+\begin{frame}[t,geekbreak]{\geekbreak}{Boosting and overfitting (2/2) Label noise}
+
+  % same experiment, 20 % of the training labels flipped (test labels clean), averaged over seeds 0..9:
+  % test error 0.152 (T = 5), 0.154 (T = 20), 0.186 (T = 100), 0.240 (T = 1000); training error 0.014 at T = 1000;
+  % share of the total weight on the flipped samples: 0.27 (T = 1), 0.38 (T = 10), 0.39 (T = 100), 0.38 (T = 1000)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Same experiment, $20\,\%$ of the training labels flipped (test labels clean): test error $15\,\%$ at
+          $T = 5$--$20$, $24\,\%$ at $T = 1000$ -- while the training error falls to $1.4\,\%$.
+        \item Every good classifier gets a flipped sample wrong, so its weight grows by $e^{\alpha_t}$ round after
+          round: the $20\,\%$ flipped samples hold $38\,\%$ of the total weight.
+        \item Remedies: choose $T$ by cross-validation (\emph{Model Assessment}), shrink each step
+          ($\beta_t$ times a factor $< 1$), or LogitBoost (Geek Break \emph{What AdaBoost estimates}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.4cm, xmode=log, xmin=1, xmax=1000, ymin=0, ymax=.32, axis lines=left,
+            xtick={1,10,100,1000}, ytick={0,.1,.2,.3}, tick label style={font=\tiny},
+            xlabel={\scriptsize rounds $T$}, xlabel style={yshift=.2cm}, ylabel={\scriptsize test error},
+            ylabel style={yshift=-.25cm},
+            legend style={font=\tiny, at={(0.99,0.99)}, anchor=north east, draw=none, fill=none}, legend cell align=left]
+          \addplot[RWRed, very thick] coordinates {(1,0.259) (2,0.265) (3,0.172) (5,0.152) (7,0.170) (10,0.166) (15,0.168) (20,0.154) (30,0.170) (50,0.177) (70,0.175) (100,0.186) (150,0.196) (200,0.204) (300,0.217) (500,0.230) (700,0.238) (1000,0.240)};
+          \addlegendentry{$20\,\%$ labels flipped}
+          \addplot[BaseColor, very thick] coordinates {(1,0.257) (2,0.256) (3,0.183) (5,0.137) (7,0.107) (10,0.088) (15,0.067) (20,0.061) (30,0.056) (50,0.054) (70,0.055) (100,0.055) (150,0.057) (200,0.057) (300,0.057) (500,0.057) (700,0.057) (1000,0.056)};
+          \addlegendentry{clean labels}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize test error, mean of $10$ training sets of $m = 200$ \\[.1cm]
+      (boosting margin $=$ normalized vote, SVM margin $=$ geometric distance: \emph{Support Vector Machines})}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} margins explain why boosting rarely overfits clean data -- and the exponential loss
+    explains why it does on noisy labels.}
+\end{frame}
+
+
 %\subsection{Lessons Learned}
 
+%> Summarize: boosting turns weak classifiers into a strong committee; AdaBoost re-weights samples and weights
+%> the classifiers by their accuracy; it is forward stagewise additive modelling with the exponential loss, which
+%> explains both its fast decrease of the training error and its sensitivity to label noise; Viola and Jones'
+%> face detector is the classic application with integral images, feature selection by AdaBoost and a cascade.
 \begin{frame}
   \frametitle{Lessons Learned}
 
@@ -834,6 +1960,9 @@
 
 \subsection{Further Reading}
 
+%> Point to the references: most of the statistical view follows Hastie, Tibshirani and Friedman, chapter on
+%> boosting; the original AdaBoost paper by Freund and Schapire; the journal version of the Viola-Jones face
+%> detector; and the AdaBoost talk by Matas and Sochman, from which the 2-D example figures are taken.
 \begin{frame}
   \frametitle{Further Reading}
 

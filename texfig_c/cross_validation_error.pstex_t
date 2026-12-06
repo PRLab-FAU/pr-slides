@@ -22,7 +22,7 @@
 }}}}
 \put( 64,884){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}E}%
 }}}}
-\put(2026,-511){\rotatebox{45.0}{\makebox(0,0)[lb]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.243,0.624,0.243}validation}%
+\put(2026,-511){\rotatebox{45.0}{\makebox(0,0)[lb]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0.910,0.467,0.133}validation}%
 }}}}}
 \put(1756,-1321){\rotatebox{350.0}{\makebox(0,0)[lb]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}training}%
 }}}}}

@@ -1,16 +1,31 @@
+%> This chapter is about semi-supervised learning: a few labeled samples and many unlabeled ones. The Laplacian SVM
+%> adds a second regularizer, built from a graph over all samples, that forces the classifier to be smooth along the
+%> data. On the way we meet the function space behind kernels (RKHS), the graph Laplacian and the representer
+%> theorem.
 \section{Laplacian Support Vector Machines}
+%% footer title: Laplacian SVMs
 
 \subsection{Motivation}
 
+%> Key point: when labels are scarce, unlabeled data can show where the boundary should go.
+%>
+%> Walk through the three panels of the "clock" data. (a) Many unlabeled samples (black squares) form a clock: a ring
+%> (the face) and two hands starting at the center; only two samples are labeled, the blue circle at the center and
+%> the orange diamond on the ring. (b) A purely supervised maximum margin classifier sees only the two labeled
+%> points, so its boundary is a straight line between them that cuts through the ring and a hand. (c) The
+%> semi-supervised classifier with the intrinsic norm (manifold regularization) follows the structure of the data:
+%> the shaded region covers the whole ring, the white region the center with both hands. Question for the class: what
+%> assumption makes (c) the "right" answer? Points that are connected through dense regions share a label.
 \begin{frame}
   \frametitle{Motivation}
+  \demolink{16_lapsvm}{motivation}
   
   \structure{Example: two class ``clock'' data set}
   
   \begin{figure}
     \centering
 
-    \subfloat[Large set of unlabeled samples (black squares) and only one labeled sample per class (blue circle, green diamond)]{
+    \subfloat[Large set of unlabeled samples (black squares) and only one labeled sample per class (blue circle, orange diamond)]{
       \resizebox{.28\linewidth}{!}{
         \input{\texfigdir/clock1.pstex_t}
       }
@@ -33,8 +48,16 @@
 
 \subsection{Learning from Labeled and Unlabeled Data}
 
+%> Key point: notation for the rest of the chapter.
+%>
+%> The training set S consists of l labeled samples (x_i, y_i), i = 1 to l, and u unlabeled samples, i = l + 1 to m,
+%> so m = l + u. Over all m samples we build a graph: the adjacency matrix W holds the edge weights w_ij (similarity
+%> of x_i and x_j), the degree matrix D is diagonal with d_ii = Σ_j w_ij, and the graph Laplacian is L = D − W. The
+%> kernel matrix K has entries k(x_i, x_j). The vector f collects the values of the decision function on all m
+%> samples. Note: this L is the graph Laplacian, not the Lagrangian; D is a matrix here, not a dimension. The next
+%> slide makes the Laplacian concrete.
 \begin{frame}
-  \frametitle{Learning from labeled and unlabeled data}
+  \frametitle{Labeled and Unlabeled Data}
   
   \structure{Training data: $\mathcal{S} = \mathcal{L} \cup \mathcal{U}$}
   
@@ -60,8 +83,78 @@
 \end{frame}
 
 
+%> Key point: a small graph to make W, D and L concrete.
+%>
+%> Left: six points in two clumps (triangles), edges with weight 1 inside each clump and one weak bridge w_34 = 0.1
+%> between them. Node 1 (circle) and node 5 (diamond) are labeled, the rest unlabeled. Right: W is the symmetric
+%> weight matrix; for example row 3 has 1 to nodes 1 and 2 and 0.1 to node 4. L = D − W has the degrees on the
+%> diagonal (2, 2, 2.1, 2.1, 2, 2) and the negative weights off the diagonal, so every row sums to zero.
+%>
+%> In practice the weights come from a Gaussian of the distance, w_ij = e^(−‖x_i − x_j‖²/(2σ²)), restricted to the k
+%> nearest neighbors so that W is sparse. This example graph returns on the following slides.
 \begin{frame}
-  \frametitle{Learning from labeled and unlabeled data \cont}
+  \frametitle{Graph Laplacian: Example}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.34\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.2]
+        \draw[gray, line width=1.6pt] (0,0) -- (.8,.3) -- (.4,.9) -- cycle;
+        \draw[gray, line width=1.6pt] (2.6,.5) -- (3.4,.2) -- (3,1) -- cycle;
+        \draw[gray, dashed, line width=.4pt] (.4,.9) -- (2.6,.5) node[midway, above, font=\tiny] {$w_{34} = 0.1$};
+        \node[font=\tiny, gray] at (.45,.38) {$w = 1$};
+        \node[font=\tiny, gray] at (3,.57) {$w = 1$};
+        \fill[BaseColor] (0,0) circle (.1);
+        \foreach \p in {(.8,.3),(.4,.9),(2.6,.5),(3,1)} { \fill[black] \p ++(-.07,-.07) rectangle ++(.14,.14); }
+        \fill[PhilOrange] (3.4,.08) -- (3.52,.2) -- (3.4,.32) -- (3.28,.2) -- cycle;
+        \node[font=\scriptsize, below left, inner sep=2pt] at (0,0) {1};
+        \node[font=\scriptsize, below right, inner sep=2pt] at (.8,.3) {2};
+        \node[font=\scriptsize, above left, inner sep=2pt] at (.4,.9) {3};
+        \node[font=\scriptsize, below left, inner sep=2pt] at (2.6,.5) {4};
+        \node[font=\scriptsize, below right, inner sep=2pt] at (3.4,.2) {5};
+        \node[font=\scriptsize, above right, inner sep=2pt] at (3,1) {6};
+      \end{tikzpicture} \\[.2cm]
+      \scriptsize one labeled point per clump \\ (circle, diamond), the rest unlabeled
+    \end{column}
+    \begin{column}{.64\textwidth}
+      \scriptsize
+      \setlength{\arraycolsep}{1.8pt}
+      \hspace*{-.3cm}$\mat{W} = \left(\begin{array}{cccccc}
+        0 & 1 & 1 & 0 & 0 & 0 \\
+        1 & 0 & 1 & 0 & 0 & 0 \\
+        1 & 1 & 0 & 0.1 & 0 & 0 \\
+        0 & 0 & 0.1 & 0 & 1 & 1 \\
+        0 & 0 & 0 & 1 & 0 & 1 \\
+        0 & 0 & 0 & 1 & 1 & 0
+      \end{array}\right)$ \
+      $\mat{L} = \mat{D} - \mat{W} = \left(\begin{array}{cccccc}
+        \structure{2} & -1 & -1 & 0 & 0 & 0 \\
+        -1 & \structure{2} & -1 & 0 & 0 & 0 \\
+        -1 & -1 & \structure{2.1} & -0.1 & 0 & 0 \\
+        0 & 0 & -0.1 & \structure{2.1} & -1 & -1 \\
+        0 & 0 & 0 & -1 & \structure{2} & -1 \\
+        0 & 0 & 0 & -1 & -1 & \structure{2}
+      \end{array}\right)$ \\[.3cm]
+      \small
+      \begin{itemize}
+        \item Diagonal of $\mat{L}$ = degrees $d_{ii} = \sum_j w_{ij}$; every row of $\mat{L}$ sums to $0$
+        \item In practice: $w_{ij} = e^{-\|\vec x_i - \vec x_j\|_2^2/(2\sigma^2)}$, restricted to the
+              $k$ nearest neighbors (Gaussian kernel: see \emph{Kernels})
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the general regularization framework: find the function f in the RKHS H_k (the function space of the
+%> kernel k) that minimizes a loss on the labeled samples plus two regularizers.
+%>
+%> Read the formula: the sum of the loss V over the l labeled samples, plus γ_A times the ambient norm ‖f‖_A², plus
+%> γ_I times the intrinsic norm ‖f‖_I². The γ are weights chosen by the user. The loss decides the method: squared
+%> loss gives regularized least squares, hinge loss max(0, 1 − y_i f(x_i)) gives the SVM. As a reminder, the soft
+%> margin SVM is exactly hinge loss plus an L2 regularizer (SVM I). The two norms are explained on the next slide.
+\begin{frame}
+  \frametitle{Labeled and Unlabeled Data \cont}
   
   \structure{Regularization framework for function learning:}
   
@@ -86,11 +179,20 @@
     \item Squared loss function \structure{$(y_i - f(\vec{x}_i))^2$} for Regularized Least Squares (RLS)
     \item Hinge loss function \structure{$\max [0, 1-y_i f(\vec{x}_i)]$} for SVM
   \end{itemize}
+  {\small (loss curves: see \emph{The $(0,1)$-Loss in Practice}, Pattern Recognition Basics;
+  soft margin = hinge + L2: see \emph{Support Vector Machines I})}
 \end{frame}
 
 
+%> Key point: the two regularizers.
+%>
+%> The ambient norm ‖f‖_A is the norm of f in the RKHS of the kernel; it measures smoothness in the whole input space
+%> (ambient space) and is the usual SVM regularizer (‖α‖² in the linear case). The intrinsic norm ‖f‖_I measures
+%> smoothness only along the data manifold M, the low-dimensional structure on which the samples lie; it is estimated
+%> from all samples, labeled and unlabeled, through the graph. With γ_I = 0 we get back the ordinary SVM. The next
+%> slides explain what an RKHS and a manifold are.
 \begin{frame}
-  \frametitle{Learning from labeled and unlabeled data \cont}
+  \frametitle{Labeled and Unlabeled Data \cont}
   
   \structure{Regularization framework for function learning:}
   
@@ -126,8 +228,16 @@
 \end{frame}
 
 
+%> Key point: the function space in which f lives.
+%>
+%> Step 1, Hilbert space: a vector space, possibly with infinitely many dimensions, with an inner product (so we can
+%> measure lengths and angles), and complete (limits of Cauchy sequences stay inside; mention only if asked). Step 2,
+%> reproducing kernel Hilbert space: a Hilbert space whose elements are functions, defined by a kernel. The optional
+%> Geek Break shows how the kernel defines the inner product and why it is called "reproducing"; if you skip it, say
+%> just this: the kernel acts as the inner product, and the norm ‖f‖_A measures how wiggly f is.
 \begin{frame}
   \frametitle{Reproducing Kernel Hilbert Spaces (RKHS)}
+  \demolink{16_lapsvm}{rkhs}
 
   \structure{Hilbert space}
 
@@ -148,6 +258,164 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 4 min for the three slides): what the RKHS norm actually is. Can be skipped; the main
+%> line continues with Manifolds.
+%>
+%> Key point: an inner product of functions, defined through the kernel. Vectors have the inner product Σ f_i g_i,
+%> but a function has infinitely many "entries". Building blocks: one bump k(x_i, ·) per sample (the dot marks the
+%> free argument), with the rule that the inner product of two bumps is k(x_i, x_j). For sums of bumps with
+%> coefficient vectors β and γ (here γ is a coefficient vector, not the regularization weight), bilinearity gives ⟨f,
+%> g⟩ = β^T K γ. Figure, Gaussian kernel with width 1: overlapping bumps at −1 and 0 have inner product 0.61; bumps
+%> at −1 and 2.5 are almost orthogonal, 0.002.
+\begin{frame}[t,geekbreak]{\geekbreak}{Reproducing kernels (1/3) Inner products of functions}
+
+  % 1-D, k(x, x') = exp(-(x - x')^2 / 2): k(-1, 0) = 0.607, k(-1, 2.5) = 0.0022 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} $\|f\|_\text{A}$ is ``the norm of $f$ in the RKHS'' -- for that we need an
+          inner product $\langle f, g\rangle$ of two \emph{functions} $f, g$.
+        \item Vectors: $\vec f^T\vec g = \sum_i f_i g_i$. A function has infinitely many ``entries'' $f(\vec x)$;
+          the RKHS defines $\langle f, g\rangle$ via the kernel instead.
+        \item Building blocks: one bump $k(\vec x_i, \cdot)$ per sample $\vec x_i\in\real^d$ (``$\cdot$'' = the free
+          argument), with the rule $\langle k(\vec x_i, \cdot), k(\vec x_j, \cdot)\rangle = k(\vec x_i, \vec x_j)$.
+        \item Sums $f = \sum_i\beta_i k(\vec x_i, \cdot)$, $g = \sum_j\gamma_j k(\vec x_j, \cdot)$ with
+          $\vec\beta, \vec\gamma\in\real^m$, kernel matrix $\mat K\in\real^{m\times m}$:
+          \;$\langle f, g\rangle = \sum_{i,j}\beta_i\gamma_j k(\vec x_i, \vec x_j) = \vec\beta^T\mat K\vec\gamma$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-3.5, xmax=5, ymin=0, ymax=1.25, axis lines=left,
+            tick label style={font=\tiny}, xtick={-1,0,2.5}, ytick={0,1},
+            xlabel={\scriptsize $x$}, samples=121, domain=-3.5:5]
+          \addplot[BaseColor, very thick] {exp(-(x+1)^2/2)};
+          \addplot[PhilOrange, thick] {exp(-x^2/2)};
+          \addplot[NatGreen!70!black, thick] {exp(-(x-2.5)^2/2)};
+          \node[BaseColor, font=\tiny, anchor=south] at (axis cs:-1.6,1.0) {$k(-1, \cdot)$};
+          \node[PhilOrange, font=\tiny, anchor=south] at (axis cs:.5,1.0) {$k(0, \cdot)$};
+          \node[NatGreen!70!black, font=\tiny, anchor=south] at (axis cs:2.9,1.0) {$k(2.5, \cdot)$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize $k(x, x') = e^{-(x - x')^2/2}$: overlapping bumps,
+        $\langle k(-1, \cdot), k(0, \cdot)\rangle = 0.61$; far apart,
+        $\langle k(-1, \cdot), k(2.5, \cdot)\rangle = 0.002$ -- almost orthogonal}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} functions become vectors; the kernel plays the role of $\vec x_i^T\vec x_j$ for the bumps.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: taking the inner product with the bump at x evaluates the function at
+%> x, ⟨f, k(x, ·)⟩ = f(x); the kernel "reproduces" f.
+%>
+%> Why: with g a single bump at x, ⟨f, g⟩ = Σ β_i k(x_i, x), which is just f(x). Example: f = k(−1, ·) − 0.5 k(1.5,
+%> ·); ⟨f, k(0, ·)⟩ = k(−1, 0) − 0.5 k(1.5, 0) = 0.607 − 0.162 = 0.444 = f(0); the figure marks this value on the
+%> blue curve. Last bullet: with f itself a bump, we get ⟨k(x', ·), k(x, ·)⟩ = k(x', x). So φ(x) = k(x, ·) is a
+%> feature map of the kernel trick: each sample is mapped to a whole function (Aronszajn, 1950).
+\begin{frame}[t,geekbreak]{\geekbreak}{Reproducing kernels (2/3) Evaluation is an inner product}
+
+  % f = k(-1, .) - 0.5 k(1.5, .), k(x, x') = exp(-(x - x')^2 / 2): f(0) = 0.607 - 0.162 = 0.444 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Take $g = k(\vec x, \cdot)$, a single bump at any point $\vec x$ (coefficient $1$): \\
+          $\langle f, k(\vec x, \cdot)\rangle = \sum_i\beta_i k(\vec x_i, \vec x) = f(\vec x)$ --
+          the kernel \structure{reproduces} the value of $f$.
+        \item Example: $f = k(-1, \cdot) - 0.5\,k(1.5, \cdot)$: \\
+          $\langle f, k(0, \cdot)\rangle = k(-1, 0) - 0.5\,k(1.5, 0) = 0.607 - 0.162 = 0.444 = f(0)$
+        \item With $f = k(\vec x', \cdot)$: $\langle k(\vec x', \cdot), k(\vec x, \cdot)\rangle = k(\vec x', \vec x)$.
+          So $\phi(\vec x) = k(\vec x, \cdot)$ is a feature map of the kernel trick (see \emph{Kernels}),
+          a whole function per sample.
+          {\scriptsize (N.~Aronszajn: Theory of Reproducing Kernels, Trans.\ AMS 68, 1950)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-3.5, xmax=4, ymin=-.6, ymax=1.15, axis lines=middle,
+            tick label style={font=\tiny}, xtick={-1,1.5}, ytick={-.5,.5,1},
+            xlabel={\scriptsize $x$}, xlabel style={anchor=north east}, samples=121, domain=-3.5:4]
+          \addplot[gray, dashed] {exp(-(x+1)^2/2)};
+          \addplot[gray, dashed] {-0.5*exp(-(x-1.5)^2/2)};
+          \addplot[PhilOrange, thick, dotted] {exp(-x^2/2)};
+          \addplot[BaseColor, very thick] {exp(-(x+1)^2/2) - 0.5*exp(-(x-1.5)^2/2)};
+          \addplot[only marks, mark=*, mark size=1.6pt, FAUBlue] coordinates {(0,0.444)};
+          \node[FAUBlue, font=\tiny, anchor=west] at (axis cs:.15,.5) {$f(0) = 0.444$};
+          \node[BaseColor, font=\tiny, anchor=east] at (axis cs:-1.7,.85) {$f$};
+          \node[PhilOrange, font=\tiny, anchor=west] at (axis cs:.9,.85) {$k(0, \cdot)$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize $f$ (blue) $=$ sum of its two bumps (dashed); the inner product with the bump at $0$
+        (dotted) reads off $f(0)$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} in an RKHS, evaluating a function at a point is an inner product with the kernel bump there.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: the RKHS norm puts a number on smoothness.
+%>
+%> For f = Σ β_i k(x_i, ·) the squared norm is β^T K β. Example: four samples at −1.5, −0.5, 0.5, 1.5 with Gaussian
+%> kernel; take the smallest-norm function through given values (β = K^(−1) y). Values (1,1,1,1) give the smooth blue
+%> curve with norm² 2.11; alternating values (1,−1,1,−1) give the wiggly orange curve with norm² 27.8: same heights,
+%> 13 times the norm. The intrinsic norm is also quadratic in β: the values on all samples are f = K β, so ‖f‖_I² =
+%> f^T L f = β^T K L K β. Both LapSVM regularizers are quadratic forms in β, which is why the problem stays a
+%> quadratic program.
+\begin{frame}[t,geekbreak]{\geekbreak}{Reproducing kernels (3/3) Smoothness has a number}
+
+  % samples -1.5, -0.5, 0.5, 1.5, k(x, x') = exp(-(x - x')^2 / 2), smallest-norm f through the values y: beta = K^{-1} y
+  % y = (1, 1, 1, 1): beta = (0.8051, 0.2507, 0.2507, 0.8051), ||f||^2 = 2.11
+  % y = (1, -1, 1, -1): beta = (5.1754, -8.7392, 8.7392, -5.1754), ||f||^2 = 27.83 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Norm of $f = \sum_i\beta_i k(\vec x_i, \cdot)$: \;$\|f\|_\text{A}^2 = \langle f, f\rangle = \vec\beta^T\mat K\vec\beta$
+        \item Example: four samples at $-1.5, -0.5, 0.5, 1.5$; the $f$ with the smallest norm through given values
+          ($\vec\beta = \mat K^{-1}\vec y$):
+          values $(1, 1, 1, 1)$: $\|f\|_\text{A}^2 = 2.11$; \;values $(1, -1, 1, -1)$: $\|f\|_\text{A}^2 = 27.8$ --
+          the same heights, $13\times$ the norm.
+        \item Intrinsic norm: the values on all $m$ samples are $\vec f = \mat K\vec\beta\in\real^m$, so
+          \begin{displaymath}
+            \|f\|_\text{I}^2 = \vec f^T\mat L\vec f = \vec\beta^T\mat K\mat L\mat K\vec\beta
+          \end{displaymath}
+          Both regularizers of the LapSVM are quadratic in $\vec\beta$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-3.5, xmax=3.5, ymin=-2.5, ymax=2.5, axis lines=middle,
+            tick label style={font=\tiny}, xtick={-1.5,-.5,.5,1.5}, ytick={-2,-1,1,2},
+            xlabel={\scriptsize $x$}, xlabel style={anchor=north east}, samples=141, domain=-3.5:3.5]
+          \addplot[BaseColor, very thick] {0.8051*exp(-(x+1.5)^2/2) + 0.2507*exp(-(x+.5)^2/2)
+            + 0.2507*exp(-(x-.5)^2/2) + 0.8051*exp(-(x-1.5)^2/2)};
+          \addplot[PhilOrange, thick] {5.1754*exp(-(x+1.5)^2/2) - 8.7392*exp(-(x+.5)^2/2)
+            + 8.7392*exp(-(x-.5)^2/2) - 5.1754*exp(-(x-1.5)^2/2)};
+          \addplot[only marks, mark=*, mark size=1.4pt, BaseColor] coordinates {(-1.5,1) (-.5,1) (.5,1) (1.5,1)};
+          \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(-1.5,1) (-.5,-1) (.5,1) (1.5,-1)};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize $k(x, x') = e^{-(x - x')^2/2}$; \textcolor{BaseColor}{blue}: $\|f\|_\text{A}^2 = 2.11$,
+        \textcolor{PhilOrange}{orange}: $\|f\|_\text{A}^2 = 27.8$ -- wiggles cost norm}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} in an RKHS, ``smooth'' has a number -- and the kernel computes it.}
+\end{frame}
+
+
+%> Key point: a manifold is a space that looks flat (Euclidean) when you zoom in far enough, but may be curved
+%> globally. The intrinsic norm assumes the data lie on such a manifold.
+%>
+%> Step through the pictures: step 1 the globe, a 2-D surface in 3-D space; step 2 a flat world map, locally the
+%> surface is like a plane; step 3 a map that keeps the surface intact but is not flat (interrupted); step 4 the
+%> gores of the Waldseemüller globe: flat pieces that together cover the sphere. Message: locally flat, globally not;
+%> a single flat map always distorts something.
 \begin{frame}
   \frametitle{Manifolds}
 
@@ -181,6 +449,13 @@
 \end{frame}
 
 
+%> Key point: the Swiss roll is the classic example of data on a low-dimensional manifold embedded in a higher
+%> dimensional space.
+%>
+%> Step 1: points in 3-D lying on a rolled-up 2-D sheet; the colors follow the position along the roll. Step 2: a
+%> manifold learning algorithm (here from Marsland's book) unrolls it into a flat 2-D layout with the colors in
+%> order. Points that are close in 3-D but on different layers of the roll end up far apart: what matters is the
+%> distance along the sheet. The next slide makes this quantitative.
 \begin{frame}
   \frametitle{Manifold Learning}
 
@@ -202,8 +477,55 @@
 \end{frame}
 
 
+%> Key point: Euclidean distance and distance along the manifold (geodesic distance) can be very different.
+%>
+%> Figure: 30 samples on a spiral, connected by a 2-nearest-neighbor graph. A and B lie on neighboring windings.
+%> Their Euclidean distance is about 2.2 (red dashed line, a short cut through empty space), but the geodesic
+%> distance along the graph is about 13.4 (green path). Consequence for classification: a function that is smooth in
+%> R^d may still jump between windings, which the ambient norm does not penalize. The intrinsic norm penalizes
+%> changes along graph edges only, so it wants f to be smooth along the spiral.
 \begin{frame}
-  \frametitle{Learning from labeled and unlabeled data \cont}
+  \frametitle{Manifold Learning \cont}
+  \demolink{16_lapsvm}{manifolds}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.68]
+        \draw[gray!70] (0.50,0.00) -- (0.49,0.67) -- (-0.08,1.07) -- (-0.78,1.02) -- (-1.33,0.59) -- (-1.61,-0.06) -- (-1.58,-0.76) -- (-1.27,-1.40) -- (-0.75,-1.87) -- (-0.09,-2.13) -- (0.61,-2.16) -- (1.29,-1.97) -- (1.89,-1.57) -- (2.34,-1.03) -- (2.62,-0.38) -- (2.72,0.32) -- (2.64,1.02) -- (2.38,1.68) -- (1.97,2.26) -- (1.43,2.73) -- (0.81,3.05) -- (0.12,3.23) -- (-0.59,3.26) -- (-1.29,3.13) -- (-1.95,2.86) -- (-2.53,2.46) -- (-3.02,1.95) -- (-3.41,1.36) -- (-3.67,0.70) -- (-3.80,0.00);
+        \draw[gray!70] (0.50,0.00) -- (-0.08,1.07);
+        \draw[gray!70] (-3.41,1.36) -- (-3.80,0.00);
+        \draw[NatGreen, line width=1.6pt] (-0.08,1.07) -- (-0.78,1.02) -- (-1.33,0.59) -- (-1.61,-0.06) -- (-1.58,-0.76) -- (-1.27,-1.40) -- (-0.75,-1.87) -- (-0.09,-2.13) -- (0.61,-2.16) -- (1.29,-1.97) -- (1.89,-1.57) -- (2.34,-1.03) -- (2.62,-0.38) -- (2.72,0.32) -- (2.64,1.02) -- (2.38,1.68) -- (1.97,2.26) -- (1.43,2.73) -- (0.81,3.05) -- (0.12,3.23);
+        \foreach \p in {(0.50,0.00),(0.49,0.67),(-0.08,1.07),(-0.78,1.02),(-1.33,0.59),(-1.61,-0.06),(-1.58,-0.76),(-1.27,-1.40),(-0.75,-1.87),(-0.09,-2.13),(0.61,-2.16),(1.29,-1.97),(1.89,-1.57),(2.34,-1.03),(2.62,-0.38),(2.72,0.32),(2.64,1.02),(2.38,1.68),(1.97,2.26),(1.43,2.73),(0.81,3.05),(0.12,3.23),(-0.59,3.26),(-1.29,3.13),(-1.95,2.86),(-2.53,2.46),(-3.02,1.95),(-3.41,1.36),(-3.67,0.70),(-3.80,0.00)} { \fill[black] \p circle (1.6pt); }
+        \draw[red, thick, dashed] (-0.08,1.07) -- (0.12,3.23);
+        \fill[BaseColor] (-0.08,1.07) circle (3pt) node[below right, font=\scriptsize, black] {$A$};
+        \fill[PhilOrange] (0.12,3.23) circle (3pt) node[above, font=\scriptsize, black] {$B$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.52\textwidth}
+      \small
+      Spiral $r = 0.5 + 0.35\,\theta$, $\theta \in [0, 3\pi]$, 30 samples, $k = 2$ nearest neighbor graph \\[.2cm]
+      \begin{itemize}
+        \item \textcolor{red}{Euclidean distance} $\|\vec x_A - \vec x_B\|_2 \approx 2.2$: a short cut through empty space \\[.15cm]
+        \item \textcolor{NatGreen}{Geodesic distance} along the graph $\approx 13.4$: $A$ and $B$ lie on neighboring
+              windings, far apart on the manifold \\[.15cm]
+        \item A classifier that is smooth in $\real^d$ may still jump between windings --
+              $\|f\|_\text{I}$ penalizes jumps along the graph only
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the intrinsic norm is the weighted sum of squared differences of f over the graph edges, and it equals
+%> f^T L f.
+%>
+%> Read the formula: for every pair i, j with an edge, w_ij times (f(x_i) − f(x_j))²: neighboring samples with
+%> different values cost, and strongly connected neighbors cost more. The sum over j ≥ i counts every edge once (the
+%> terms with j = i are zero). If asked for the proof: expand the square; Σ w_ij f_i² gives the degree terms f^T D f,
+%> and the cross terms give −f^T W f. The next slide evaluates it on the example graph.
+\begin{frame}
+  \frametitle{Labeled and Unlabeled Data \cont}
   
   \structure{Intrinsic norm $\|\cdot\|_\text{I}$:}
   
@@ -214,9 +536,223 @@
   \end{displaymath}
 \end{frame}
 
-  
+
+%> Key point: f^T L f is small when the labeling cuts only weak edges, i.e. when the boundary runs through
+%> low-density regions.
+%>
+%> (a) Left: the labeling +1 on the left clump, −1 on the right one: only the bridge (weight 0.1) is cut, with a
+%> difference of 2, so f^T L f = 0.1 · 2² = 0.4. (b) Right: node 3 switches to −1: the two strong edges 1-3 and 2-3
+%> are cut, f^T L f = 2 · 1 · 2² = 8, twenty times as expensive. This is exactly the behavior the clock example
+%> needs. Footnote: each edge is counted once; summing over all ordered pairs i, j would double the value.
 \begin{frame}
-  \frametitle{Learning from labeled and unlabeled data \cont}
+  \frametitle{Labeled and Unlabeled Data \cont}
+  \demolink{16_lapsvm}{intrinsic-norm}
+
+  What $\vec f^T\mat{L}\vec f = \sum_{i<j} w_{ij}\,(f_i - f_j)^2$ measures on the example graph
+  (\textcolor{PhilOrange}{$f_i = +1$}, \textcolor{BaseColor}{$f_i = -1$}, \textcolor{red}{cut edges}): \\[.3cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.1]
+        \draw[gray, thick] (0.00,0.00) -- (0.80,0.30);
+        \draw[gray, thick] (0.00,0.00) -- (0.40,0.90);
+        \draw[gray, thick] (0.80,0.30) -- (0.40,0.90);
+        \draw[red, very thick, dashed] (0.40,0.90) -- (2.60,0.50);
+        \draw[gray, thick] (2.60,0.50) -- (3.40,0.20);
+        \draw[gray, thick] (2.60,0.50) -- (3.00,1.00);
+        \draw[gray, thick] (3.40,0.20) -- (3.00,1.00);
+        \fill[PhilOrange] (0.00,0.00) circle (.11);
+        \fill[PhilOrange] (0.80,0.30) circle (.11);
+        \fill[PhilOrange] (0.40,0.90) circle (.11);
+        \fill[BaseColor] (2.60,0.50) circle (.11);
+        \fill[BaseColor] (3.40,0.20) circle (.11);
+        \fill[BaseColor] (3.00,1.00) circle (.11);
+      \end{tikzpicture} \\[.2cm]
+      \small (a) $\vec f = (1,1,1,-1,-1,-1)^T$: only the bridge is cut \\
+      $\vec f^T\mat{L}\vec f = 0.1 \cdot 2^2 = \structure{0.4}$
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.1]
+        \draw[gray, thick] (0.00,0.00) -- (0.80,0.30);
+        \draw[red, very thick] (0.00,0.00) -- (0.40,0.90);
+        \draw[red, very thick] (0.80,0.30) -- (0.40,0.90);
+        \draw[gray, thick, dashed] (0.40,0.90) -- (2.60,0.50);
+        \draw[gray, thick] (2.60,0.50) -- (3.40,0.20);
+        \draw[gray, thick] (2.60,0.50) -- (3.00,1.00);
+        \draw[gray, thick] (3.40,0.20) -- (3.00,1.00);
+        \fill[PhilOrange] (0.00,0.00) circle (.11);
+        \fill[PhilOrange] (0.80,0.30) circle (.11);
+        \fill[BaseColor] (0.40,0.90) circle (.11);
+        \fill[BaseColor] (2.60,0.50) circle (.11);
+        \fill[BaseColor] (3.40,0.20) circle (.11);
+        \fill[BaseColor] (3.00,1.00) circle (.11);
+      \end{tikzpicture} \\[.2cm]
+      \small (b) $\vec f = (1,1,-1,-1,-1,-1)^T$: edges $1$--$3$, $2$--$3$ cut \\
+      $\vec f^T\mat{L}\vec f = 2 \cdot 1 \cdot 2^2 = \structure{8}$
+    \end{column}
+  \end{columns}
+
+  \vspace{.3cm}
+  \small The intrinsic norm is cheap if the boundary runs through low-density regions -- what the clock example needs.
+  (Each edge counted once: $\sum_{i}\sum_{j \geq i}$; the sum over all $i, j$ gives $2\,\vec f^T\mat{L}\vec f$.)
+\end{frame}
+
+
+%> Optional Geek Break (about 4 min for the three slides): where the name Laplacian comes from. Can be skipped; the
+%> main line continues with the Representer Theorem.
+%>
+%> Key point: the graph Laplacian is a discrete, negative second derivative. In calculus the Laplace operator in 1-D
+%> is f''. With step 1, the second derivative is a difference of differences: f(t − 1) − 2 f(t) + f(t + 1). On a path
+%> graph with unit weights, (L f)_i = 2 f_i − f_(i−1) − f_(i+1), the negative of that. For any graph, (L f)_i = Σ_j
+%> w_ij (f_i − f_j): how much f_i sticks out from its neighbors.
+%>
+%> Figure: f = (0,1,2,3,2,1) on a path of 6 nodes. L f is 0 where f is a straight line (nodes 2, 3, 5), 2 at the kink
+%> (node 4), and −1 at the two end nodes, which have only one neighbor.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``Laplacian''? (1/3) From second derivative to $\mat{L}$}
+  \demolink{16_lapsvm}{why-laplacian}
+
+  % path graph n = 6, w = 1: f = (0, 1, 2, 3, 2, 1) -> L f = (-1, 0, 0, 2, 0, -1) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} $\mat{L} = \mat{D} - \mat{W}$ was defined from the graph; the name comes from the
+          \structure{Laplace operator} $\Delta$ of calculus -- in 1-D simply $\Delta f = f''$.
+        \item Second derivative = difference of differences (step $1$): \\
+          $f''(t)\approx\big(f(t+1) - f(t)\big) - \big(f(t) - f(t-1)\big) = f(t-1) - 2f(t) + f(t+1)$
+        \item Path graph $1 - 2 - \cdots - n$, all $w_{ij} = 1$: \;$(\mat{L}\vec f)_i = 2f_i - f_{i-1} - f_{i+1}$
+          $= -$(second difference) at the inner nodes.
+        \item Any graph: $(\mat{L}\vec f)_i = \sum_j w_{ij}(f_i - f_j)$ -- how much $f_i$ sticks out from its neighbors.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[x=.75cm, y=.55cm, font=\scriptsize]
+        \foreach \i in {1,...,5} \draw[gray, thick] (\i,-1) -- (\i+1,-1);
+        \foreach \i/\f/\l in {1/0/-1, 2/1/0, 3/2/0, 4/3/2, 5/2/0, 6/1/-1} {
+          \fill[BaseColor!60] (\i-.2,0) rectangle (\i+.2,\f);
+          \node[anchor=south] at (\i,\f) {$\f$};
+          \fill[gray] (\i,-1) circle (2.5pt);
+          \node[anchor=north] at (\i,-1.1) {$\i$};
+          \node[PhilOrange, anchor=north] at (\i,-1.9) {$\l$};
+        }
+        \draw[BaseColor, thick] (1,0) -- (2,1) -- (3,2) -- (4,3) -- (5,2) -- (6,1);
+        \node[BaseColor, anchor=east] at (.6,1.5) {$f_i$};
+        \node[anchor=east] at (.6,-1.4) {node};
+        \node[PhilOrange, anchor=east] at (.6,-2.2) {$(\mat{L}\vec f)_i$};
+      \end{tikzpicture}\\[.15cm]
+      {\scriptsize $(\mat{L}\vec f)_i = 0$ where $f$ is a straight line, large at the kink (node 4)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the graph Laplacian is a (negative) second derivative on the graph -- it measures bending.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: the eigenvalues of L tell us about clusters.
+%>
+%> Bullets: every row of L sums to 0, so L times the constant vector is 0: eigenvalue 0, a constant f costs nothing.
+%> Since f^T L f is a sum of weighted squares, all eigenvalues are ≥ 0; for a unit eigenvector v, v^T L v is its
+%> eigenvalue. On the example graph the eigenvalues are 0, 0.064, 3, 3, 3, 3.14. Cutting the bridge gives 0, 0, 3, 3,
+%> 3, 3: one zero eigenvalue per connected clump. With the weak bridge the second eigenvalue is small but not zero,
+%> and its eigenvector (figure) is almost constant on each clump, positive on the left and negative on the right: its
+%> sign splits the graph. This is the idea of spectral clustering.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``Laplacian''? (2/3) Zero eigenvalues count clumps}
+
+  % graph of "Graph Laplacian: Example": eigenvalues 0, 0.064, 3, 3, 3, 3.136; without the bridge 0, 0, 3, 3, 3, 3;
+  % eigenvector of 0.064: (0.42, 0.42, 0.39, -0.39, -0.42, -0.42) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Each row of $\mat{L}$ sums to $0$: $\mat{L}\vec 1 = \vec 0$ -- a constant $\vec f$ costs nothing
+          (eigenvalue $0$).
+        \item $\vec f^T\mat{L}\vec f = \sum_{i<j}w_{ij}(f_i - f_j)^2\ge 0$, so all eigenvalues are $\ge 0$; a unit
+          eigenvector $\vec v$ has $\vec v^T\mat{L}\vec v = \lambda$.
+        \item Graph of \emph{Graph Laplacian: Example}: eigenvalues $0, \structure{0.064}, 3, 3, 3, 3.14$.
+          Cut the bridge ($w_{34} = 0$): $0, \structure{0}, 3, 3, 3, 3$ --
+          one zero eigenvalue per connected clump.
+        \item The eigenvector of $0.064$ is almost constant on each clump; its sign splits them
+          (\structure{spectral clustering}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.25, font=\scriptsize]
+        \draw[gray, line width=1.6pt] (0,0) -- (.8,.3) -- (.4,.9) -- cycle;
+        \draw[gray, line width=1.6pt] (2.6,.5) -- (3.4,.2) -- (3,1) -- cycle;
+        \draw[gray, dashed] (.4,.9) -- (2.6,.5) node[midway, above, font=\tiny] {$w_{34} = 0.1$};
+        \foreach \p/\v/\a in {(0,0)/0.42/below, (.8,.3)/0.42/below, (.4,.9)/0.39/above} {
+          \fill[PhilOrange] \p circle (.09); \node[\a=3pt, PhilOrange] at \p {$\v$};
+        }
+        \foreach \p/\v/\a in {(2.6,.5)/-0.39/below, (3.4,.2)/-0.42/below, (3,1)/-0.42/above} {
+          \fill[BaseColor] \p circle (.09); \node[\a=3pt, BaseColor] at \p {$\v$};
+        }
+      \end{tikzpicture}\\[.15cm]
+      {\scriptsize entries of the eigenvector of $\lambda = 0.064$: positive (orange) on one clump,
+        negative (blue) on the other}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} small eigenvalues belong to $\vec f$ that hardly change inside the clumps -- the labelings we want.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: eigenvectors of L are the "Fourier modes" of the graph, and f^T L f measures
+%> the frequency content of f.
+%>
+%> On a path graph with n nodes the eigenvectors are cosines (standing waves) with eigenvalues 2 − 2 cos(π k / n).
+%> The eigenvalue is the roughness of the mode: 0 for the constant, 0.15 for one slow half wave, 0.59 for the next
+%> (plot for n = 8; the curves are not normalized). Writing f in this basis, f^T L f = Σ λ_k c_k²: small only if f
+%> consists of slow modes. So penalizing f^T L f means preferring functions that vary slowly along the data
+%> (Laplacian eigenmaps, Belkin and Niyogi, 2003).
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``Laplacian''? (3/3) Graph Fourier modes}
+
+  % path graph n = 8: eigenvalues 2 - 2 cos(pi k / 8) = 0, 0.152, 0.586, ... (numpy check)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Path graph with $n$ nodes: the eigenvectors are cosines (standing waves) \\
+          $v_k(i) = \cos\bigl(\pi k (i - \frac{1}{2})/n\bigr)$, \;eigenvalue $\lambda_k = 2 - 2\cos(\pi k / n)$,
+          \;$k = 0, \dots, n-1$
+        \item $\lambda_k$ = roughness of mode $k$: constant ($0$), one slow wave ($0.15$), two waves ($0.59$), \dots
+        \item Write any $\vec f = \sum_k c_k\vec v_k$ (unit eigenvectors): $\vec f^T\mat{L}\vec f = \sum_k\lambda_k c_k^2$
+          -- small only if $\vec f$ is made of slow modes: graph ``Fourier analysis''.
+          {\scriptsize (Laplacian eigenmaps: Belkin \& Niyogi, Neural Computation, 2003)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.2cm, xmin=.5, xmax=8.5, ymin=-1.15, ymax=1.75,
+            axis lines=left, xtick={1,...,8}, ytick={-1,0,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize node $i$}, ylabel={\scriptsize $v_k(i)$}, title={\scriptsize path graph, $n = 8$},
+            title style={yshift=-4pt},
+            legend style={font=\tiny, at={(.5,1)}, anchor=north, legend columns=3, draw=none, fill=none}]
+          \addplot[gray, thick, mark=*, mark size=1.3pt, samples at={1,...,8}] {1};
+          \addplot[FAUBlue, thick, mark=*, mark size=1.3pt, samples at={1,...,8}] {cos(180*(x-0.5)/8)};
+          \addplot[PhilOrange, thick, mark=*, mark size=1.3pt, samples at={1,...,8}] {cos(180*2*(x-0.5)/8)};
+          \legend{$k{=}0$: $0$, $k{=}1$: $0.15$, $k{=}2$: $0.59$}
+        \end{axis}
+      \end{tikzpicture} \\
+      \scriptsize numbers: eigenvalues $2 - 2\cos(\pi k/8)$ (not normalized here)
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} small $\vec f^T\mat{L}\vec f$ = low graph frequency = smooth along the data.}
+\end{frame}
+
+  
+%> Key point: the representer theorem: although we search among all functions of the RKHS, the optimal f is a kernel
+%> expansion over the training samples, f*(x) = Σ β_i k(x_i, x) + β_0, with one coefficient per sample.
+%>
+%> Important detail for the LapSVM: the sum runs over all m samples, labeled and unlabeled, because the intrinsic
+%> norm involves all of them. So the infinite-dimensional problem becomes a problem in m + 1 numbers. The optional
+%> Geek Break proves it; otherwise go directly to the LapSVM roadmap.
+\begin{frame}
+  \frametitle{Labeled and Unlabeled Data \cont}
+  \demolink{16_lapsvm}{representer}
   
   \structure{Representer Theorem} (Kimeldorf and Wahba, 1970): \\[.3cm]
   
@@ -228,8 +764,163 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 3 min for the two slides): why the representer theorem holds. Can be skipped.
+%>
+%> Key point: split any f into a part f_par in the span of the sample bumps k(x_i, ·) and a part f_perp orthogonal to
+%> all of them. By the reproducing property, f_perp(x_i) = ⟨f_perp, k(x_i, ·)⟩ = 0: f_perp vanishes on every sample.
+%> So f and f_par have the same values on the samples, and the loss and the intrinsic norm, which depend only on
+%> these values, cannot see f_perp.
+%>
+%> Figure, samples at −2, 0, 2: blue f_par, orange dashed f_perp (zero at the three samples, circles), gray the sum
+%> f, which agrees with f_par at the samples (dots) and differs only in between.
+\begin{frame}[t,geekbreak]{\geekbreak}{Representer theorem (1/2) What the samples cannot see}
+
+  % k(x, x') = exp(-(x - x')^2 / 2), samples x = -2, 0, 2; f_par = 0.6 k(-2,.) + k(0,.) - 0.8 k(2,.);
+  % f_perp = k(1,.) - sum_i c_i k(x_i,.), c = K^{-1} (k(x_i, 1))_i = (-0.0625, 0.5428, 0.5331): f_perp(x_i) = 0 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} $f^*$ is searched among \emph{all} functions of the RKHS -- infinitely many
+          dimensions. Why do $m$ coefficients suffice?
+        \item Samples $\vec x_1, \dots, \vec x_m\in\real^d$ (labeled and unlabeled). Split $f = f_\parallel + f_\perp$:
+          $f_\parallel = \sum_i\beta_i k(\vec x_i, \cdot)$, and $f_\perp$ orthogonal to every bump:
+          $\langle f_\perp, k(\vec x_i, \cdot)\rangle = 0$.
+        \item Reproducing property (\emph{Reproducing kernels (2/3)}):
+          $f_\perp(\vec x_i) = \langle f_\perp, k(\vec x_i, \cdot)\rangle = 0$ -- $f_\perp$ vanishes on every sample.
+        \item So $f(\vec x_i) = f_\parallel(\vec x_i)$: the loss terms and $\|f\|_\text{I}^2$, built from the values
+          $f(\vec x_i)$ only, never see $f_\perp$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-4, xmax=4, ymin=-1, ymax=1.5, axis lines=middle,
+            tick label style={font=\tiny}, xtick={-2,0,2}, ytick={-1,1},
+            xlabel={\scriptsize $x$}, xlabel style={anchor=north east}, samples=141, domain=-4:4]
+          \addplot[BaseColor, very thick] {0.6*exp(-(x+2)^2/2) + exp(-x^2/2) - 0.8*exp(-(x-2)^2/2)};
+          \addplot[PhilOrange, thick, dashed] {exp(-(x-1)^2/2) + 0.0625*exp(-(x+2)^2/2) - 0.5428*exp(-x^2/2)
+            - 0.5331*exp(-(x-2)^2/2)};
+          \addplot[gray, thick] {0.6*exp(-(x+2)^2/2) + exp(-x^2/2) - 0.8*exp(-(x-2)^2/2)
+            + exp(-(x-1)^2/2) + 0.0625*exp(-(x+2)^2/2) - 0.5428*exp(-x^2/2) - 0.5331*exp(-(x-2)^2/2)};
+          \addplot[only marks, mark=*, mark size=1.6pt, black] coordinates {(-2,0.735) (0,0.973) (2,-0.664)};
+          \addplot[only marks, mark=o, mark size=1.6pt, PhilOrange, thick] coordinates {(-2,0) (0,0) (2,0)};
+          \node[BaseColor, font=\tiny, anchor=east] at (axis cs:-.4,1.2) {$f_\parallel$};
+          \node[gray, font=\tiny, anchor=west] at (axis cs:.9,1.25) {$f = f_\parallel + f_\perp$};
+          \node[PhilOrange, font=\tiny, anchor=north] at (axis cs:3,.6) {$f_\perp$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize samples $-2, 0, 2$: $f_\perp$ is zero there (circles), so $f$ and $f_\parallel$ agree on
+        the samples (dots)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the orthogonal part of $f$ is invisible to the data -- it can only change $f$ between the samples.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: f_perp only makes the ambient norm larger, so the optimum has f_perp = 0.
+%>
+%> Cross term: ⟨f_par, f_perp⟩ = Σ β_i f_perp(x_i) = 0. Hence Pythagoras: ‖f‖² = ‖f_par‖² + ‖f_perp‖²; in the example
+%> 2.29 ≈ 1.95 + 0.35 (rounded), shown as the right triangle with sides 1.39 and 0.59 and hypotenuse 1.51. Same loss,
+%> same intrinsic norm, larger ambient norm: any nonzero f_perp makes the objective worse. Therefore f* = Σ β_i
+%> k(x_i, x) (+ β_0), summed over all m points, labeled and unlabeled. Lesson: an infinite-dimensional search
+%> collapses to m coefficients, the reason kernel methods are computable.
+\begin{frame}[t,geekbreak]{\geekbreak}{Representer theorem (2/2) Pythagoras finishes it}
+
+  % same example: ||f_par||^2 = beta^T K beta = 1.95, ||f_perp||^2 = 1 - k^T K^{-1} k = 0.35, ||f||^2 = 2.29 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Cross term: $\langle f_\parallel, f_\perp\rangle = \sum_i\beta_i\langle k(\vec x_i, \cdot), f_\perp\rangle
+          = \sum_i\beta_i f_\perp(\vec x_i) = 0$
+        \item Hence \structure{Pythagoras}: $\|f\|_\text{A}^2 = \|f_\parallel\|_\text{A}^2 + \|f_\perp\|_\text{A}^2$;
+          in the example $2.29 = 1.95 + 0.35$.
+        \item Same loss, same $\|f\|_\text{I}$, but a larger $\|f\|_\text{A}$: every $f_\perp\neq 0$ makes the
+          objective worse, so the optimum has $f_\perp = 0$:
+          \begin{displaymath}
+            f^*(\vec x) = \sum_{i=1}^m \beta_i k(\vec x_i, \vec x) \;(+\, \beta_0)
+          \end{displaymath}
+        \item The sum runs over all $m$ points, labeled \emph{and} unlabeled.
+          {\scriptsize (Kimeldorf \& Wahba 1970; generalized: Sch{\"o}lkopf, Herbrich \& Smola, COLT 2001)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.9, font=\scriptsize]
+        \draw[->, very thick, BaseColor] (0,0) -- (1.395,0) node[midway, below] {$\|f_\parallel\|_\text{A} = 1.39$};
+        \draw[->, very thick, PhilOrange] (1.395,0) -- (1.395,.59) node[midway, right] {$\|f_\perp\|_\text{A} = 0.59$};
+        \draw[->, very thick, gray] (0,0) -- (1.395,.59) node[midway, above left=-1pt] {$\|f\|_\text{A} = 1.51$};
+        \draw[gray] (1.315,0) -- (1.315,.08) -- (1.395,.08);
+      \end{tikzpicture}\\[.2cm]
+      {\scriptsize the detour through $f_\perp$ only adds length: $1.51^2 = 1.39^2 + 0.59^2$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} an infinite-dimensional search collapses to $m$ coefficients -- the reason kernel methods
+    are computable.}
+\end{frame}
+
+
 \subsection{Laplacian Support Vector Machines}
 
+%> Key point: the derivation of the LapSVM in one picture; it follows the same path as the SVM dual in SVM II.
+%>
+%> Follow the arrows, top row left to right, then bottom row right to left. (1) Representer form: f = K β + β_0 1 on
+%> all m points. (2) Primal quadratic program in β, β_0 and the slacks ξ: hinge loss written with slacks, plus the
+%> two quadratic regularizers. (3) Lagrangian with multipliers λ (margin constraints) and ν (slack constraints). (4)
+%> Derivatives with respect to β_0 and ξ_i give Σ λ_i y_i = 0 and 0 ≤ λ_i ≤ 1. (5) The derivative with respect to β
+%> gives β as a function of λ. (6) Substituting gives a dual in λ with a matrix Q, (7) which a standard SVM solver
+%> can handle, and (8) from λ we get β and f.
+%>
+%> Sanity check at the bottom: with γ_I = 0, β has nonzero entries only for labeled points, Q is the usual labeled
+%> kernel matrix with labels scaled by 1/(2γ_A), and with rescaled multipliers we get exactly the standard soft
+%> margin dual with c = 1/(2γ_A). The unlabeled data enter only through γ_I L.
+\begin{frame}
+  \frametitle{Laplacian SVM: Roadmap}
+  \demolink{16_lapsvm}{lapsvm}
+
+  \begin{center}
+    \begin{tikzpicture}[box/.style={draw=FAUBlue, fill=BaseColor!10, rounded corners=3pt, thick,
+        text width=2.95cm, align=flush center, font=\scriptsize, inner sep=3pt, minimum height=1.3cm},
+        arr/.style={->, very thick, FAUBlue}]
+      \node[box] (r)  at (0,0)     {\structure{Representer form:} \\ $\vec f = \mat{K}\vec\beta + \beta_0\vec 1$ \\
+        ($\vec\beta$ over all $m$ points)};
+      \node[box] (p)  at (3.55,0)  {\structure{Primal QP} in $\vec\beta, \beta_0, \vec\xi$: \\
+        $\sum\nolimits_i \xi_i + \gamma_\text{A}\vec\beta^T\mat{K}\vec\beta + \gamma_\text{I}\vec\beta^T\mat{K}\mat{L}\mat{K}\vec\beta$};
+      \node[box] (l)  at (7.1,0)   {\structure{Lagrangian} \\ $L(\vec\beta, \beta_0, \vec\xi, \vec\lambda, \vec\nu)$};
+      \node[box] (d)  at (10.65,0) {$\partial/\partial\beta_0$, $\partial/\partial\xi_i$: \\
+        $\sum\nolimits_i \lambda_i y_i = 0$ \\[3pt] $0 \leq \lambda_i \leq 1$};
+      \node[box] (b)  at (10.65,-1.9) {$\partial/\partial\vec\beta$: \\
+        $\vec\beta = (2\gamma_\text{A}\mat{I} + 2\gamma_\text{I}\mat{L}\mat{K})^{-1}\mat{J}_\mathcal{L}^T\mat{Y}\vec\lambda$};
+      \node[box] (q)  at (7.1,-1.9)  {\structure{Dual} in $\vec\lambda$ with $\mat{Q}$};
+      \node[box] (s)  at (3.55,-1.9) {standard \structure{SVM solver}};
+      \node[box] (o)  at (0,-1.9)    {$\vec\lambda \to \vec\beta \to f(\vec x)$};
+      \draw[arr] (r) -- (p);
+      \draw[arr] (p) -- (l);
+      \draw[arr] (l) -- (d);
+      \draw[arr] (d) -- (b);
+      \draw[arr] (b) -- (q);
+      \draw[arr] (q) -- (s);
+      \draw[arr] (s) -- (o);
+    \end{tikzpicture}
+  \end{center}
+
+  \small
+  \structure{Sanity check} $\gamma_\text{I} = 0$: $\vec\beta = \frac{1}{2\gamma_\text{A}}\mat{J}_\mathcal{L}^T\mat{Y}\vec\lambda$
+  (coefficients of unlabeled points vanish), $\mat{Q} = \frac{1}{2\gamma_\text{A}}\mat{Y}\mat{K}_{\mathcal{L}\mathcal{L}}\mat{Y}$;
+  with $\lambda_i' = \lambda_i/(2\gamma_\text{A})$ this is the standard soft margin dual with $c = 1/(2\gamma_\text{A})$.
+  Unlabeled data enter only through $\gamma_\text{I}\mat{L}$.
+  {\scriptsize (KKT: see \emph{Duality in Optimization}; SVM dual: see \emph{Support Vector Machines II})}
+\end{frame}
+
+%> Key point: the LapSVM primal: the general framework with hinge loss, where the hinge loss is written with slack
+%> variables as in the soft margin SVM, and f is inserted in its representer form.
+%>
+%> Read it: minimize the sum of the slacks of the l labeled samples, plus γ_A β^T K β (the ambient norm, from the
+%> Geek Break: ‖f‖_A² = β^T K β), plus γ_I β^T K L K β (the intrinsic norm f^T L f with f = K β). Subject to the
+%> margin constraints y_i (Σ_j β_j k(x_j, x_i) + β_0) ≥ 1 − ξ_i and ξ_i ≥ 0, only for the labeled samples. The
+%> unlabeled samples appear only through K and L. The minimization runs over β, β_0 and ξ.
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines}
   
@@ -242,12 +933,12 @@
         \color{bl3}
         $\displaystyle
           \begin{aligned}
-            \min\limits_{\vec{\beta} \in \real^m, \vec{\xi}\in\real^l} 
+            \min\limits_{\vec{\beta} \in \real^m, \beta_0\in\real, \vec{\xi}\in\real^l} 
             & \qquad \sum_{i=1}^l \xi_i +
               \gamma_\text{A} \cdot \vec{\beta}^T \mat{K} \vec{\beta} +
               \gamma_\text{I} \cdot \vec{\beta}^T \mat{K} \mat{L} \mat{K} \vec{\beta} \\[.3cm]
             \mbox{subject to} 
-            & \qquad y_i \left( \sum_{j=1}^m \vec{\beta}_j k(\vec{x}_j, \vec{x}_i) + \beta_0\right) \geq 1 - \xi_i, \quad i = 1,\ldots,l \\[.3cm]
+            & \qquad y_i \left( \sum_{j=1}^m \beta_j k(\vec{x}_j, \vec{x}_i) + \beta_0\right) \geq 1 - \xi_i, \quad i = 1,\ldots,l \\[.3cm]
             & \qquad \xi_i \geq 0, \quad i = 1,\ldots,l
           \end{aligned}
         $
@@ -257,6 +948,10 @@
 \end{frame}
 
 
+%> Key point: the Lagrangian, built exactly as in SVM II. The objective is written with a factor ½ and a matrix 2γ_A
+%> K + 2γ_I K L K, which only makes the derivative cleaner. Then minus λ_i times each margin constraint and minus ν_i
+%> times each constraint ξ_i ≥ 0, with λ_i, ν_i ≥ 0. Here ν plays the role that μ had in SVM II, and the slack weight
+%> is 1 instead of c (its role is taken over by γ_A).
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines \cont}
   
@@ -266,12 +961,17 @@
     L(\vec\beta,\beta_0,\vec\xi,\vec\lambda,\vec\nu) 
     &=& \sum_{i=1}^l \xi_i +
         \frac{1}{2} \vec{\beta}^T (2 \gamma_\text{A} \mat{K} + 2 \gamma_\text{I} \mat{K}\mat{L}\mat{K}) \vec{\beta} -{} \\
-    & & {}- \sum_{i=1}^l \lambda_i \left(y_i \Bigg(\sum_{j=1}^m \beta_i k(\vec{x}_i,\vec{x}_j) + \beta_0\Bigg) - 1 + \xi_i\right) -{} \\
+    & & {}- \sum_{i=1}^l \lambda_i \left(y_i \Bigg(\sum_{j=1}^m \beta_j k(\vec{x}_j,\vec{x}_i) + \beta_0\Bigg) - 1 + \xi_i\right) -{} \\
     & & {}- \sum_{i=1}^l \nu_i \xi_i
   \end{eqnarray*}
 \end{frame}
 
 
+%> Key point: the stationarity conditions for β_0 and ξ, the same as for the ordinary SVM.
+%>
+%> Step 1: the gradient with respect to all primal variables must vanish. Step 2: the derivative with respect to β_0
+%> gives Σ λ_i y_i = 0 (sum over the labeled samples). Step 3: the derivative with respect to ξ_i gives 1 − λ_i − ν_i
+%> = 0; with ν_i ≥ 0 and λ_i ≥ 0 this means 0 ≤ λ_i ≤ 1, the box constraint (with c = 1).
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines \cont}
   
@@ -292,46 +992,65 @@
         0 \leq \lambda_i \leq 1
       \end{displaymath}
   \end{itemize}
+  {\small (KKT conditions: see \emph{Duality in Optimization})}
 \end{frame}
 
 
+%> Key point: insert the two identities to simplify the Lagrangian, and write the remaining sum in matrix form.
+%>
+%> First line: the slack terms disappear because their coefficients 1 − λ_i − ν_i are zero (β_0 is still written
+%> inside the bracket, but its term vanishes since Σ λ_i y_i = 0). Second line: the β_0 term is gone, the − 1 gives +
+%> Σ λ_i, and the double sum becomes β^T K J_L^T Y λ. The helper matrices: J_L = [I 0] is l × m and picks the labeled
+%> samples out of all m (labeled samples are numbered first), and Y is the l × l diagonal matrix of the labels. So K
+%> J_L^T Y λ is the vector whose entry j is Σ_i λ_i y_i k(x_j, x_i).
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines \cont}
   
-  \structure{Simplifying the Langrangian using the two identities above:}
+  \structure{Simplifying the Lagrangian using the two identities above:}
   
   {\small
     \begin{eqnarray*}
       L(\vec{\beta}, \vec{\lambda}) 
       &=& \frac{1}{2} \vec{\beta}^T (2 \gamma_\text{A} \mat{K} + 2 \gamma_\text{I} \mat{K}\mat{L}\mat{K}) \vec{\beta} -{} \\
-      & & {}- \sum_{i=1}^l \lambda_i \left(y_i \Bigg(\sum_{j=1}^m \beta_i k(\vec{x}_i,\vec{x}_j) + \beta_0\Bigg) - 1 \right) \\
+      & & {}- \sum_{i=1}^l \lambda_i \left(y_i \Bigg(\sum_{j=1}^m \beta_j k(\vec{x}_j,\vec{x}_i) + \beta_0\Bigg) - 1 \right) \\
       &=& \frac{1}{2} \vec{\beta}^T (2 \gamma_\text{A} \mat{K} + 2 \gamma_\text{I} \mat{K}\mat{L}\mat{K}) \vec{\beta} -
           \vec{\beta}^T \mat{K} \mat{J}_{\mathcal{L}}^T \mat{Y} \vec{\lambda} +
           \sum_{i=1}^l \lambda_i
     \end{eqnarray*}
   }
-  
-  with $\mat{J}_{\mathcal{L}} = [\mat{I}~\mat{0}] \in \real^{l\times m}$:
-  \begin{itemize}
-    \item identity matrix $\mat{I} \in \real^{l \times l}$
-    \item rectangular matrix $\mat{0} \in \real^{l \times u}$ with all entries being 0 \\[.25cm]
-  \end{itemize}
-  and diagonal matrix $\mat{Y} \in \real^{l \times l}$ composed by the $l$ class labels $y_i$
+
+  \begin{columns}[T]
+    \column{.55\linewidth}
+      with $\mat{J}_{\mathcal{L}} = [\mat{I}~\mat{0}] \in \real^{l\times m}$:
+      \begin{itemize}
+        \item identity matrix $\mat{I} \in \real^{l \times l}$
+        \item rectangular matrix $\mat{0} \in \real^{l \times u}$ with all entries being 0 \\[.25cm]
+      \end{itemize}
+    \column{.45\linewidth}
+      and diagonal matrix $\mat{Y} \in \real^{l \times l}$ composed by the $l$ class labels $y_i$
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the derivative with respect to β gives β explicitly as a function of λ.
+%>
+%> Derivative of the quadratic term: (2γ_A K + 2γ_I K L K) β; of the linear term: K J_L^T Y λ. Setting the difference
+%> to zero, factor out K on the left: K ((2γ_A I + 2γ_I L K) β − J_L^T Y λ) = 0, and choose the solution where the
+%> bracket is zero (if K is invertible it is the only one). That gives β = (2γ_A I + 2γ_I L K)^(−1) J_L^T Y λ. Note
+%> the direct relation: once we know the multipliers λ of the labeled samples, β for all m samples, labeled and
+%> unlabeled, follows by a linear solve.
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines \cont}
   
   \structure{Partial derivative w.\,r.\,t. $\vec{\beta}$:}
   
   \begin{eqnarray*}
-    \frac{\partial L}{\vec{\beta}} \stackrel{!}{=} \vec{0} 
+    \frac{\partial L}{\partial \vec{\beta}} \stackrel{!}{=} \vec{0} 
     &\Rightarrow& 
     (2 \gamma_\text{A} \mat{K} + 2 \gamma_\text{I} \mat{K}\mat{L}\mat{K}) \vec{\beta} -
     \mat{K} \mat{J}_{\mathcal{L}}^T \mat{Y} \vec{\lambda} = \vec{0} \\[.25cm]
     &\Rightarrow& 
-    \vec{\beta} = (2 \gamma_\text{A} \mat{I} + 2 \gamma_\text{I} \mat{K}\mat{L})^{-1} 
+    \vec{\beta} = (2 \gamma_\text{A} \mat{I} + 2 \gamma_\text{I} \mat{L}\mat{K})^{-1} 
     \mat{J}_{\mathcal{L}}^T \mat{Y} \vec{\lambda}
   \end{eqnarray*}
   \pspread
@@ -340,10 +1059,17 @@
 \end{frame}
 
 
+%> Key point: substituting β back yields a dual of exactly the standard SVM form: maximize Σ λ_i − ½ λ^T Q λ subject
+%> to 0 ≤ λ_i ≤ 1 and Σ λ_i y_i = 0, with l variables only.
+%>
+%> The only change is the matrix Q = Y J_L K (2γ_A I + 2γ_I L K)^(−1) J_L^T Y, which mixes in the graph Laplacian
+%> over all samples. So any standard SVM solver can be used. Cost remark if asked: computing Q needs the inversion of
+%> an m × m matrix, which is expensive for many unlabeled samples; the further reading by Melacci and Belkin trains
+%> in the primal to avoid this.
 \begin{frame}
   \frametitle{Laplacian Support Vector Machines \cont}
   
-  \structure{Substituting back in the Langrange expression leads to the dual problem:}
+  \structure{Substituting back in the Lagrange expression leads to the dual problem:}
 
   \begin{center}
     \small
@@ -368,7 +1094,7 @@
   {\small
   \begin{displaymath}
     \mat{Q} = \mat{Y} \mat{J}_{\mathcal{L}} \mat{K} 
-    (2 \gamma_\text{A} \mat{I} + 2 \gamma_\text{I} \mat{K}\mat{L})^{-1} 
+    (2 \gamma_\text{A} \mat{I} + 2 \gamma_\text{I} \mat{L}\mat{K})^{-1} 
     \mat{J}_{\mathcal{L}}^T \mat{Y}
   \end{displaymath}
   }
@@ -377,6 +1103,10 @@
 
 \subsection{Lessons Learned}
 
+%> Summarize: the Laplacian SVM extends the kernel SVM to semi-supervised learning by an additional regularizer, the
+%> intrinsic norm f^T L f from a graph over all samples; by the representer theorem the solution is a kernel
+%> expansion over labeled and unlabeled samples; the dual has the standard SVM form with a modified matrix Q. It was
+%> an active research topic; see the further readings.
 \begin{frame}
   \frametitle{Lessons Learned}
   
@@ -394,6 +1124,8 @@
 
 \subsection{Further Readings}
 
+%> Point to the two papers: Belkin, Niyogi and Sindhwani introduced manifold regularization and the Laplacian SVM
+%> (JMLR 2006); Melacci and Belkin show how to train it efficiently in the primal (JMLR 2011).
 \begin{frame}
   \frametitle{Further Readings}
   

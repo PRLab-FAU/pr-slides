@@ -1,8 +1,22 @@
 
+%> This chapter is about norms: how we measure the length of a vector and the distance between two vectors, and how the
+%> choice of norm changes the solution of a regression problem. It links geometry (unit balls), optimization (least
+%> squares, linear programs, lasso) and probability (every penalty is a noise model). The perceptron, the SVM and the
+%> optimization chapters later build on these tools.
 \section{Norms and Norm Dependent Linear Regression}
+%% footer title: Norms and Linear Regression
 
 \subsection{Motivation}
 
+%> Key point: a norm is not just a definition -- it decides which vectors count as short, and therefore which solution
+%> an optimization problem picks.
+%>
+%> Use the first four bullets as the roadmap of the chapter: definitions and facts on norms, linear regression in
+%> different norms, and the optimization problems that come with them (closed form, linear programs, quadratic
+%> programs). Stress the last bullet: we aim for a geometric picture. A regularizer norm encodes prior knowledge;
+%> remind the students of Ridge = MAP from Discriminant Analysis II.
+%>
+%> Transition: we start with the inner product, from which the most familiar norm comes.
 \begin{frame}
   \frametitle{Motivation}
 
@@ -10,13 +24,23 @@
     \item Different norms and similarity measures play an important role in machine learning and pattern recognition. \\[.5cm]
     \item In this chapter we summarize important definitions and facts on norms. \\[.5cm]
     \item We consider the problem of linear regression for different norms. \\[.5cm]
-    \item We will briefly look into associated optimization problems.
+    \item We will briefly look into associated optimization problems. \\[.5cm]
+    \item Goal: a \structure{geometric} understanding. A norm decides which vectors count as ``short'', i.\,e.\ it
+      deforms the space. The choice of norm changes the solution of an optimization problem, and a regularizer norm
+      encodes prior knowledge (see \emph{Ridge = MAP} in \emph{Discriminant Analysis II}).
   \end{itemize}
 \end{frame}
 
 
 \subsection{Inner Product}
 
+%> Key point: the inner product x^T y = Σ x_i y_i is the basic building block; the Euclidean norm is the square root of
+%> the inner product of a vector with itself.
+%>
+%> Read the definition and mention the alternative notation with angle brackets; this lecture uses the transpose. Then
+%> the example: ‖x‖₂ = sqrt(x^T x). A quick number helps: x = (3, 4) gives sqrt(9 + 16) = 5.
+%>
+%> Transition: the same construction works for matrices.
 \begin{frame}
   \frametitle{Inner Product}
 
@@ -24,15 +48,16 @@
 
     The \structure{\emph{inner product of vectors}} $\vec x, \vec y\in \real^d$ is defined by 
     \begin{displaymath}
-      \langle\vec x, \vec y\rangle = \vec x^T \vec y = \sum_{i=1}^d x_iy_i \quad .
+      \vec x^T \vec y = \sum_{i=1}^d x_iy_i \quad .
     \end{displaymath}
+    {\footnotesize (Also written $\langle\vec x, \vec y\rangle$; in this lecture we use the transpose.)}
   \end{citeblock}
   \pspread
   
   \begin{ovalblock}{Example}
     The \structure{\emph{Euclidean norm} ($L_2$-norm)} can be written in terms of an inner product:
     \begin{displaymath}
-      \| \vec x \|_2 = \sqrt{\langle \vec x, \vec x \rangle } = 
+      \| \vec x \|_2 = 
       \sqrt{ \vec x^T \vec x} = 
       \sqrt{\sum_{i=1}^d x_i^2 }\quad .
     \end{displaymath}
@@ -40,6 +65,14 @@
 \end{frame}
 
 
+%> Key point: for matrices the inner product is the trace of X^T Y, which is simply the sum of the products of
+%> corresponding entries -- the vector inner product of the two matrices stacked into long vectors.
+%>
+%> Why the trace: the j-th diagonal entry of X^T Y is the inner product of column j of X with column j of Y; summing
+%> the diagonal adds over all columns, i.e. over all entries. The Frobenius norm is then the square root of the sum of
+%> all squared entries.
+%>
+%> Transition: next comes an optional Geek Break on Cauchy-Schwarz; if short on time, jump to Cosine Similarity.
 \begin{frame}
   \frametitle{Inner Product \cont}
 
@@ -57,8 +90,8 @@
   \begin{ovalblock}{Example}
     The \structure{\emph{Frobenius norm}} can be written in terms of an inner product:
     \begin{displaymath}
-      \| \vec X \|_F = 
-      \sqrt{ \langle \vec X, \vec X \rangle } =
+      \| \mat X \|_F = 
+      \sqrt{ \langle \mat X, \mat X \rangle } =
       \sqrt{ \mbox{tr}(\mat X^T \mat X)} =
       \sqrt{ \sum_{i=1}^m \sum_{j=1}^n x_{i,j}^2} \quad .
     \end{displaymath}
@@ -66,8 +99,218 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 5 min for all three Cauchy-Schwarz slides): if time is short, skip all three and just say
+%> on the Cosine Similarity slide that the cosine is guaranteed to lie in [-1, 1].
+%>
+%> Key point: the inner product gives us angles, but only if the cosine formula always lands in [-1, 1].
+%>
+%> Walk through: in 2-D the law of cosines holds (point at the triangle on the right: x, y and the dashed difference x
+%> - y, angle θ about 40 degrees). Expanding ‖x - y‖² with the inner product gives ‖x‖² - 2 x^T y + ‖y‖². Comparing
+%> both expressions gives cos θ = x^T y / (‖x‖₂ ‖y‖₂). In R^100 we cannot draw, so we turn this around and define the
+%> angle by the formula -- which is only legal if the right-hand side is between -1 and 1. Cauchy-Schwarz guarantees
+%> exactly that.
+%>
+%> Click 2 reveals the punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cauchy--Schwarz (1/3) Why do we need it here?}
+
+  % law of cosines: ||x - y||^2 = ||x||^2 + ||y||^2 - 2 ||x|| ||y|| cos(theta)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \small
+      \begin{itemize}
+        \item The inner product $\vec x^T\vec y$ of $\vec x,\vec y\in\real^d$ gives us \structure{lengths}
+          ($\|\vec x\|_2 = \sqrt{\vec x^T\vec x}$) -- and \structure{angles}.
+        \item 2-D: law of cosines $\|\vec x-\vec y\|_2^2 = \|\vec x\|_2^2 + \|\vec y\|_2^2 - 2\|\vec x\|_2\|\vec y\|_2\cos\theta$,
+          compared with $\|\vec x-\vec y\|_2^2 = \|\vec x\|_2^2 - 2\vec x^T\vec y + \|\vec y\|_2^2$:
+          \begin{displaymath}
+            \cos\theta = \frac{\vec x^T\vec y}{\|\vec x\|_2\,\|\vec y\|_2}
+          \end{displaymath}
+        \item In $\real^{100}$ we cannot draw: we \emph{define} the angle by this formula -- only valid if the
+          right side lies in $[-1, 1]$. Cauchy--Schwarz guarantees this in every dimension.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.25, >=stealth]
+        \draw[->, very thick, BaseColor] (0,0) -- (2.2,0) node[below right, font=\small] {$\vec x$};
+        \draw[->, very thick, PhilOrange] (0,0) -- (1.226,1.028) node[above, font=\small] {$\vec y$};
+        \draw[gray, dashed] (2.2,0) -- (1.226,1.028) node[pos=.5, above right, font=\scriptsize] {$\vec x - \vec y$};
+        \draw (0.45,0) arc (0:40:0.45); \node[font=\scriptsize] at (20:0.62) {$\theta$};
+      \end{tikzpicture}\\[.2cm]
+      {\scriptsize $\cos\theta$ as a similarity measure: see \emph{Cosine Similarity}}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Why here:} without it, ``angle'' and ``$L_2$-norm'' would not be well defined in $\real^d$.}
+\end{frame}
+
+%> Optional Geek Break, part 2: the proof in three steps.
+%>
+%> Key point: the squared distance from x to the line through y can never be negative -- that is the whole proof.
+%>
+%> Step 1: points on the line are t y; their squared distance to x is the quadratic q(t) = ‖x‖² - 2t x^T y + t²‖y‖²,
+%> which is at least 0 for every t. Step 2: setting the derivative to zero gives t* = x^T y / ‖y‖², the projection
+%> coefficient. Step 3: insert t* and get ‖x‖² - (x^T y)²/‖y‖² ≥ 0, i.e. (x^T y)² ≤ ‖x‖²‖y‖²; take the square root.
+%>
+%> Numbers in the figure: x = (1.2, 1), y = (2, 0), so x^T y = 2.4, ‖y‖² = 4, t* = 0.6, and the dashed height is
+%> sqrt(q(t*)) = 1. The lower plot shows the parabola q(t) with its minimum 1 at t = 0.6 -- above zero. The dotted line
+%> to another point t y is longer. Equality holds only if x is parallel to y (distance zero).
+%>
+%> Likely question: why y ≠ 0? Because we divide by ‖y‖²; for y = 0 both sides are 0 anyway. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cauchy--Schwarz (2/3) The proof}
+
+  % x = (1.2, 1.0), y = (2, 0): x^T y = 2.4, ||y||^2 = 4, t* = 0.6, ||x||^2 = 2.44, min q = 2.44 - 2.4^2/4 = 1.0
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \structure{Claim:} $|\vec x^T\vec y| \le \|\vec x\|_2\,\|\vec y\|_2$ for $\vec x,\vec y\in\real^d$, $\vec y\neq\vec 0$
+      (trivial for $\vec y = \vec 0$).
+      \begin{enumerate}
+        \item Walk along the line through $\vec y$: points $t\vec y$, $t\in\real$. Squared distance to $\vec x$:
+          \begin{displaymath}
+            q(t) = \|\vec x - t\vec y\|_2^2 = \|\vec x\|_2^2 - 2t\,\vec x^T\vec y + t^2\|\vec y\|_2^2 \;\ge\; 0
+          \end{displaymath}
+        \item Closest point: $q'(t) = 0$ $\Rightarrow$ $t^* = \vec x^T\vec y/\|\vec y\|_2^2$ (the projection)
+        \item Insert: $q(t^*) = \|\vec x\|_2^2 - \frac{(\vec x^T\vec y)^2}{\|\vec y\|_2^2} \ge 0$
+          $\;\Leftrightarrow\;$ $(\vec x^T\vec y)^2 \le \|\vec x\|_2^2\|\vec y\|_2^2$; take the square root.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.2, >=stealth, font=\scriptsize]
+        \draw[gray!60] (-0.3,0) -- (2.7,0);
+        \draw[->, very thick, PhilOrange] (0,0) -- (2,0) node[below] {$\vec y$};
+        \draw[->, very thick, BaseColor] (0,0) -- (1.2,1.0) node[above] {$\vec x$};
+        \fill[BaseColor] (1.2,0) circle (1.3pt) node[below] {$t^*\vec y$};
+        \draw[dashed, BaseColor] (1.2,1.0) -- (1.2,0) node[pos=.5, right] {$\sqrt{q(t^*)}$};
+        \draw[dotted, gray] (1.2,1.0) -- (2.4,0);
+        \fill[gray] (2.4,0) circle (1pt) node[below] {$t\vec y$};
+      \end{tikzpicture}\\[.1cm]
+      \begin{tikzpicture}
+        \begin{axis}[width=5cm, height=3.4cm, xmin=-.1, xmax=1.3, ymin=0, ymax=2.6, axis lines=left,
+            tick label style={font=\tiny}, xtick={0,0.6,1.2}, ytick={0,1,2},
+            xlabel={\scriptsize $t$}, ylabel={\scriptsize $q(t)$}]
+          \addplot[BaseColor, thick, domain=-.1:1.3, samples=50] {2.44 - 4.8*x + 4*x^2};
+          \addplot[only marks, mark=*, BaseColor] coordinates {(0.6,1.0)};
+          \node[font=\tiny, anchor=south] at (axis cs:0.6,1.05) {$q(t^*) = 1 \ge 0$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a squared distance is never negative -- equality only if $\vec x = t^*\vec y$ (parallel).}
+\end{frame}
+
+%> Optional Geek Break, part 3: why we care -- Cauchy-Schwarz gives the triangle inequality for L2.
+%>
+%> Walk through the three lines: expand ‖x + y‖² with the inner product; replace the middle term 2 x^T y by its upper
+%> bound 2 ‖x‖ ‖y‖ (this is where Cauchy-Schwarz enters); recognize the binomial square; take the square root. The
+%> figure shows the meaning: the direct way x + y (green) is never longer than the detour x then y.
+%>
+%> History bullet: Cauchy proved it for sums (1821), Bunyakovsky and Schwarz for integrals; it holds for every inner
+%> product, which we will need again for kernels.
+%>
+%> Click 2: the punchline -- the bound on the cosine is also the key step in the perceptron convergence proof in the
+%> next chapter.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cauchy--Schwarz (3/3) The triangle inequality}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \small
+      Step by step, for $\vec x,\vec y\in\real^d$:
+      \begin{eqnarray*}
+        \|\vec x+\vec y\|_2^2 &=& (\vec x+\vec y)^T(\vec x+\vec y) = \|\vec x\|_2^2 + 2\,\vec x^T\vec y + \|\vec y\|_2^2 \\
+        &\le& \|\vec x\|_2^2 + 2\,\|\vec x\|_2\|\vec y\|_2 + \|\vec y\|_2^2 \qquad \text{(Cauchy--Schwarz)} \\
+        &=& (\|\vec x\|_2 + \|\vec y\|_2)^2
+      \end{eqnarray*}
+      Taking the square root: $\|\vec x+\vec y\|_2 \le \|\vec x\|_2 + \|\vec y\|_2$ -- property 4 of the norm
+      definition on the next slide.
+      \begin{itemize}
+        \item Cauchy (1821, for sums), Bunyakovsky (1859) and Schwarz (1888, for integrals): the same inequality
+          holds for every inner product -- e.\,g.\ for the kernels later in this lecture.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.15, >=stealth, font=\scriptsize]
+        \draw[->, very thick, BaseColor] (0,0) -- (1.8,0.4) node[pos=.5, below] {$\vec x$};
+        \draw[->, very thick, PhilOrange] (1.8,0.4) -- (2.4,1.8) node[pos=.5, right] {$\vec y$};
+        \draw[->, very thick, NatGreen!70!black] (0,0) -- (2.4,1.8) node[pos=.5, above left] {$\vec x+\vec y$};
+      \end{tikzpicture}\\[.2cm]
+      {\scriptsize the direct way is never longer than the detour}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the cosine is bounded by 1 -- this single fact makes $L_2$ a norm and proves the
+    convergence of the perceptron (next chapter).}
+\end{frame}
+
+
+%> Key point: the cosine of the angle between two vectors is a similarity measure that ignores their lengths.
+%>
+%> Read the formula and the meaning of the values: 1 same direction, 0 perpendicular, -1 opposite. Then the example in
+%> the figure: x = (2, 0.5) and y = (1.2, 1.6); x^T y = 2.4 + 0.8 = 3.2, ‖x‖ ≈ 2.06, ‖y‖ = 2, so cos θ ≈ 0.78, θ ≈ 39
+%> degrees. The faint long arrows are the original vectors, the bold short ones are the normalized vectors on the
+%> dashed unit circle -- same angle.
+%>
+%> Practical point (third bullet): normalize all vectors once; afterwards the cosine is a plain inner product. This is
+%> how document retrieval and embedding search work.
+%>
+%> Possible question: is 1 - cos θ a distance? Not a proper metric (the triangle inequality can fail); it is still
+%> widely used as a dissimilarity.
+\begin{frame}
+  \frametitle{Cosine Similarity}
+  \demolink{08_norms}{cosine-similarity}
+
+  % x = (2, 0.5), y = (1.2, 1.6): cos = 3.2 / (2.062 * 2) = 0.776 (39.0 deg)
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item The angle $\theta$ between $\vec x,\vec y\in\real^d$ is defined by the inner product
+          (well defined thanks to Cauchy--Schwarz):
+          \begin{displaymath}
+            \cos\theta = \frac{\vec x^T\vec y}{\|\vec x\|_2\,\|\vec y\|_2}\in[-1, 1]
+          \end{displaymath}
+        \item As a \structure{similarity measure}: $1$ = same direction, $0$ = perpendicular, $-1$ = opposite.
+          Used e.\,g.\ for comparing documents or embeddings.
+        \item In practice the vectors are normalized to unit length once, $\vec x \leftarrow \vec x / \|\vec x\|_2$.
+          Then the cosine is just the inner product $\vec x^T\vec y$: $d$ multiplications and additions,
+          no square roots, no division, no $\cos$ table.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.3, >=stealth, font=\scriptsize]
+        \draw[gray!60, dashed] (0,0) circle (1);
+        \draw[->, thick, BaseColor!45] (0,0) -- (2,0.5) node[right] {$\vec x$};
+        \draw[->, thick, PhilOrange!45] (0,0) -- (1.2,1.6) node[above] {$\vec y$};
+        \draw[->, very thick, BaseColor] (0,0) -- (0.970,0.243);
+        \draw[->, very thick, PhilOrange] (0,0) -- (0.6,0.8);
+        \draw (0.35,0.088) arc (14.04:53.13:0.36);
+        \node at (33:0.55) {$\theta$};
+        \node[gray, anchor=north] at (0,-1.02) {unit circle: normalized vectors};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $\vec x = (2, 0.5)^T$, $\vec y = (1.2, 1.6)^T$: $\cos\theta = 0.78$ ($\theta = 39^\circ$),
+        the same for the normalized vectors}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsection{Norms}
 
+%> Key point: any function with these four properties is a norm -- the rest of the chapter is about how different norms
+%> behave.
+%>
+%> Overlays: the first click reveals property 1, then one property per click. Nonnegative: lengths are not negative.
+%> Definite: only the zero vector has length 0. Homogeneous: scaling a vector by a scales its length by |a|. Triangle
+%> inequality: the direct way is never longer than a detour.
+%>
+%> Side remark for strong students: nonnegativity actually follows from the other three, since 0 = ‖x - x‖ ≤ ‖x‖ + ‖-x‖
+%> = 2‖x‖.
+%>
+%> Transition: which familiar functions satisfy these axioms, and which do not?
 \begin{frame}
   \frametitle{Norms}
 
@@ -90,24 +333,50 @@
 \end{frame}
 
 
+%> Key point: the L_p family for p ≥ 1 gives norms; the popular L0 and the L_p formula for p < 1 do not.
+%>
+%> Step 1: the L0 "norm" counts the non-zero entries (a sparsity measure). It is not homogeneous: doubling a vector
+%> does not change the count. It does satisfy the triangle inequality, as the footnote says. The name is a misnomer but
+%> standard.
+%>
+%> Step 2 reveals the L_p formula for p ≥ 1: p-th root of the sum of |x_i|^p.
+%>
+%> Step 3: for 0 < p < 1 the same formula breaks the triangle inequality. Do the example: e1 = (1, 0), e2 = (0, 1) have
+%> L_1/2 length 1 each, but e1 + e2 has (1 + 1)² = 4 > 2. We will see the geometric reason with the unit balls.
 \begin{frame}
   \frametitle{Norms \cont}
 %  \begin{citeblock}{Definition}
     \begin{itemize}
       \item The \structure{$L_0$-norm} of a $d$-dimensional vector denotes the number of \\
         non-zero entries. Despite its name, the $L_0$-norm is not a norm \\
-        because it is not homogeneous. \pause
+        because it is not homogeneous: $\|2\vec x\|_0 = \|\vec x\|_0$. \\
+        {\footnotesize (It does fulfill the triangle inequality: $\vec x+\vec y$ has at most as many non-zeros as
+          $\vec x$ and $\vec y$ together.)} \pause
       \item The \structure{$L_p$-norm} ($p \geq 1$) of a $d$-dimensional vector is defined as 
         \begin{displaymath}
           \| \vec x\|_p = \left( \sum_{i=1}^d  |x_i|^p \right)^{\frac{1}{p}}
         \end{displaymath}
+        \pause
+      \item For $0 < p < 1$ the same formula is \emph{not} a norm: the triangle inequality fails.
+        Example $p = \frac12$, $\vec x = (1,0)^T$, $\vec y = (0,1)^T$:
+        $\|\vec x+\vec y\|_{1/2} = (1+1)^2 = 4 > 2 = \|\vec x\|_{1/2}+\|\vec y\|_{1/2}$.
     \end{itemize}
 %  \end{citeblock} 
 \end{frame}
  
  
+%> Key point: the three norms we will use all the time -- L1, L2 and L-infinity.
+%>
+%> Each click reveals one norm. L1: sum of absolute values (Manhattan distance). L2: square root of the sum of squares
+%> (the bullet text says "sum of squared values" -- that is the squared L2 norm; the formula with the root is correct).
+%> L-infinity: the largest absolute entry, obtained as the limit p to infinity.
+%>
+%> Example to say out loud: x = (3, 4) has L1 = 7, L2 = 5, L-infinity = 4.
+%>
+%> Transition: the limit to the maximum is only claimed here; the following optional Geek Break checks it.
 \begin{frame}
   \frametitle{Norms \cont}
+  \demolink{08_norms}{lp-norms}
 
   \begin{itemize}
     \item \structure{$L_1$-norm:} sum of absolute values
@@ -128,10 +397,172 @@
       \end{displaymath}
   \end{itemize}
 \end{frame}
+
+
+%> Optional Geek Break (about 5 min for the three "Why the maximum?" slides): if time is short, skip all three; the
+%> previous slide is enough.
+%>
+%> Key point: the L_p norm is squeezed between the largest entry M and d^(1/p) times M, and both bounds go to M.
+%>
+%> Steps: 1 the sum contains M^p and all terms are nonnegative, so it is at least M^p. 2 each of the d terms is at most
+%> M^p, so the sum is at most d M^p. 3 the p-th root keeps the order: M ≤ ‖x‖_p ≤ d^(1/p) M. 4 d^(1/p) = e^(ln d / p)
+%> goes to 1, so the squeeze theorem gives the limit M.
+%>
+%> Figure: for x = (3, 4) the bars show the share of 4^p in 3^p + 4^p: 0.57 at p = 1, 0.64 at p = 2, 0.76, 0.91 and
+%> 0.99 at p = 16 -- the largest entry takes over. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why the maximum? (1/3) The squeeze}
+
+  % x = (3,4): share of 4^p in 3^p + 4^p: p=1 0.57, 2 0.64, 4 0.76, 8 0.91, 16 0.99
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      $\vec x = (x_1,\dots,x_d)^T\in\real^d$, $p\ge 1$, largest entry $M = \max_i |x_i|$. \\
+      Why here: the definition above simply \emph{claims} the limit -- let us check it.
+      \begin{enumerate}
+        \item \structure{Lower bound:} the sum contains $M^p$, all summands are $\ge 0$: \;
+          $\sum_i |x_i|^p \ge M^p$
+        \item \structure{Upper bound:} each of the $d$ summands is $\le M^p$: \; $\sum_i |x_i|^p \le d\,M^p$
+        \item Take the $p$-th root (it keeps the order):
+          \begin{displaymath}
+            M \;\le\; \|\vec x\|_p \;\le\; d^{\frac1p}\,M
+          \end{displaymath}
+        \item $d^{\frac1p} = e^{(\ln d)/p}\to e^0 = 1$ for $p\to\infty$: both bounds go to $M$, so the
+          \structure{squeeze} (sandwich) theorem gives $\|\vec x\|_p\to M$.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.6cm, ybar stacked, bar width=10pt, ymin=0, ymax=1.18,
+            symbolic x coords={1,2,4,8,16}, xtick=data, axis lines=left, tick label style={font=\tiny},
+            ytick={0,0.5,1}, xlabel={\scriptsize $p$}, ylabel={\scriptsize share of $\sum_i|x_i|^p$},
+            title={\scriptsize $\vec x = (3,4)^T$}, title style={yshift=-1ex},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.02,1.0)}, anchor=north west, legend columns=2},
+            legend cell align=left]
+          \addplot[fill=PhilOrange!70, draw=PhilOrange] coordinates {(1,0.57) (2,0.64) (4,0.76) (8,0.91) (16,0.99)};
+          \addlegendentry{$4^p$}
+          \addplot[fill=BaseColor!40, draw=BaseColor] coordinates {(1,0.43) (2,0.36) (4,0.24) (8,0.09) (16,0.01)};
+          \addlegendentry{$3^p$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the largest entry takes over the sum}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} raising to a large power $p$ makes the largest entry dominate everything else.}
+\end{frame}
+
+%> Optional Geek Break, part 2: equivalent norms.
+%>
+%> Key point: in finite dimensions all norms agree on what is small, up to constant factors that grow with d.
+%>
+%> Read the numbers for x = (3, 4): 7, 5, about 4.28, 4 -- the norm decreases as p grows. Then the chain of
+%> inequalities; the step ‖x‖₁ ≤ sqrt(d) ‖x‖₂ is Cauchy-Schwarz applied to the vector of absolute values and the all-
+%> ones vector.
+%>
+%> Figure for d = 2: the L1 diamond lies inside the L2 circle, which lies inside the L-infinity square, which fits into
+%> the dashed L1 diamond of radius 2 = d. Pitfall: a larger norm means a smaller unit ball, so the nesting of the balls
+%> is the reverse of the order of the norms.
+%>
+%> Click 2: the punchline -- equivalent for convergence, but different optimal solutions (the rest of the chapter).
+\begin{frame}[t,geekbreak]{\geekbreak}{Why the maximum? (2/3) Equivalent norms}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item $\vec x = (3,4)^T$: $\|\vec x\|_1 = 7$, $\|\vec x\|_2 = 5$, $\|\vec x\|_4 \approx 4.28$, $\|\vec x\|_\infty = 4$
+        \item Two norms are \structure{equivalent} if each bounds the other up to constant factors. In $\real^d$:
+          \begin{displaymath}
+            \|\vec x\|_\infty \le \|\vec x\|_2 \le \|\vec x\|_1 \le \sqrt d\,\|\vec x\|_2 \le d\,\|\vec x\|_\infty
+          \end{displaymath}
+          {\footnotesize ($\|\vec x\|_1\le\sqrt d\,\|\vec x\|_2$: Cauchy--Schwarz with $(|x_1|,\dots,|x_d|)^T$ and $(1,\dots,1)^T$)}
+        \item Small (or convergent) in one norm $\Rightarrow$ in every norm; but the constants grow with $d$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.75, font=\scriptsize]
+        \draw[->, gray] (-2.3,0) -- (2.4,0); \draw[->, gray] (0,-2.3) -- (0,2.4);
+        \draw[BaseColor, thick] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+        \draw[PhilOrange, thick] (0,0) circle (1);
+        \draw[NatGreen!70!black, thick] (-1,-1) rectangle (1,1);
+        \draw[BaseColor, dashed] (2,0) -- (0,2) -- (-2,0) -- (0,-2) -- cycle;
+        \node[NatGreen!70!black, anchor=south west] at (1,1) {$\|\vec x\|_\infty\le 1$};
+        \node[BaseColor, anchor=south west] at (1.05,1.45) {$\|\vec x\|_1\le 2 = d$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $d = 2$: $L_1$, $L_2$ and $L_\infty$ unit balls nest inside each other; the $L_\infty$ ball fits
+        into the $L_1$ ball of radius $d$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} in finite dimensions all norms agree on what is small -- but they disagree on
+    which solution is best.}
+\end{frame}
+
+%> Optional Geek Break, part 3: how fast does the limit converge?
+%>
+%> Key point: factoring out the largest entry shows that the other entries die out geometrically in p.
+%>
+%> For x = (3, 4): ‖x‖_p = 4 (1 + (3/4)^p)^(1/p). In the plot, the blue curve passes through 7 (p = 1), 5 (p = 2) and
+%> 4.28 (p = 4) and approaches the green line 4. The dashed orange curve is the squeeze upper bound 4 times 2^(1/p) for
+%> d = 2; it is reached exactly when all entries are equal (ties are the worst case).
+%>
+%> Click 2: the punchline -- a large p listens only to the worst entry; the Chebyshev (L-infinity) regression later
+%> minimizes exactly the worst residual.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why the maximum? (3/3) How fast?}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.45\textwidth}
+      \small
+      Factor out the largest entry, here for $\vec x = (3,4)^T$:
+      \begin{displaymath}
+        \|\vec x\|_p = 4\,\Big(1 + \big(\tfrac34\big)^p\Big)^{\frac1p}
+      \end{displaymath}
+      \begin{itemize}
+        \item Each smaller entry adds a ratio $(|x_i|/\max_j|x_j|)^p$ that dies \structure{geometrically} in $p$.
+        \item Ties are the worst case: $d$ equal entries give exactly $d^{\frac1p}$ -- the upper bound of the
+              squeeze (dashed, $d = 2$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.53\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.2cm, height=5cm, xmin=1, xmax=12, ymin=3.5, ymax=7.4, axis lines=left,
+            xtick={1,2,4,6,8,10,12}, ytick={4,5,6,7}, tick label style={font=\tiny},
+            xlabel={\scriptsize $p$}, ylabel={\scriptsize $\|\vec x\|_p$},
+            legend style={font=\tiny, draw=none, fill=none}, legend cell align=left]
+          \addplot[PhilOrange, dashed, thick, domain=1:12, samples=60] {4*2^(1/x)};
+          \addlegendentry{upper bound $d^{\frac1p}\max_i|x_i|$}
+          \addplot[BaseColor, very thick, domain=1:12, samples=60] {(3^x+4^x)^(1/x)};
+          \addlegendentry{$\|\vec x\|_p$, $\vec x = (3,4)^T$}
+          \addplot[NatGreen!70!black, thick, domain=1:12] {4};
+          \addlegendentry{$\|\vec x\|_\infty = 4$}
+          \addplot[only marks, mark=*, BaseColor, nodes near coords, point meta=explicit symbolic,
+            every node near coord/.style={font=\tiny, anchor=south west}]
+            coordinates {(1,7)[$7$] (2,5)[$5$] (4,4.28)[$4.28$]};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a large $p$ listens only to the worst entry -- the Chebyshev fit later minimizes
+    exactly that.}
+\end{frame}
  
  
+%> Key point: the quadratic norm with a symmetric positive definite matrix P is just the L2 norm after a linear change
+%> of coordinates.
+%>
+%> Overlays: first the definition sqrt(x^T P x). Click 2 rewrites it with the symmetric square root P^(1/2) (it exists
+%> because P is symmetric positive definite: with P = U Λ U^T take U Λ^(1/2) U^T). Click 3 shows the result: the L2
+%> norm of the transformed vector P^(1/2) x.
+%>
+%> Likely question: why positive definite? Otherwise the definiteness axiom fails -- a positive semidefinite P gives a
+%> nonzero vector with length zero (only a seminorm).
 \begin{frame}
   \frametitle{Norms \cont}
+  \demolink{08_norms}{quadratic-norm}
 
   \begin{citeblock}{Definition}
 
@@ -147,18 +578,27 @@
 \end{frame}
 
 
+%> Key point: three remarks that connect the quadratic norm to earlier chapters.
+%>
+%> Each bullet comes with a click. First: P = identity gives back the L2 norm. Second: the Mahalanobis distance uses P
+%> = Σ^-1, the inverse covariance; it measures distances in units of standard deviations along the principal axes of
+%> the data -- the same expression is in the exponent of the Gaussian in Discriminant Analysis. Third: every norm
+%> defines a distance dist(x, y) = ‖x - y‖.
+%>
+%> Transition: norms of vectors also give norms of matrices.
 \begin{frame}
   \frametitle{Norms \cont}
 
   \structure{Note:} 
 
   \begin{itemize}
-    \item The $L_2$-norm is the same as the quadratic $L_{\mat 1}$-norm. \\[.5cm] \pause
+    \item The $L_2$-norm is the same as the quadratic $L_{\mat I}$-norm. \\[.5cm] \pause
     \item The \structure{Mahalanobis distance} between two vectors $\vec x$ and $\vec y$ based on the covariance matrix $\mat \Sigma$ is given by the quadratic $L_{\mat \Sigma^{-1}}$-norm:
       \begin{displaymath}
         \| \vec x - \vec y\|_{\mat \Sigma^{-1}} = 
         \sqrt{ (\vec x - \vec y)^T \mat\Sigma^{-1} (\vec x - \vec y)}
       \end{displaymath}
+      {\footnotesize (see \emph{Discriminant Analysis})}
       \pause
     \item A norm is a measure for the length of a vector. It can also be used to measure the distance between two vectors $\vec x$ and $\vec y$:
       \begin{displaymath}
@@ -168,8 +608,18 @@
 \end{frame}
  
  
+%> Key point: the operator norm of a matrix is the largest factor by which it can stretch a vector of length at most 1.
+%>
+%> Read the definition: X maps R^n to R^m; the q-norm measures the input u, the p-norm measures the output X u (note
+%> the order of the indices: output norm first). Then the example p = q = 2: the spectral norm equals the largest
+%> singular value, the square root of the largest eigenvalue of X^T X. Geometric picture from the footnote: X maps the
+%> unit circle to an ellipse, and σ_max is its longest semi-axis.
+%>
+%> Pitfall: the operator 2-norm is not the Frobenius norm from the beginning of the chapter. The Frobenius norm is the
+%> square root of the sum of all squared singular values and is at least as large.
 \begin{frame}
   \frametitle{Norms \cont}
+  \demolink{08_norms}{operator-norm}
 
   \structure{Norms of matrices} can be defined by norms of vectors. \\[.25cm]
   
@@ -193,12 +643,19 @@
     \begin{displaymath}
       \| \mat X\|_{2,2}=   \| \mat X\|_{2} = \sigma_{\max}{(\mat X)}= \sqrt{\lambda_{\max}(\mat X^T\mat X)}
     \end{displaymath}
+    {\footnotesize ($\sigma_{\max}$ = longest semi-axis of the image ellipse of the unit circle: see the SVD Geek Break in
+      \emph{Discriminant Analysis})}
   \end{ovalblock}
 \end{frame}
 
 
 \subsection{Unit Balls}
 
+%> Key point: the unit ball is the set of all vectors of length at most 1 -- its shape tells you everything about the
+%> norm.
+%>
+%> Thanks to homogeneity, the length of any x is the factor by which the unit ball must be scaled to just reach x. So
+%> comparing norms means comparing the shapes of their unit balls, which we do on the next slides.
 \begin{frame}
   \frametitle{Unit Balls}
 
@@ -214,59 +671,82 @@
 \end{frame}
 
 
+%> Key point: the L1 unit ball |x1| + |x2| ≤ 1 is a diamond with corners on the axes, at (±1, 0) and (0, ±1).
+%>
+%> Ask the students to remember the corners on the axes: at a corner one coordinate is exactly zero. This is the
+%> geometric reason why L1 regularization (lasso) produces sparse solutions later in this chapter.
 \begin{frame}
   \frametitle{Unit Balls \cont}
  
   The unit ball for the $L_1$-norm:
 
   \begin{figure}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.56\textheight}{
       \input{\texfigdir/unit_ball_L1.pstex_t}
     }
   \end{figure}
 \end{frame}
 
 
+%> Key point: the L2 unit ball is the disc x1² + x2² ≤ 1.
+%>
+%> It is the only ball in this series that is rotation invariant: L2 prefers no direction, which is why it has no
+%> corners and does not produce zeros.
 \begin{frame}
   \frametitle{Unit Balls \cont}
 
   The unit ball for the $L_2$-norm:
 
   \begin{figure}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.56\textheight}{
       \input{\texfigdir/unit_ball_L2.pstex_t}
     }
   \end{figure}
 \end{frame}
 
 
+%> Key point: the L-infinity unit ball max(|x1|, |x2|) ≤ 1 is the square from -1 to 1 in both coordinates.
+%>
+%> The corners are at (±1, ±1), where all coordinates have the same magnitude -- L-infinity solutions tend to equalize
+%> the entries (the minimax behaviour we will see in Chebyshev regression).
 \begin{frame}
   \frametitle{Unit Balls \cont}
 
   The unit ball for the $L_{\infty}$-norm:
 
   \begin{figure}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.56\textheight}{
       \input{\texfigdir/unit_ball_Linfinity.pstex_t}
     }
   \end{figure}
 \end{frame}
 
 
+%> Key point: the unit ball of the quadratic L_P norm is an ellipse (in higher dimensions an ellipsoid), here tilted.
+%>
+%> Its axes point along the eigenvectors of P, and the semi-axis lengths are 1 / sqrt(λ_i). Pitfall: a large eigenvalue
+%> gives a short axis. For the Mahalanobis distance, P = Σ^-1, the semi-axes are the standard deviations of the data,
+%> so the unit ball is the one-sigma contour of the Gaussian.
 \begin{frame}
   \frametitle{Unit Balls \cont}
 
   The unit ball for the $L_{\mat P}$-norm:
   \begin{figure}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.56\textheight}{
       \input{\texfigdir/unit_ball_LP.pstex_t}
     }
   \end{figure}
 \end{frame}
 
 
+%> Key point: from left to right p decreases, and the ball shrinks towards the coordinate axes.
+%>
+%> Point at the panels: L-infinity square, L4 rounded square, L2 disc, L1 diamond, L0.5 star with inward-curved edges,
+%> and finally L0: only the coordinate axes (vectors with at most one non-zero entry), which is not even bounded. The
+%> last two shapes are not convex -- that is why they are not norms (next slide).
 \begin{frame}
   \frametitle{Unit Balls \cont}
+  \demolink{08_norms}{unit-balls}
 
   Summary: unit balls for the $L_{\infty}$-, $L_4$-, $L_2$-, $L_1$-, $L_{0.5}$- and $L_0$-norm
 
@@ -285,10 +765,69 @@
 
 \end{frame}
 
+
+%> Key point: a function with the homogeneity property satisfies the triangle inequality exactly when its unit ball is
+%> convex; the L0.5 ball is not convex, so L0.5 is not a norm.
+%>
+%> Figure: the blue star is the L0.5 ball, the dashed diamond the L1 ball. e1 and e2 lie on the L0.5 unit sphere, but
+%> the red chord between them leaves the ball: the midpoint (1/2, 1/2) has L0.5 length (sqrt(1/2) + sqrt(1/2))² = 2.
+%> Same example as before: ‖e1 + e2‖ = 4 > 2. For the L1 diamond the chord stays inside.
+%>
+%> Click 2: L0 breaks homogeneity as well, and minimizing L0.5 or L0 is non-convex; L0 minimization is combinatorial
+%> (try all supports). Convexity is treated in the Optimization chapter.
+%>
+%> The next-time slide follows: this is a natural place for a break between sessions.
+\begin{frame}
+  \frametitle{Why $L_{0.5}$ Is Not a Norm}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.4\textwidth}
+      \centering
+      % L_0.5 unit sphere |x1|^0.5 + |x2|^0.5 = 1: (s^2, (1-s)^2), s in [0,1], mirrored
+      \begin{tikzpicture}[scale=2.0, >=stealth]
+        \draw[->, gray] (-1.25,0) -- (1.3,0) node[right, font=\scriptsize] {$x_1$};
+        \draw[->, gray] (0,-1.25) -- (0,1.3) node[above, font=\scriptsize] {$x_2$};
+        \draw[gray, dashed] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+        \foreach \sx/\sy in {1/1, -1/1, -1/-1, 1/-1}
+          \draw[BaseColor, thick, fill=BaseColor, fill opacity=.15, xscale=\sx, yscale=\sy]
+            plot[domain=0:1, samples=41] ({\x*\x}, {(1-\x)*(1-\x)}) -- (0,0) -- cycle;
+        \draw[red, thick] (1,0) -- (0,1);
+        \fill[BaseColor] (1,0) circle (1pt) node[below, font=\scriptsize, black] {$\vec e_1$};
+        \fill[BaseColor] (0,1) circle (1pt) node[left, font=\scriptsize, black] {$\vec e_2$};
+        \fill[red] (0.5,0.5) circle (1.1pt) node[above right, font=\scriptsize] {$(\frac12,\frac12)^T$};
+        \node[font=\scriptsize, BaseColor] at (-0.62,-0.62) {$L_{0.5}$};
+        \node[font=\scriptsize, gray] at (-0.75,0.5) {$L_1$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item $\vec e_1$, $\vec e_2$ lie on the $L_{0.5}$ unit sphere, their midpoint does not:
+          $\|(\frac12,\frac12)^T\|_{0.5} = (\sqrt{\frac12}+\sqrt{\frac12})^2 = 2$.
+        \item Triangle inequality fails:
+          $\|\vec e_1+\vec e_2\|_{0.5} = 4 > 2 = \|\vec e_1\|_{0.5}+\|\vec e_2\|_{0.5}$.
+        \item For the $L_1$ diamond the chord stays in the ball. In general:
+          triangle inequality + homogeneity $\Leftrightarrow$ \structure{convex unit ball}.
+          \pause
+        \item $L_0$: $\|2\vec x\|_0 = \|\vec x\|_0$ -- homogeneity is broken as well.
+        \item Minimizing $L_{0.5}$ or $L_0$ is non-convex (for $L_0$ combinatorial) \\
+          {\footnotesize (convexity: see \emph{Optimization})}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 \input{nextTime.tex}
 
 \subsection{Norm Dependent Linear Regression}
 
+%> Key point: the central problem of the rest of the chapter -- find x that makes A x as close as possible to b in some
+%> norm.
+%>
+%> Explain the symbols: A is an m by d matrix (m equations or measurements, d unknowns), b holds the m measurements,
+%> and x is the parameter vector we want. Both writings are the same: minimize the residual norm, or take the argmin.
+%>
+%> Pitfall: here x is the unknown parameter vector, not a feature vector as in the classification chapters.
 \begin{frame}
   \frametitle{Norm Dependent Linear Regression}
 
@@ -306,6 +845,15 @@
 \end{frame}
 
 
+%> Key point: different norms give different solutions; we judge them by the residual, because the true solution is
+%> unknown.
+%>
+%> One bullet per click. 1 the result depends on the norm. 2 the estimation error compares with the true x*, which we
+%> only know in simulations. 3 the residual r = A x - b is what we can always compute. 4 if b lies in the range of A,
+%> an exact solution exists and the residual is zero (the range is explained in two slides).
+%>
+%> Likely question: does a small residual mean a small estimation error? Not necessarily -- if A is ill-conditioned,
+%> very different x can produce almost the same residual.
 \begin{frame}
   \frametitle{Norm Dependent Linear Regression \cont}
 
@@ -313,13 +861,20 @@
     \item Different norms will lead to different results. \\[.5cm]\pause 
     \item The estimation error $\epsilon\in \real$ is defined by $\epsilon= \|\vec x^*-\hat{\vec x}\|$, where $\vec x^*$ denotes the correct value. \\[.5cm] \pause 
     \item The \structure{residual} $\vec r= (r_1, r_2, \dots, r_m)^T$ is defined by $\vec r= \mat A \vec x -\vec b$. \\[.5cm] \pause
-    \item If $\vec b$ is in the range of $\mat A$, the residual will be the zero vector.
+    \item If $\vec b$ is in the \structure{range} of $\mat A$, i.\,e.\ $\vec b = \mat A\vec x$ for some $\vec x$, the residual will be the zero vector (see \emph{The Range of a Matrix}).
   \end{itemize}
 \end{frame}
 
 
 \subsubsection{Least-Squares Linear Regression}
 
+%> Key point: with the L2 norm the problem becomes a quadratic function of x.
+%>
+%> Step through the lines, one per click: 1 minimizing the norm is the same as minimizing its square (the square is
+%> monotone for nonnegative numbers), i.e. the sum of squared residuals. 2 write it as an inner product of the residual
+%> with itself. 3 multiply out. 4 x^T A^T b and b^T A x are the same scalar, so they combine to -2 b^T A x.
+%>
+%> Transition: a quadratic function -- set the gradient to zero.
 \begin{frame}
   \frametitle{Least-Squares Linear Regression}
 
@@ -335,6 +890,15 @@
 \end{frame}
 
 
+%> Key point: setting the gradient to zero gives the closed-form least-squares solution.
+%>
+%> Click 2 reveals the gradient: the derivative of x^T M x is 2 M x for the symmetric M = A^T A, the linear term gives
+%> -2 A^T b, the constant vanishes. Click 3: solve for x and get (A^T A)^-1 A^T b, the pseudo-inverse applied to b. The
+%> inverse exists if the columns of A are linearly independent.
+%>
+%> Practical remark if asked: numerically one does not invert A^T A but uses a QR or SVD based least-squares solver.
+%>
+%> Transition: the next slides show what this formula does geometrically.
 \begin{frame}
   \frametitle{Least-Squares Linear Regression \cont}
 
@@ -355,8 +919,214 @@
 \end{frame}
 
 
+% figure for the range / projection slides: #1 = 0 range only, 1 closest point, 2 right angle
+\newcommand{\lsprojfig}[1]{%
+  \begin{tikzpicture}[scale=1.0, >=stealth]
+    % column space span{a_1, a_2} as an oblique plane
+    \fill[BaseColor!12] (-0.4,-0.3) -- (4.4,-0.3) -- (5.6,1.7) -- (0.8,1.7) -- cycle;
+    \draw[BaseColor!50] (-0.4,-0.3) -- (4.4,-0.3) -- (5.6,1.7) -- (0.8,1.7) -- cycle;
+    \node[font=\scriptsize, BaseColor] at (4.5,0.05) {range$(\mat A)$};
+    \draw[->, thick, gray] (0.3,0.2) -- (2.0,0.2) node[below, font=\scriptsize] {$\vec a_1$};
+    \draw[->, thick, gray] (0.3,0.2) -- (0.95,1.25) node[left, font=\scriptsize] {$\vec a_2$};
+    \draw[->, thick, black] (0.3,0.2) -- (3.2,2.9) node[above, font=\scriptsize] {$\vec b$};
+    \ifcase#1
+      \draw[->, thick, BaseColor] (0.3,0.2) -- (2.4,1.25) node[right, font=\scriptsize] {$x_1\vec a_1+x_2\vec a_2$};
+    \or
+      \fill[gray] (1.9,1.2) circle (1.5pt) node[below, font=\scriptsize] {$\mat A\vec x$};
+      \draw[gray, dashed] (3.2,2.9) -- (1.9,1.2);
+      \node[font=\scriptsize, gray, anchor=east] at (2.45,2.15) {longer};
+    \fi
+    \ifnum#1>0
+      \draw[->, very thick, BaseColor] (0.3,0.2) -- (3.2,0.9) node[below right, font=\scriptsize] {$\mat A\hat{\vec x}$};
+      \draw[->, thick, PhilOrange, dashed] (3.2,2.9) -- (3.2,0.95);
+      \node[font=\scriptsize, PhilOrange, anchor=west] at (3.25,1.9) {$\vec r = \mat A\hat{\vec x}-\vec b$};
+      \draw[gray] (3.2,1.12) -- (3.38,1.16) -- (3.38,0.94);
+    \fi
+  \end{tikzpicture}%
+}
+
+%> Key point: A x is always a combination of the columns of A, so A can only produce vectors in its range.
+%>
+%> Figure: m = 3, d = 2. The shaded plane is the range spanned by the columns a1 and a2 (gray arrows); the blue vector
+%> x1 a1 + x2 a2 lies in the plane; the black b sticks out of the plane.
+%>
+%> Walk through the bullets: product as column combination, definition of the range (column space), and the
+%> consequence: with more equations than unknowns, b is usually outside the range, so no x solves A x = b exactly and
+%> every x leaves a nonzero residual.
+\begin{frame}[t]
+  \frametitle{The Range of a Matrix}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \centering\vspace{.4cm}
+      \lsprojfig{0}\\[.3cm]
+      {\scriptsize $m = 3$ equations, $d = 2$ unknowns: \\ the range is a plane in $\real^3$}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item $\mat A = (\vec a_1,\dots,\vec a_d)\in\real^{m\times d}$ has the columns $\vec a_j\in\real^m$. Every product
+          $\mat A\vec x = x_1\vec a_1+\dots+x_d\vec a_d$ is a combination of the columns.
+        \item The \structure{range} (column space) is the set of all vectors that $\mat A$ can produce:
+          \begin{displaymath}
+            \mathrm{range}(\mat A) = \{\mat A\vec x : \vec x\in\real^d\}\subseteq\real^m
+          \end{displaymath}
+          For $d = 2$ independent columns it is the shaded plane.
+        \item With more equations than unknowns ($m > d$), $\vec b\in\real^m$ usually lies outside the range.
+          Then $\mat A\vec x = \vec b$ has no solution, and every $\vec x$ leaves a residual $\vec r\neq\vec 0$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: least squares picks the point of the range closest to b, and the residual of that point is perpendicular
+%> to the range.
+%>
+%> Step 1: the figure shows the optimal point A x̂ (blue) with its residual (orange, dashed) and a gray non-optimal
+%> point A x whose connection to b is longer. Step 2 shows the right angle: the shortest residual is perpendicular to
+%> every column, a_j^T (A x̂ - b) = 0, which in one line is A^T (A x̂ - b) = 0.
+%>
+%> Point out that this is exactly the gradient equation of the previous slide, obtained without calculus. That is where
+%> the name comes from: normal equations = perpendicular equations.
+\begin{frame}[t]
+  \frametitle{Least Squares as a Projection}
+  \demolink{08_norms}{least-squares-projection}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \centering\vspace{.4cm}
+      \alt<2->{\lsprojfig{2}}{\lsprojfig{1}}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item Least squares picks the point $\mat A\hat{\vec x}$ of the range that is closest to $\vec b$: the length
+          $\|\vec r\|_2$ of the residual $\vec r = \mat A\vec x - \vec b$ is as small as possible.
+          Any other point $\mat A\vec x$ (gray) leaves a longer residual.
+          \pause
+        \item The shortest residual is \structure{perpendicular} to the range, i.\,e.\ to every column:
+          $\vec a_j^T(\mat A\hat{\vec x}-\vec b) = 0$ for $j = 1,\dots,d$, in one line
+          \begin{displaymath}
+            \mat A^T(\mat A\hat{\vec x}-\vec b) = \vec 0 .
+          \end{displaymath}
+          This is the gradient equation of the previous slide, found without calculus
+          (``normal'' equations = perpendicular equations).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: least squares is an orthogonal projection of b onto the range of A.
+%>
+%> Read the projection matrix P = A (A^T A)^-1 A^T, an m by m matrix; A x̂ = P b. The lamp analogy: the shadow of b on
+%> the plane under a lamp straight above. If b is already in the range, the projection leaves it unchanged and the
+%> residual is zero. Only L2 gives this orthogonal projection; other norms pick the closest point according to their
+%> own unit ball.
+%>
+%> Pitfall: this P is not the matrix P of the quadratic L_P norm earlier -- same letter, different object. Useful facts
+%> if asked: P is symmetric and P² = P (projecting twice changes nothing).
+\begin{frame}[t]
+  \frametitle{Least Squares as a Projection \cont}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \centering\vspace{.4cm}
+      \lsprojfig{2}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item Solving the normal equations gives $\mat A\hat{\vec x} = \mat P\vec b$ with the
+          \structure{projection matrix}
+          \begin{displaymath}
+            \mat P = \mat A(\mat A^T\mat A)^{-1}\mat A^T\in\real^{m\times m}.
+          \end{displaymath}
+          It drops $\vec b$ perpendicularly onto range$(\mat A)$, like a shadow under a lamp straight above.
+        \item If $\vec b$ already lies in the range, the projection does not move it, and $\vec r = \vec 0$.
+        \item Only $L_2$ gives an orthogonal projection. Other norms pick the closest point in another unit-ball
+          geometry (next slides).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsubsection{Chebyshev Linear Regression}
 
+%> Key point: a linear program minimizes a linear cost under linear inequality constraints; it is the tool for L1 and
+%> L-infinity regression.
+%>
+%> Read the standard form: cost vector c, constraint matrix G with k rows, right side h; the curly less-equal sign
+%> means less-or-equal in every component. Each constraint keeps a half-plane, so the feasible set is a polygon (a
+%> polytope in higher dimensions).
+%>
+%> Toy example in the figure: minimize -z1 - 2 z2 over the shaded pentagon. The dashed lines have constant cost -2, -4,
+%> -6; the green arrow shows the direction of decreasing cost. The orange line with cost -7 touches the feasible set
+%> only at the corner (1, 3): the optimum. Checking the corners: (0,0) 0, (3,0) -3, (3,1) -5, (1,3) -7, (0,3) -6.
+%>
+%> Precise statement if asked: if an optimum exists, at least one optimum lies at a corner; if the cost lines are
+%> parallel to an edge, the whole edge is optimal; the feasible set can also be empty or unbounded. Simplex and
+%> interior-point methods solve large LPs reliably.
+\begin{frame}
+  \frametitle{Linear Programs (LP)}
+  \demolink{08_norms}{linear-programs}
+
+  % toy LP: minimize -z1 - 2 z2 s.t. z >= 0, z1 <= 3, z2 <= 3, z1 + z2 <= 4
+  % vertices (0,0) 0, (3,0) -3, (3,1) -5, (1,3) -7, (0,3) -6 -> optimum (1,3), value -7
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item A \structure{linear program} minimizes a linear function of the unknowns $\vec z\in\real^n$ under
+          linear inequality constraints:
+          \begin{displaymath}
+            \begin{array}{ll}
+              \mbox{minimize} & \vec c^T\vec z \\
+              \mbox{subject to} & \mat G\vec z \preceq \vec h
+            \end{array}
+          \end{displaymath}
+          with cost vector $\vec c\in\real^n$, $k$ constraints $\mat G\in\real^{k\times n}$, $\vec h\in\real^k$;
+          $\preceq$ means ``$\le$ in every component''.
+        \item Each constraint keeps a half-space, so the feasible set is a polygon. The optimum lies at a corner.
+        \item Simplex or interior-point methods solve LPs with thousands of unknowns fast and reliably.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.85, >=stealth, font=\scriptsize]
+        \fill[BaseColor!15] (0,0) -- (3,0) -- (3,1) -- (1,3) -- (0,3) -- cycle;
+        \draw[BaseColor, thick] (0,0) -- (3,0) -- (3,1) -- (1,3) -- (0,3) -- cycle;
+        \draw[->, gray] (-0.3,0) -- (4.6,0) node[below] {$z_1$};
+        \draw[->, gray] (0,-0.3) -- (0,4.4) node[left] {$z_2$};
+        \draw[gray, dashed] (0,1) -- (2,0) node[below] {$-2$};
+        \draw[gray, dashed] (0,2) -- (4,0) node[below] {$-4$};
+        \draw[gray, dashed] (0,3) -- (4.6,0.7) node[right] {$-6$};
+        \draw[PhilOrange, thick, dashed] (0,3.5) -- (4.6,1.2);
+        \node[PhilOrange, anchor=west] at (4.6,1.2) {$-7$};
+        \fill[PhilOrange] (1,3) circle (2.2pt);
+        \node[PhilOrange, anchor=south west] at (1,3.05) {optimum $(1,3)$};
+        \node[BaseColor] at (1.3,1.2) {feasible};
+        \draw[->, very thick, NatGreen!70!black] (3.6,3.2) -- (4.0,4.0) node[right, align=left] {cost\\decreases};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize minimize $-z_1-2z_2$ subject to $z_1, z_2\ge 0$, $z_1\le 3$, $z_2\le 3$, $z_1+z_2\le 4$;
+        dashed: lines of equal cost}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: minimizing the largest absolute residual (Chebyshev or minimax regression) can be written as an LP.
+%>
+%> Step 1 shows the problem: L-infinity norm of the residual = max of |r_i|. Click 2 shows the trick: introduce one
+%> extra scalar unknown r that must be at least every |r_i|, written as the two-sided constraint -r ≤ (A x - b)_i ≤ r
+%> for all i. Minimizing r pushes it down until it equals the largest |r_i|. The unknowns are z = (x, r) with d + 1
+%> entries, the cost vector picks out r, and there are 2m linear inequalities.
+%>
+%> Pitfall: the scalar r (a bound) is a different object from the residual components r_i.
+%>
+%> Transition: a one-dimensional example makes the picture concrete.
 \begin{frame}
 
   \frametitle{Chebyshev Linear Regression}
@@ -378,11 +1148,90 @@
   \end{eqnarray*}
 
   where $r\in \real$ and $\vec 1 \in \{1\}^m$.
+
+  \small
+  The new scalar unknown $r$ is an upper bound for every $|r_i|$. Minimizing it pushes it down until it equals the
+  largest $|r_i|$. Cost and constraints are linear in the unknowns $\vec z = (\vec x^T, r)^T\in\real^{d+1}$,
+  so this is an LP with $\vec c = (0,\dots,0,1)^T$ and $2m$ inequalities.
+\end{frame}
+
+
+%> Key point: for one unknown, L-infinity picks the midpoint of the extreme measurements, L1 picks the median.
+%>
+%> Setup: one unknown x, measurements b = (0, 1, 3), residuals x - b_i; the gray V-shapes are |x|, |x - 1|, |x - 3|.
+%>
+%> Left plot: the blue curve is the upper envelope, the largest V; it is lowest at x = 1.5 with value 1.5, halfway
+%> between 0 and 3. The shaded region is the feasible set of the LP in the (x, r) plane -- all points above every line
+%> ±r_i(x) -- and the LP finds its lowest point. Right plot: the green curve is the sum of the V's; its minimum is at
+%> the median x = 1 with value 1 + 0 + 2 = 3.
+%>
+%> Useful comparison: L2 would give the mean, 4/3. Midrange, median, mean -- three norms, three answers.
+%>
+%> Transition: the L1 problem as an LP.
+\begin{frame}
+  \frametitle{Chebyshev Linear Regression \cont}
+  \demolink{08_norms}{chebyshev-l1}
+
+  \small
+  A toy example with one unknown $x$ and three measurements $\vec b = (0,1,3)^T$ has the residuals
+  $r_i(x) = x - b_i$. The gray V-shapes show $|r_i(x)|$.
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=3.6cm, xmin=-1, xmax=4, ymin=0, ymax=5, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $r$},
+            title={\scriptsize $L_\infty$: minimize $r$ s.\,t.\ $r \ge \pm r_i(x)$}, title style={yshift=-1ex},
+            domain=-1:4, samples=51]
+          \fill[BaseColor!15] (axis cs:-1,4) -- (axis cs:1.5,1.5) -- (axis cs:4,4) -- (axis cs:4,5) -- (axis cs:-1,5) -- cycle;
+          \addplot[gray] {abs(x)};
+          \addplot[gray] {abs(x-1)};
+          \addplot[gray] {abs(x-3)};
+          \addplot[BaseColor, very thick] {max(abs(x),abs(x-1),abs(x-3))};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1.5,1.5)};
+          \node[font=\scriptsize, PhilOrange, anchor=north, fill=white, inner sep=1pt] at (axis cs:1.5,1.2) {$(1.5,\,1.5)$};
+          \node[font=\scriptsize, BaseColor] at (axis cs:1.5,4.2) {feasible};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=3.6cm, xmin=-1, xmax=4, ymin=0, ymax=8.5, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$},
+            title={\scriptsize $L_1$: $\sum_i |r_i(x)|$}, title style={yshift=-1ex},
+            domain=-1:4, samples=51]
+          \addplot[gray] {abs(x)};
+          \addplot[gray] {abs(x-1)};
+          \addplot[gray] {abs(x-3)};
+          \addplot[NatGreen, very thick] {abs(x)+abs(x-1)+abs(x-3)};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1,3)};
+          \node[font=\scriptsize, PhilOrange, anchor=north, fill=white, inner sep=1pt, align=center] at (axis cs:1,2.6) {median $x=1$\\ value $3$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \small
+  Left: the largest V-shape (blue) is lowest at $x = 1.5$, halfway between the extreme measurements $0$ and $3$.
+  All points $(x, r)$ above every line $\pm r_i(x)$ are feasible (shaded), and the LP searches for the lowest of them.
+  Right: the sum of the V-shapes is lowest at the median $x = 1$. The $L_1$ problem becomes an LP in the same way,
+  with one bound $r_i$ per residual (next slide).
 \end{frame}
 
 
 \subsubsection{Sum of Absolute Residuals}
 
+%> Key point: minimizing the sum of absolute residuals is also an LP, with one bound per residual.
+%>
+%> Step 1: the L1 problem. Click 2: the LP -- a vector r of m bounds with -r_i ≤ (A x - b)_i ≤ r_i, and we minimize the
+%> sum of the bounds, 1^T r. At the optimum every bound equals the corresponding |r_i|. Unknowns: x and r, d + m in
+%> total; 2m inequalities.
+%>
+%> Compare with Chebyshev: there one shared bound for all residuals, here one bound each.
+%>
+%> Transition: what difference does the norm make on real data?
 \begin{frame}
   \frametitle{Sum of Absolute Residuals}
 
@@ -406,19 +1255,83 @@
 \end{frame}
 
 
+%> Key point: on the same data the three norms give three different lines -- and they react very differently to an
+%> outlier.
+%>
+%> Figure: nine data points, dashed gray the true line 0.5 t + 1, one outlier at t = 7 (red circle). Blue L2 fit: slope
+%> 0.69, intercept 0.69 -- the squared outlier residual tilts the whole line. Green L1 fit: slope 0.48, intercept 1.13
+%> -- close to the true line, robust like the median. Orange L-infinity fit: slope 0.55, intercept 2.63 -- shifted up
+%> because the worst point dictates the fit; its largest residual is 2.03.
+%>
+%> When to use which: L2 for Gaussian noise, L1 when outliers are expected, L-infinity for bounded errors such as
+%> manufacturing tolerances.
+%>
+%> Transition: so far the norm was on the residual; now we put a norm on the parameters (regularization).
+\begin{frame}
+  \frametitle{Three Norms, Three Lines}
+  \demolink{08_norms}{three-lines}
+
+  % data (t_i, b_i), true line 0.5 t + 1, outlier at t = 7; rows of A = (t_i, 1), x = (slope, intercept)
+  % L2: 0.692 / 0.689 (lstsq); L1: 0.483 / 1.133 (LP); L_inf: 0.550 / 2.625, max residual 2.025 (LP)
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.4cm, height=5.2cm, xmin=-0.5, xmax=8.5, ymin=0, ymax=9.2, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $t$}, ylabel={\scriptsize $b$},
+            domain=-0.5:8.5, samples=2, legend pos=north west, legend style={font=\tiny, draw=none, fill=none}]
+          \addplot[BaseColor, very thick] {0.692*x + 0.689};
+          \addplot[NatGreen, very thick] {0.483*x + 1.133};
+          \addplot[PhilOrange, very thick] {0.550*x + 2.625};
+          \addplot[gray, dashed] {0.5*x + 1};
+          \legend{$L_2$, $L_1$, $L_\infty$, true line}
+          \addplot[only marks, mark=*, mark size=1.7pt, black]
+            coordinates {(0,1.2) (1,1.2) (2,2.1) (3,2.8) (4,2.8) (5,3.6) (6,3.9) (7,8.5) (8,5.0)};
+          \draw[red, thick] (axis cs:7,8.5) circle (5pt);
+          \node[font=\scriptsize, red, anchor=east] at (axis cs:6.7,8.5) {outlier};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \small
+      \begin{itemize}
+        \item \textcolor{BaseColor}{$L_2$} (Gaussian noise): squares the outlier's residual -- the whole line tilts.
+        \item \textcolor{NatGreen}{$L_1$} (median-like): nearly ignores the outlier -- \structure{robust}.
+        \item \textcolor{PhilOrange}{$L_\infty$} (minimax): the worst point dictates everything
+          (max.\ residual $2.03$) -- for bounded errors, e.\,g.\ manufacturing tolerances.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsubsection{Ridge Regression and Unit Balls}
 
+%> Key point: ridge regression adds the squared L2 norm of x as a penalty; geometrically, the solution is where the
+%> level circles of the data term first touch an L2 ball.
+%>
+%> Overlays (7 steps): 1 the parameter plane (x1, x2) with the unregularized least-squares solution x̂ (dot near (4,
+%> 2)). 2 the orange L2 unit circle. 3 to 6 growing green level circles of the data term around x̂. 7 the first circle
+%> that touches the ball: the contact point lies on the line from the origin to x̂ -- both coefficients shrink, neither
+%> becomes zero.
+%>
+%> Explain the link to the formula: the penalized problem with λ is equivalent to minimizing the data term subject to
+%> ‖x‖ ≤ t for a suitable radius t; larger λ means smaller t. The level sets are circles here because the figure
+%> assumes A^T A proportional to the identity; in general they are ellipses. Closed form and MAP view: Discriminant
+%> Analysis II.
 \begin{frame}
   \frametitle{Ridge Regression and Unit Balls}
 
   \structure{Ridge regression} is defined via the optimization problem
 
   \begin{displaymath}
-    \mbox{minimize} \quad \mat \|A\vec x -\vec b\|_2+\lambda \cdot\|\vec x\|_2
+    \mbox{minimize} \quad \tfrac12\|\mat A\vec x -\vec b\|_2^2+\tfrac{\lambda}{2}\|\vec x\|_2^2
   \end{displaymath}
+  \vspace{-.3cm}
+  {\centering\footnotesize (closed form and MAP view: see \emph{Discriminant Analysis II})\par}
   
   \begin{center}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.52\textheight}{
       \alt<7->{
         \input{\texfigdir/ridge_regression7.pstex_t}
       }{\alt<6>{
@@ -441,17 +1354,29 @@
 
 \subsubsection{Lasso and Unit Balls}
 
+%> Key point: the lasso uses the L1 norm as penalty; the diamond touches the level circles at a corner, so some
+%> coefficients become exactly zero.
+%>
+%> Overlays (6 steps): 1 the least-squares solution x̂. 2 the orange L1 diamond. 3 to 5 the growing green level
+%> circles. 6 the first contact is at the corner (1, 0): x2 is exactly zero -- a sparse solution.
+%>
+%> Why the corner: the corners stick out, so for most positions of x̂ the growing circle hits a corner first. Here the
+%> closest point of the edge line lies outside the edge, so the corner is the closest point of the diamond. Lasso was
+%> introduced by Tibshirani (1996); the name stands for least absolute shrinkage and selection operator.
+%>
+%> Transition: the next three slides show the same effect algebraically.
 \begin{frame}
   \frametitle{Lasso and Unit Balls}
+  \demolink{08_norms}{ridge-lasso-balls}
   
   The \structure{lasso} (Tibshirani 1996) is defined via the optimization problem
   
   \begin{displaymath}
-    \mbox{minimize} \quad \mat \|A\vec x -\vec b\|_2+\lambda \cdot\|\vec x\|_1
+    \mbox{minimize} \quad \tfrac12\|\mat A\vec x -\vec b\|_2^2+\lambda \cdot\|\vec x\|_1
   \end{displaymath}
 
   \begin{center}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.52\textheight}{
       \alt<6>{
         \input{\texfigdir/lasso6.pstex_t}
       }{\alt<5>{
@@ -470,8 +1395,163 @@
 \end{frame}
 
 
+%> Key point: with an orthonormal design the problem decouples, and we can see exactly what each penalty does to a
+%> single coefficient.
+%>
+%> Walk through: orthonormal columns mean A^T A = I (this needs m ≥ d). Then the least-squares solution is simply A^T
+%> b. Expanding the data term gives 1/2 x^T x - x^T A^T b + const, which is 1/2 ‖x - x̂_LS‖² plus a constant: the data
+%> term measures the distance to the least-squares solution. Both penalties are sums over the entries, so each
+%> coefficient is optimized on its own with f(x) = 1/2 (x - x̂_LS)² + penalty(x).
+%>
+%> Ridge: derivative x - x̂_LS + λ x = 0 gives x̂ = x̂_LS / (1 + λ): every coefficient shrinks by the same factor, none
+%> becomes zero.
+%>
+%> Transition: the lasso penalty has a kink, so we need a case distinction.
+\begin{frame}
+  \frametitle{Soft Thresholding vs.\ Shrinkage}
+  \demolink{08_norms}{soft-thresholding}
+
+  \small
+  \begin{itemize}
+    \item To see what ridge and lasso do to a single coefficient, take an \structure{orthonormal design}:
+      the columns of $\mat A\in\real^{m\times d}$ are orthonormal, $\mat A^T\mat A = \mat I$.
+    \item Then the least-squares solution is simply $\hat{\vec x}_{\mathrm{LS}} = (\mat A^T\mat A)^{-1}\mat A^T\vec b = \mat A^T\vec b$,
+      and the data term becomes a distance to it:
+      \begin{displaymath}
+        \tfrac12\|\mat A\vec x-\vec b\|_2^2
+        = \tfrac12\vec x^T\vec x - \vec x^T\mat A^T\vec b + \tfrac12\vec b^T\vec b
+        = \tfrac12\|\vec x-\hat{\vec x}_{\mathrm{LS}}\|_2^2 + \mbox{const}
+      \end{displaymath}
+      (the constant does not depend on $\vec x$).
+    \item Both penalties are sums over the entries, so every coefficient can be optimized on its own.
+      For one entry $x\in\real$ with least-squares value $\hat x_{\mathrm{LS}}$ we minimize
+      \begin{displaymath}
+        f(x) = \tfrac12(x-\hat x_{\mathrm{LS}})^2 + \mbox{penalty}(x).
+      \end{displaymath}
+    \item \textcolor{BaseColor}{Ridge}, penalty $\frac{\lambda}{2}x^2$: set the derivative to zero,
+      $f'(x) = x-\hat x_{\mathrm{LS}}+\lambda x = 0$, which gives $\hat x = \frac{\hat x_{\mathrm{LS}}}{1+\lambda}$.
+      Every coefficient shrinks by the same factor, but none becomes exactly $0$.
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: the kink of |x| at zero catches the minimum whenever the least-squares value is small: |x̂_LS| ≤ λ gives
+%> exactly 0.
+%>
+%> Go through the cases: for x > 0 the slope of |x| is +1, so the minimum is x̂_LS - λ, valid only if that is positive;
+%> for x < 0 symmetrically x̂_LS + λ. If |x̂_LS| ≤ λ, f decreases left of 0 and increases right of 0, so the minimum is
+%> in the kink.
+%>
+%> Figure with λ = 1/2: the orange curve (x̂_LS = 1.5) has its minimum at 1.5 - 0.5 = 1; the blue curve (x̂_LS = 0.3)
+%> has its minimum in the kink at 0.
+%>
+%> The orange dot marks the minimum f(1) = 0.125 + 0.5 = 0.625.
+%> Advanced question: the compact version is the subgradient condition 0 ∈ x - x̂_LS + λ ∂|x|, with ∂|x| = [-1, 1] at x
+%> = 0.
+\begin{frame}
+  \frametitle{Soft Thresholding vs.\ Shrinkage \cont}
+
+  % lambda = 1/2; f(x) = (x - xls)^2/2 + lambda |x|; xls = 1.5: minimum at x = 1.0 (f = 0.625);
+  % xls = 0.3: minimum at the kink x = 0 (f = 0.045)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \textcolor{PhilOrange}{Lasso}, penalty $\lambda|x|$: the slope of $|x|$ is $+1$ for $x>0$ and $-1$ for
+          $x<0$; at $x = 0$ it has a kink and no derivative.
+        \item For $x > 0$: $f'(x) = x-\hat x_{\mathrm{LS}}+\lambda = 0$ gives $x = \hat x_{\mathrm{LS}}-\lambda$.
+          This is a valid (positive) solution only if $\hat x_{\mathrm{LS}} > \lambda$.
+        \item For $x < 0$: likewise $x = \hat x_{\mathrm{LS}}+\lambda$, valid only if $\hat x_{\mathrm{LS}} < -\lambda$.
+        \item If $|\hat x_{\mathrm{LS}}|\le\lambda$, $f$ falls left of $0$ (slope $-\hat x_{\mathrm{LS}}-\lambda\le 0$) and
+          rises right of $0$ (slope $\lambda-\hat x_{\mathrm{LS}}\ge 0$): the minimum sits in the kink, $\hat x = 0$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.2cm, xmin=-1, xmax=2.5, ymin=0, ymax=2, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $f(x)$},
+            domain=-1:2.5, samples=141, legend style={font=\tiny, draw=none, fill=none, at={(0.5,1.03)}, anchor=south},
+            legend cell align=left]
+          \addplot[PhilOrange, very thick] {(x-1.5)^2/2 + 0.5*abs(x)};
+          \addlegendentry{$\hat x_{\mathrm{LS}} = 1.5$: minimum at $1.5-\lambda = 1$}
+          \addplot[BaseColor, very thick] {(x-0.3)^2/2 + 0.5*abs(x)};
+          \addlegendentry{$\hat x_{\mathrm{LS}} = 0.3$: minimum in the kink, $0$}
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1,0.625)};
+          \addplot[only marks, mark=*, mark size=2pt, BaseColor] coordinates {(0,0.045)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $\lambda = \frac12$}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: ridge shrinks, lasso soft-thresholds.
+%>
+%> Plot (λ = 1/2): horizontal axis the least-squares value, vertical axis the regularized value. Dashed gray: no
+%> regularization. Blue ridge: a line through the origin with slope 1/1.5 = 2/3 -- everything shrinks proportionally,
+%> nothing becomes zero. Orange lasso: exactly zero on the interval from -0.5 to 0.5 (brace), outside a line parallel
+%> to the identity, shifted by λ.
+%>
+%> Consequences: the lasso selects variables (small coefficients become exactly zero) but biases large coefficients by
+%> the constant λ. This is the algebraic face of the diamond corner from the lasso picture.
+\begin{frame}
+  \frametitle{Soft Thresholding vs.\ Shrinkage \cont}
+
+  Both rules side by side (here $\lambda = \frac12$):
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[scale only axis, width=4.6cm, height=4.0cm, xmin=-2, xmax=2, ymin=-2, ymax=2, axis lines=middle,
+            tick label style={font=\tiny}, xtick={-2,-1,1,2}, ytick={-2,-1,1,2},
+            xlabel={\scriptsize $\hat x_{\mathrm{LS}}$}, ylabel={\scriptsize $\hat x$},
+            every axis x label/.style={at={(current axis.right of origin)},anchor=north east},
+            legend pos=north west, legend style={font=\tiny, draw=none, fill=white},
+            domain=-2:2, samples=81]
+          \addplot[gray, dashed] {x};
+          \addplot[BaseColor, very thick] {x/1.5};
+          \addplot[PhilOrange, very thick] {(x>0.5)*(x-0.5) + (x<-0.5)*(x+0.5)};
+          \legend{LS, ridge, lasso}
+          \draw[decorate, decoration={brace, mirror, amplitude=3pt}, PhilOrange] (axis cs:-0.5,-0.12) -- (axis cs:0.5,-0.12)
+            node[midway, below=2pt, font=\tiny, inner sep=1pt, text=PhilOrange] {$\hat x = 0$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \small
+      \begin{itemize}
+        \item \textcolor{BaseColor}{Ridge} (\structure{shrinkage}): $\hat x = \frac{\hat x_{\mathrm{LS}}}{1+\lambda}$
+        \item \textcolor{PhilOrange}{Lasso} (\structure{soft thresholding}):
+          \begin{displaymath}
+            \hat x = \begin{cases}
+              \hat x_{\mathrm{LS}}-\lambda & \mbox{if } \hat x_{\mathrm{LS}} > \lambda\\
+              0 & \mbox{if } |\hat x_{\mathrm{LS}}|\le\lambda\\
+              \hat x_{\mathrm{LS}}+\lambda & \mbox{if } \hat x_{\mathrm{LS}} < -\lambda
+            \end{cases}
+          \end{displaymath}
+        \item Ridge shrinks all coefficients, the lasso sets small ones \structure{exactly to $0$} --
+          the algebraic face of the diamond corner above.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsubsection{Compressed Sensing}
 
+%> Key point: with fewer measurements than unknowns, a sparse vector can still be recovered by minimizing its L1 norm.
+%>
+%> Step 1, the bullets: we continue the idea of regularized regression; now the system is underdetermined (m < d), so
+%> infinitely many x fit the data. Define S-sparse: at most S non-zero entries. Click 2: basis pursuit -- minimize ‖x‖₁
+%> subject to A x = b exactly; it can be written as an LP.
+%>
+%> Reading hint: "recovered mostly always" means with high probability, for random measurement matrices and enough
+%> measurements; the optional Geek Breaks quantify this.
+%>
+%> Transition: a concrete example.
 \begin{frame}
   \frametitle{Compressed Sensing}
 
@@ -480,7 +1560,7 @@
     \item Assume we have fewer measurements than required to estimate the parameter vector $\vec x$. \\[.25cm]
     \item Solution of the underdetermined case required. \\[.25cm]
     \item We call a vector $S$-sparse if its support, i.\,e.\ the number of non-zero entries, is less or equal to $S$  \\[.25cm] \pause
-    \item The vector $\vec x$ can be recovered mostly always by solving the convex optimization problem (quadratic programming):
+    \item The vector $\vec x$ can be recovered mostly always by solving the convex optimization problem (linear program, \structure{basis pursuit}):
       \begin{eqnarray*}
         \mbox{minimize}   & &\quad \|\vec x\|_1\\
         \mbox{subject to} & & \quad \mat A\vec x =\vec b.
@@ -489,8 +1569,195 @@
 \end{frame}
 
 
+%> Key point: both solutions fit the ten measurements exactly, but only the L1 solution recovers the true sparse
+%> vector.
+%>
+%> Setup: d = 30 unknowns, only 3 non-zero (x5 = 1, x14 = -0.7, x23 = 0.5), m = 10 random Gaussian measurements.
+%>
+%> Step 1: the true x. Click 2: the minimum L2-norm solution -- all 30 entries non-zero, the energy smeared out; the
+%> peak at index 5 is only about 0.44. Click 3: the minimum L1-norm solution (basis pursuit) -- exactly the true
+%> vector.
+%>
+%> Message: the data cannot decide between the solutions; the norm we minimize is the prior that decides.
+\begin{frame}
+  \frametitle{Compressed Sensing \cont}
+  \demolink{08_norms}{compressed-sensing}
+
+  % d = 30 unknowns, 3 non-zeros x_5 = 1, x_14 = -0.7, x_23 = 0.5; m = 10 measurements,
+  % A ~ N(0,1)/sqrt(m) (numpy default_rng(1)); L1 (basis pursuit, LP): max error 1e-16;
+  % min-L2-norm solution A^T (A A^T)^{-1} b: all 30 entries non-zero, max error 0.56
+  $d = 30$ unknowns, only $S = 3$ non-zero, but just $m = 10$ random measurements $\vec b = \mat A\vec x$:
+
+  \centering
+  \pgfplotsset{stem/.style={scale only axis, width=12cm, height=1.15cm, xmin=0.3, xmax=30.7, ymin=-0.8, ymax=1.15,
+      axis x line=middle, axis y line=left, xtick={1,5,10,14,15,20,23,25,30}, ytick={-0.5,0,0.5,1},
+      tick label style={font=\tiny}, ycomb, mark=*, mark size=1.2pt, thick,
+      title style={font=\scriptsize, at={(0.5,1.0)}, anchor=south, yshift=-2pt}}}
+  \begin{tikzpicture}
+    \begin{axis}[stem, title={true $\vec x$}]
+      \addplot[black] coordinates {(5,1.0) (14,-0.7) (23,0.5)};
+    \end{axis}
+  \end{tikzpicture}\\[-.1cm]
+  \onslide<2->{
+  \begin{tikzpicture}
+    \begin{axis}[stem, title={\textcolor{PhilOrange}{minimum $L_2$-norm} solution: all $30$ entries non-zero}]
+      \addplot[PhilOrange] coordinates {(1,0.198) (2,-0.036) (3,-0.066) (4,0.068) (5,0.435) (6,0.042) (7,-0.185)
+        (8,0.078) (9,0.132) (10,-0.044) (11,-0.121) (12,0.074) (13,0.006) (14,-0.234) (15,-0.043) (16,-0.123)
+        (17,0.042) (18,-0.105) (19,0.095) (20,-0.081) (21,0.086) (22,0.098) (23,0.063) (24,0.115) (25,-0.150)
+        (26,-0.345) (27,0.124) (28,0.048) (29,-0.069) (30,-0.108)};
+    \end{axis}
+  \end{tikzpicture}\\[-.1cm]
+  }
+  \onslide<3->{
+  \begin{tikzpicture}
+    \begin{axis}[stem, title={\textcolor{BaseColor}{minimum $L_1$-norm} (basis pursuit): exact recovery}]
+      \addplot[BaseColor] coordinates {(5,1.0) (14,-0.7) (23,0.5)};
+    \end{axis}
+  \end{tikzpicture}
+  }
+\end{frame}
+
+
+%> Optional Geek Break (about 5 min for the three compressed-sensing slides): if time is short, skip them; the previous
+%> slide already shows the effect.
+%>
+%> Key point: when the solutions form a line (or plane), the L2 ball touches it at a dense point, the L1 diamond at a
+%> sparse corner.
+%>
+%> Figure: d = 2 unknowns, one equation x1 + 2 x2 = 2, all solutions on the gray line. The smallest L2 circle touches
+%> it at (0.4, 0.8) -- both entries non-zero. The smallest L1 diamond touches it at the corner (0, 1) -- x1 is exactly
+%> zero. Same geometry as the lasso, but with an exact constraint instead of a penalty.
+%>
+%> Click 2: the punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Compressed sensing (1/3) Too few equations}
+
+  % one equation a^T x = b in R^2 with a = (1, 2), b = 2: line x_2 = 1 - x_1/2;
+  % min L2: x = a b / ||a||^2 = (0.4, 0.8); min L1: (0, 1) (vertex of the diamond, sparse)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item $m$ measurements $\vec b = \mat A\vec x\in\real^m$ of an unknown $\vec x\in\real^d$, $\mat A\in\real^{m\times d}$,
+          with \structure{fewer equations than unknowns}: $m < d$.
+        \item Then infinitely many $\vec x$ fit the data exactly (a whole line, plane, \ldots\ of solutions) --
+          the data alone cannot decide.
+        \item We need a \structure{prior}: which of the solutions is plausible? Pick the one with the smallest norm:
+          \begin{itemize}
+            \item $L_2$: closest to $\vec 0$ -- spreads the signal over all entries
+            \item $L_1$: the diamond touches the solution set at a corner -- most entries are exactly $0$
+          \end{itemize}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.3, >=stealth, font=\scriptsize]
+        \draw[->, gray] (-1.3,0) -- (2.3,0) node[below] {$x_1$};
+        \draw[->, gray] (0,-1.2) -- (0,1.6) node[left] {$x_2$};
+        \draw[thick, gray] (-1.0,1.5) -- (2.2,-0.1) node[below, align=center] {$x_1 + 2x_2 = 2$};
+        \draw[PhilOrange, thick] (0,0) circle (0.894);
+        \draw[BaseColor, thick] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+        \fill[PhilOrange] (0.4,0.8) circle (1.5pt) node[above right] {$L_2$: $(0.4, 0.8)$};
+        \fill[BaseColor] (0,1) circle (1.5pt) node[above left] {$L_1$: $(0, 1)$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $d = 2$ unknowns, $m = 1$ equation: solutions form a line}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Why here:} when the data leave many answers open, the norm we minimize is our prior -- and
+    decides what we \emph{see}.}
+\end{frame}
+
+%> Optional Geek Break, part 2: the theory.
+%>
+%> Key point: an S-sparse vector is recovered exactly from on the order of S log(d/S) random measurements.
+%>
+%> Bullet 1: the results of Candès, Romberg and Tao and of Donoho, both published in IEEE Transactions on Information
+%> Theory in 2006. The condition is the restricted isometry property: A preserves the lengths of all sparse vectors up
+%> to a small factor; random Gaussian matrices have it with high probability. Bullet 2: sparsity replaces the missing
+%> equations. Bullet 3: application in MRI -- measure only part of k-space and reconstruct with an L1 prior on a
+%> sparsifying transform, giving shorter scans.
+%>
+%> The QR code links to the Rice compressed-sensing resource page. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Compressed sensing (2/3) The theory}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.8\textwidth}
+      \begin{itemize}
+        \item E.\,J.\ Cand\`es, J.\ Romberg, T.\ Tao and D.\,L.\ Donoho (both \emph{IEEE Trans.\ Inf.\ Theory}, 2006):
+          an $S$-sparse $\vec x\in\real^d$ (at most $S$ non-zero entries) is recovered \structure{exactly} by
+          $L_1$ minimization from $m \sim C\,S\log(d/S)$ random measurements $\vec b = \mat A\vec x$,
+          $\mat A\in\real^{m\times d}$ ($C$: a moderate constant; condition: restricted isometry property of $\mat A$).
+        \item Sparsity is the \structure{prior} that replaces the missing equations.
+        \item MRI: measure only part of the Fourier data ($k$-space) and reconstruct with an $L_1$ prior on a
+          sparsifying transform $\Rightarrow$ shorter scans.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.18\textwidth}
+      \centering
+      \geeklink{https://dsp.rice.edu/cs/}{Rice CS resources}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the right norm is a prior -- $L_1$ says ``most coefficients are zero''.}
+\end{frame}
+
+%> Optional Geek Break, part 3: how many measurements are enough?
+%>
+%> Key point: L1 recovery shows a sharp phase transition in the number of measurements.
+%>
+%> Experiment: d = 30, S = 3 random non-zeros, Gaussian A, 400 trials per m. The curve shows the fraction of exact
+%> recoveries: zero up to m = 3, about 0.1 at m = 6, 0.6 at m = 10, and essentially 1 from m = 16 on. The red region m
+%> < 2S = 6: there, two different 3-sparse vectors can produce the same measurements, so no method can recover every
+%> one. L0 (trying all supports) works from m = 2S on, but is combinatorial; convex L1 needs a few more measurements. S
+%> log(d/S) = 3 ln 10 ≈ 6.9 sets the scale.
+%>
+%> Honesty remark: the example two slides back (m = 10) is one of the 60 percent successes. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Compressed sensing (3/3) How many are enough?}
+
+  % basis pursuit (scipy linprog, highs), d = 30, S = 3 Gaussian non-zeros at random positions,
+  % Gaussian A with m rows, 400 trials per m, success = max error < 1e-4 (numpy default_rng(1))
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.42\textwidth}
+      \small
+      \begin{itemize}
+        \item $d = 30$, $S = 3$ random non-zeros, Gaussian $\mat A$, $400$ trials per $m$: does basis pursuit return
+              $\vec x$ exactly?
+        \item $L_0$ (search all supports) recovers \emph{every} $S$-sparse $\vec x$ for $m \ge 2S$ -- but
+              combinatorially.
+        \item $L_1$ is convex and pays a few extra measurements: sharp \structure{phase transition} near
+              $m \approx 10$ ($S\log\frac dS \approx 6.9$).
+        \item The example of \emph{Compressed Sensing \cont} ($m = 10$) is one of the $60\,\%$ successes.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.56\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.4cm, height=5cm, xmin=0.5, xmax=20.5, ymin=0, ymax=1.05, axis lines=left,
+            xtick={2,4,6,8,10,12,14,16,18,20}, ytick={0,0.25,0.5,0.75,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize number of measurements $m$}, ylabel={\scriptsize recovery rate}]
+          \fill[RWRed!8] (axis cs:0.5,0) rectangle (axis cs:6,1.05);
+          \node[RWRed, font=\tiny, align=center] at (axis cs:3.2,0.55) {$m < 2S$: no\\method recovers\\every $S$-sparse $\vec x$};
+          \draw[gray, dashed] (axis cs:10,0) -- (axis cs:10,0.603);
+          \addplot[BaseColor, very thick, mark=*, mark size=1.3pt] coordinates {(1,0.000) (2,0.000) (3,0.000)
+            (4,0.007) (5,0.025) (6,0.100) (7,0.193) (8,0.312) (9,0.475) (10,0.603) (11,0.762) (12,0.835)
+            (13,0.917) (14,0.970) (15,0.980) (16,1.000) (17,0.995) (18,1.000) (19,1.000) (20,1.000)};
+          \node[PhilOrange, font=\scriptsize, anchor=west] at (axis cs:10.3,0.56) {$m=10$: $60\,\%$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} sparsity buys you measurements -- but only above a threshold, and the threshold
+    grows only logarithmically with $d$.}
+\end{frame}
+
+
 \subsection{Convex and Non-Convex Penalty Functions}
 
+%> Key point: we generalize from norms to arbitrary penalty functions φ applied to each residual.
+%>
+%> Read the definition: minimize the sum of φ(r_i) where r = A x - b. Examples: φ(r) = r² gives least squares, φ(r) =
+%> |r| gives L1 regression. The following slides show penalties that are not norms but are useful in practice.
 \begin{frame}
   \frametitle{Penalty Function}
 
@@ -512,6 +1779,11 @@
  \end{frame}
  
  
+%> Key point: φ assigns a cost to each residual, and if φ is convex the whole problem is convex.
+%>
+%> Reason: the residual is an affine function of x, a convex function of an affine function is convex, and a sum of
+%> convex functions is convex. Convex means every local minimum is global, and efficient solvers exist (Optimization
+%> chapter).
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -520,11 +1792,18 @@
   \begin{itemize}
     \item The penalty function $\phi$ assigns \structure{costs} to residuals. \\[.5cm]
     \item If $\phi$ is a convex function, the penalty function approximation problem \\
-      is a convex optimization problem.
+      is a convex optimization problem {\footnotesize (convexity: see \emph{Optimization})}.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: L1 and L2 penalties weigh small and large residuals differently.
+%>
+%> Step 1 shows the formulas, click 2 the plots: the V of |r| and the parabola r².
+%>
+%> Read the two bullets carefully: they are relative to |r| = 1. For |r| < 1, |r| is larger than r², so L1 charges
+%> small residuals more; for |r| > 1, r² grows much faster, so L2 charges large residuals (outliers) more. Pitfall:
+%> where the crossover lies depends on the units of the residuals.
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -537,11 +1816,11 @@
   
   \vspace{-0.5cm}
   \begin{figure}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.38\textheight}{
       \input{\texfigdir/penalty_L1.pstex_t} 
     }
     \hspace{1cm}
-    \resizebox{.4\linewidth}{!}{
+    \resizebox{!}{.38\textheight}{
       \input{\texfigdir/penalty_L2.pstex_t} 
     }
   \end{figure}
@@ -553,6 +1832,12 @@
 \end{frame}
 
 
+%> Key point: the log barrier behaves like r² for small residuals and becomes infinite as |r| approaches a -- a hard
+%> limit on the residual.
+%>
+%> Overlays: each click adds a curve, a = 0.5, 2.0 and 3.5. Point at the vertical walls at ±a. Near zero, -log(1 - u) ≈
+%> u, so the penalty is approximately a² (r/a)² = r². It is convex; barrier functions of this type are also the basis
+%> of interior-point methods. Interpretation: noise that is known to be bounded by a.
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -569,7 +1854,7 @@
   \end{displaymath}     
 
   \begin{figure}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.47\textheight}{
       \alt<3->{
         \input{\texfigdir/penalty_LogBarrier3.pstex_t} 
       }{\alt<2>{
@@ -582,6 +1867,11 @@
 \end{frame}
 
 
+%> Key point: the dead-zone linear penalty ignores residuals up to a and grows linearly beyond.
+%>
+%> Overlays: curves for a = 0.5, 1.0 and 1.5 appear one per click; the flat bottom gets wider. It is convex. Use case:
+%> tolerances -- deviations within the tolerance cost nothing. The same idea appears as the epsilon-insensitive loss in
+%> support vector regression.
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -598,7 +1888,7 @@
   \end{displaymath}
 
   \begin{figure}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.47\textheight}{
       \alt<3->{
         \input{\texfigdir/penalty_DeadZoneLinear3.pstex_t} 
       }{\alt<2>{
@@ -611,6 +1901,11 @@
 \end{frame}
 
 
+%> Key point: the large-error penalty is quadratic up to a and then constant -- very robust, but not convex.
+%>
+%> Overlays: a = 0.5, 1.0 and 1.5. An outlier costs a fixed a² no matter how large it is, so it cannot pull the fit.
+%> Pitfall: the flat part makes the function non-convex (a chord between a point on the parabola and a point on the
+%> plateau lies below the graph), so the problem can have local minima and is hard to solve globally.
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -627,7 +1922,7 @@
   \end{displaymath}
 
   \begin{figure}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.47\textheight}{
       \alt<3->{
         \input{\texfigdir/penalty_LargeError3.pstex_t} 
       }{\alt<2>{
@@ -640,6 +1935,11 @@
 \end{frame}
 
 
+%> Key point: the Huber penalty is quadratic for small residuals and linear for large ones -- convex and robust.
+%>
+%> Overlays: a = 0.5, 1.0 and 1.5. At |r| = a both pieces have value a² and slope 2a, so the function is smooth. Small
+%> residuals are treated like least squares, outliers only linearly like L1. Huber is a standard robust loss; a variant
+%> appears as smooth L1 loss in object detection.
 \begin{frame}
   \frametitle{Penalty Function \cont}
 
@@ -656,7 +1956,7 @@
   \end{displaymath}
 
   \begin{figure}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.47\textheight}{
       \alt<3->{
         \input{\texfigdir/penalty_Huber3.pstex_t} 
       }{\alt<2>{
@@ -669,11 +1969,17 @@
 \end{frame}
 
 
+%> Key point: all penalties in one plot for comparison.
+%>
+%> Each click adds one curve: L1, L2, log barrier, dead zone, large error (dashed), Huber. Ask the students two
+%> questions while it builds up: which ones are convex? (all except the large-error penalty) Which ones charge outliers
+%> the most? (log barrier infinitely, then L2; the large-error penalty least, since it is bounded.)
 \begin{frame}
   \frametitle{Penalty Functions \cont}
+  \demolink{08_norms}{penalty-functions}
 
   \begin{figure}
-    \resizebox{1.0\linewidth}{!}{
+    \resizebox{!}{.73\textheight}{
       \alt<6->{
         \input{\texfigdir/penalty6.pstex_t} 
       }{\alt<5>{
@@ -692,8 +1998,164 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 5 min for the three "Penalty = noise model" slides): if time is short, skip them and only
+%> say the punchline: each penalty is the negative log of a noise density.
+%>
+%> Key point: maximum likelihood with independent residuals turns into minimizing a sum of penalties φ(r) = -log p(r).
+%>
+%> Walk through: r_i = a_i^T x - b_i with a_i^T the i-th row of A; model the residuals as independent with density p. A
+%> good x puts all residuals where p is high, so we maximize the product of densities. The log turns the product into a
+%> sum, the minus sign turns max into min (formula at the bottom).
+%>
+%> Figure: standard normal density with three residuals -0.5, 0.3, 1.2 having densities 0.35, 0.38 and 0.19; the
+%> likelihood is their product, 0.026. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Penalty = noise model (1/3) Likelihood of residuals}
+
+  % standard normal density; residuals -0.5, 0.3, 1.2: p = 0.352, 0.381, 0.194, product 0.026
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Residuals $r_i = \vec a_i^T\vec x - b_i\in\real$, $i = 1,\dots,m$ ($\vec a_i^T$: row $i$ of $\mat A$).
+          We model them as independent noise with a density $p(r)$.
+        \item A good $\vec x$ puts every residual where $p$ is high: maximum likelihood maximizes the product of
+          the densities.
+        \item The logarithm turns the product into a sum, the minus sign turns maximizing into minimizing.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=3.4cm, xmin=-3, xmax=3, ymin=0, ymax=0.48, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize residual $r$}, ylabel={\scriptsize $p(r)$},
+            domain=-3:3, samples=121]
+          \addplot[BaseColor, thick] {exp(-x^2/2)/sqrt(2*pi)};
+          \addplot[PhilOrange, ycomb, mark=*, mark size=1.5pt, thick] coordinates {(-0.5,0.352) (0.3,0.381) (1.2,0.194)};
+          \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:-0.75,0.355) {$0.35$};
+          \node[font=\tiny, PhilOrange, anchor=south] at (axis cs:0.55,0.384) {$0.38$};
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:1.25,0.2) {$0.19$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize Gaussian noise, three residuals:\\ likelihood $0.35\cdot0.38\cdot0.19 = 0.026$}
+    \end{column}
+  \end{columns}
+
+  \small
+  \vspace{.1cm}
+  \begin{displaymath}
+    \argmax_{\vec x}\prod_{i=1}^m p(r_i)
+    = \argmax_{\vec x}\sum_{i=1}^m\log p(r_i)
+    = \argmin_{\vec x}\sum_{i=1}^m\underbrace{-\log p(r_i)}_{\phi(r_i)}
+  \end{displaymath}
+  The \structure{penalty} $\phi(r) = -\log p(r)$ charges each residual by how unlikely it is.
+
+  \punchline{\textbf{Why here:} the penalty functions of this section are not arbitrary -- each one is the negative
+    log of a noise model.}
+\end{frame}
+
+%> Optional Geek Break, part 2: Gaussian and Laplace noise.
+%>
+%> Key point: Gaussian noise gives least squares, Laplace noise gives L1 regression.
+%>
+%> Gaussian with standard deviation σ: -log p = r²/(2σ²) + log(sqrt(2π) σ). Laplace with scale s: -log p = |r|/s +
+%> log(2s). The constants do not depend on x, and the positive factor 1/(2σ²) or 1/s does not change the argmin (as
+%> long as all residuals have the same noise level). What remains is the sum of r_i² or of |r_i|.
+%>
+%> Plot, both with variance 1 and constants dropped: Gaussian r²/2 (blue) and Laplace sqrt(2)|r| (orange). At r = 5 the
+%> Gaussian charges 12.5, the Laplace only 7.1 -- the outlier costs far more under the Gaussian model. Click 2:
+%> punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Penalty = noise model (2/3) Gaussian and Laplace}
+
+  % unit-variance densities: Gaussian sigma = 1 -> r^2/2, Laplace s = 1/sqrt(2) -> sqrt(2)|r|; at r = 5: 12.5 vs 7.07
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Gaussian} noise with standard deviation $\sigma$: $p(r) = \frac{1}{\sqrt{2\pi}\,\sigma}\,e^{-r^2/(2\sigma^2)}$, so
+          \begin{displaymath}
+            \phi(r) = \frac{r^2}{2\sigma^2} + \log\big(\sqrt{2\pi}\,\sigma\big).
+          \end{displaymath}
+        \item \structure{Laplace} noise with scale $s$: $p(r) = \frac{1}{2s}\,e^{-|r|/s}$, so
+          $\phi(r) = \frac{|r|}{s} + \log(2s)$.
+        \item The second terms do not depend on $\vec x$ and drop out of the $\argmin$; so does the positive factor in front.
+          Gaussian noise leaves $\sum_i r_i^2$ (\structure{least squares}), Laplace noise leaves $\sum_i|r_i|$
+          ($L_1$ regression).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.2cm, xmin=-5.5, xmax=5.5, ymin=0, ymax=14, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize residual $r$}, ylabel={\scriptsize $\phi(r)$},
+            domain=-5.5:5.5, samples=111, legend style={font=\tiny, draw=none, fill=none, at={(0.5,1.0)}, anchor=north},
+            legend cell align=left]
+          \addplot[BaseColor, thick] {x^2/2};
+          \addlegendentry{Gaussian: $r^2/2$}
+          \addplot[PhilOrange, thick] {sqrt(2)*abs(x)};
+          \addlegendentry{Laplace: $\sqrt2\,|r|$}
+          \addplot[only marks, mark=*, BaseColor] coordinates {(5,12.5)};
+          \addplot[only marks, mark=*, PhilOrange] coordinates {(5,7.07)};
+          \node[font=\tiny, anchor=east] at (axis cs:4.8,12.5) {$12.5$};
+          \node[font=\tiny, anchor=north east] at (axis cs:4.9,7.07) {$7.1$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize variance $1$ ($\sigma = 1$, $s = 1/\sqrt2$), constants dropped: an outlier at $r = 5$ costs far
+        more under the Gaussian}
+    \end{column}
+  \end{columns}
+
+  \punchline{The constant tells us nothing about $\vec x$ -- only the shape of $-\log p$ decides the fit.}
+\end{frame}
+
+%> Optional Geek Break, part 3: the dictionary between penalties and noise models.
+%>
+%> Key point: picking a norm is picking a probability model.
+%>
+%> Plot: both densities with variance 1; Laplace (orange) has the sharper peak and the heavier tails. Bullets: r² goes
+%> with Gaussian, |r| with Laplace, Huber with a Gaussian core and Laplace tails, the log barrier with noise bounded by
+%> a. The same holds for the parameters: ridge = Gaussian prior, lasso = Laplace prior, whose MAP estimate is sparse.
+%> Heavy tails make outliers expected, hence the robust L1 fit in Three Norms, Three Lines.
+%>
+%> Subtle point if asked: samples drawn from a Laplace prior are not sparse; the sparsity comes from taking the MAP
+%> estimate (the mode) of a density with a kink at zero. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Penalty = noise model (3/3) Gaussian vs.\ Laplace}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.2cm, xmin=-4, xmax=4, ymin=0, ymax=0.75, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $r$}, ylabel={\scriptsize $p(r)$},
+            domain=-4:4, samples=161, legend style={font=\tiny, draw=none, fill=none, at={(0.98,0.98)}, anchor=north east}]
+          \addplot[BaseColor, thick] {exp(-x^2/2)/sqrt(2*pi)};
+          \addplot[PhilOrange, thick] {exp(-sqrt(2)*abs(x))/sqrt(2)};
+          \legend{Gaussian, Laplace}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize both with variance $1$: Laplace has the sharper peak and the heavier tails}
+    \end{column}
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item Each penalty of this section is a noise model: $r^2\leftrightarrow$ Gaussian, $|r|\leftrightarrow$ Laplace,
+          Huber $\leftrightarrow$ Gaussian core with Laplace tails, log barrier $\leftrightarrow$ bounded noise $|r|<a$.
+        \item The same holds for the parameters: ridge = Gaussian prior (see \emph{Discriminant Analysis II}),
+          lasso = Laplace prior on $\vec x$ $\Rightarrow$ sparse MAP estimate.
+        \item Heavy tails make outliers ``expected'' $\Rightarrow$ robust fit (\emph{Three Norms, Three Lines}).
+      \end{itemize}
+          \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} picking a norm is picking a probability model -- minimize distances, think densities.}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Use this slide to summarize the chapter. Step 1: vector and matrix norms, the important norms L1, L2, L-infinity and
+%> L_P, and their unit balls. Click 2: regression in different norms goes from a closed form (L2) to LPs (L1,
+%> L-infinity); regularized regression goes from a closed form (ridge) over a QP (lasso) to combinatorial optimization
+%> (L0). This is why the course needs the optimization chapters that follow.
 \begin{frame}
   \frametitle{Lessons Learned}
 
@@ -711,6 +2173,9 @@
 
 \subsection{Further Readings}
 
+%> Point to the books: Golub and Van Loan for matrix norms and numerical least squares, Trefethen and Bau for
+%> projections, QR and SVD, and Boyd and Vandenberghe for linear programs and penalty-function approximation; the Boyd
+%> book is freely available at the link on the slide.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -724,26 +2189,33 @@
     \item S.~Boyd, L.~Vandenberghe: \\
       \structure{Convex Optimization}, \\
       Cambridge University Press, 2004. \\
-      \point{\small \url{http://www.stanford.edu/~boyd/cvxbook/}} \\
+      \point{\small \url{https://web.stanford.edu/~boyd/cvxbook/}} \\
   \end{itemize}
 \end{frame}
 
 
+%> For students interested in compressed sensing: the Rice University resource page collects papers and tutorials, and
+%> the slide also links the 2009 Duke workshop. Optional reading, not exam material beyond what was shown.
 \begin{frame}
   \frametitle{Further Readings \cont}
 
   \begin{itemize}
-    \item Compressed sensing is one of the most recent hot topics in pattern recognition and image processing. An excellent source is: \\[.3cm]
-      \centerline{\structure{\url{http://www.dsp.ece.rice.edu/cs}}}
+    \item Compressed sensing has become a standard tool in signal and image processing (e.g. faster MRI). An excellent source is: \\[.3cm]
+      \centerline{\structure{\url{https://dsp.rice.edu/cs/}}}
       \vspace{.3cm}
-      or the recent workshop on compressed sensing at Duke University: \\[.3cm]
-    \structure{\url{http://people.ee.duke.edu/\%7Elcarin/compressive-sensing-workshop.html}}.
+      or the 2009 workshop on compressed sensing at Duke University: \\[.3cm]
+    \structure{\url{https://people.ee.duke.edu/~lcarin/compressive-sensing-workshop.html}}.
   \end{itemize}
 \end{frame}
 
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation; give the students a minute to think about each. Short answers: L_p
+%> works coordinate by coordinate, L_P is L2 after a linear transformation (ellipse as unit ball). Unit balls: square,
+%> rounded square, disc, diamond, and for L0 just the axes. L1 gives sparse solutions and is still convex (unlike L0).
+%> Convexity is the key property of a penalty (global optimum, efficient solvers); different penalties encode different
+%> noise models and robustness to outliers.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

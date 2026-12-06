@@ -2,12 +2,31 @@
 \def\MI{\mathop{\mathsf{MI}}}
 \def\KL{\mathop{\mathsf{D}_{\mathsf{KL}}}}
 
+%> This chapter is about Independent Component Analysis (ICA): recovering hidden source signals from observed
+%> linear mixtures when neither the sources nor the mixing matrix are known.
+%>
+%> Why it matters: it shows that the only assumption needed is statistical independence plus non-Gaussianity of the
+%> sources, and it goes one step beyond PCA and whitening, which only use second-order statistics. The chapter
+%> moves from motivation, via whitening and the role of non-Gaussianity, to the estimation algorithm and three
+%> measures of non-Gaussianity (kurtosis, negentropy, mutual information).
 \section{Independent Component Analysis}
+%% footer title: Independent Components
 
 \subsection{Motivation}
 
+%> Key point: the cocktail-party problem is the standard motivating example for ICA: two microphones record two
+%> different weighted sums of two speakers.
+%>
+%> Walk through it: two microphones at different positions record time signals x_1(t) and x_2(t). Step 2 reveals
+%> that each recording is a weighted sum of the two speakers s_1(t) and s_2(t). Step 3 reveals the two mixing
+%> equations. Point out that the weights a_ij depend on the distances between microphone i and speaker j, so the
+%> two microphones see different mixtures.
+%>
+%> Ask the audience: you are given only x_1 and x_2 -- can you get back s_1 and s_2? That is the task of the whole
+%> chapter.
 \begin{frame}
   \frametitle{Cocktail-Party Problem}
+  \demolink{19_ica}{cocktail-party}
 
   \begin{ovalblock}{Example}
   
@@ -29,6 +48,15 @@
 \end{frame}
 
 
+%> Key point: if the mixing weights were known, unmixing would just be solving a linear system; the difficulty is
+%> that the a_ij are unknown, too.
+%>
+%> Step 1: emphasize the simplification -- an instantaneous linear mixture, no time delays, no echoes, no filtering
+%> (a real room would give convolutive mixtures). Step 2: with known a_ij, two equations and two unknowns per time
+%> point, solved by inverting the 2x2 matrix. Step 3: but we know neither A nor s -- we must estimate both from the
+%> observations only. This is why it is also called blind source separation.
+%>
+%> Transition: next, a listening demo of what ICA achieves.
 \begin{frame}
   \frametitle{Cocktail-Party Problem}
 
@@ -50,6 +78,16 @@
 \mode<presentation>{
 
 
+%> Key point: an audio demo -- two original sources, the two microphone mixtures, and the two signals reconstructed
+%> by ICA.
+%>
+%> Step 1 shows the original sources (a speaker and a piano); click the icons to play them. Step 2 shows the two
+%> microphone recordings, in which both sources are audible at the same time. Step 3 shows the reconstructed
+%> sources. Point out that the reconstructions may come out in a different order and with different loudness than
+%> the originals -- this is the scaling and permutation ambiguity of ICA, discussed later in the chapter.
+%>
+%> Practical note: the sound files are embedded in the PDF version (movie links to the audio folder); in the
+%> PowerPoint version they may not play. If they do not, just describe the demo and move on.
 \begin{frame}
   \frametitle{Cocktail-Party Problem}
 
@@ -87,6 +125,14 @@
 }
 
 
+%> Key point: the same unmixing principle is useful far beyond audio.
+%>
+%> Go through the list briefly: speech signal recovery in telecommunications; separating mixed images, e.g. in MRI
+%> and fMRI; EEG and MEG, where every sensor on the head picks up a mixture of many brain sources and artifacts;
+%> feature extraction (ICA basis functions as features); multispectral image analysis, where each spectral band is
+%> a mixture of material signatures.
+%>
+%> Transition: the next slides show two examples, natural images and MEG.
 \begin{frame}
   \frametitle{Cocktail-Party Problem}
 
@@ -107,19 +153,37 @@
 \end{frame}
 
 
+%> Key point: ICA can separate mixed images just like mixed sounds.
+%>
+%> Walk through the figure top to bottom: the top row shows the source images (natural images and a noise image),
+%> the middle row the observed inputs, each a different linear mixture of all sources (the arrows indicate the
+%> mixing weights), and the bottom row the outputs after unmixing. Point out that the outputs match the sources up
+%> to order and, possibly, contrast inversion (sign) -- again the ICA ambiguities.
+%>
+%> The figure is from Isomura and Toyoizumi (Sci Rep 2016), who use a local, biologically plausible learning rule;
+%> the details of their rule are not part of the lecture. Note: the title carries a continuation mark although
+%> there is no preceding slide with this title -- just ignore it.
 \begin{frame}
-  \frametitle{Separate Natural Images\cont}
+  \frametitle{Separate Natural Images \cont}
 
   \begin{figure}
             \copyrightbox[b]{
       \makebox[.6\linewidth]{
-          \includegraphics[width=0.70\linewidth]{\pngdir/fig6.\png}
+          \includegraphics[width=0.70\linewidth,height=.68\textheight,keepaspectratio]{\pngdir/fig6.\png}
       }
     }{Isomura, T., Toyoizumi, T. \href{https://doi.org/10.1038/srep28073}{A Local Learning Rule for Independent Component Analysis. Sci Rep 6, 28073 (2016)}}
     %\caption{Final reconstructed images.}
   \end{figure}
 \end{frame}
 
+%> Key point: in MEG, the recorded channels contain brain activity mixed with artifacts, and ICA can separate them.
+%>
+%> Walk through the figure: each trace is one MEG channel over time. The bars at the top mark periods in which the
+%> subject was asked to produce artifacts (for example eye movements, blinking, biting); you can see these segments
+%> as large deflections in many channels at once. The caption says principle of MEG acquisition, but what is shown
+%> is really the raw recordings contaminated by artifacts.
+%>
+%> Transition: the next slide shows what ICA extracts from these recordings.
 \begin{frame}
   \frametitle{MEG: Recovery of Brain Activity}
 
@@ -127,7 +191,7 @@
     %\includegraphics[width=0.6\linewidth]{\pngdir/ica_meg.\png}
     \copyrightbox[b]{
       \makebox[.6\linewidth]{
-          \includegraphics[width=0.55\linewidth]{\pngdir/ica_meg.\png}
+          \includegraphics[width=0.55\linewidth,height=.62\textheight,keepaspectratio]{\pngdir/ica_meg.\png}
       }
     }{R. Vigário, V. Jousmäki, M. Hämäläinen, R. Hari, E. Oja. \href{https://papers.nips.cc/paper/1466-independent-component-analysis-for-identification-of-artifacts-in-magnetoencephalographic-recordings.pdf}{``Independent component analysis for identification of artifacts in magnetoencephalographic recordings, Advances in Neural Information Processing Systems''}}
     \caption{Principle of MEG acquisition.}
@@ -135,6 +199,16 @@
 \end{frame}
 
 
+%> Key point: ICA turns the contaminated recordings into components, several of which correspond to individual
+%> artifact sources.
+%>
+%> Point at the rows: each row is one estimated independent component with its time course and, to the left, its
+%> spatial field pattern on the head. Some components are clearly artifacts (they are active only during the marked
+%> artifact periods or look like a heart beat), others are rhythmic. Once identified, artifact components can be
+%> removed and the remaining components mixed back to obtain cleaned data. This is still a standard preprocessing
+%> step in EEG and MEG analysis today.
+%>
+%> Do not go into the details of each component; the message is the separation principle.
 \begin{frame}
   \frametitle{MEG: Recovery of Brain Activity \cont}
 
@@ -142,7 +216,7 @@
     %\includegraphics[height=0.8\textheight]{\pngdir/ica_meg_est.\png}
         \copyrightbox[b]{
       \makebox[.6\linewidth]{
-          \includegraphics[height=0.7\textheight]{\pngdir/ica_meg_est.\png}
+          \includegraphics[height=0.58\textheight]{\pngdir/ica_meg_est.\png}
       }
     }{R. Vigário, V. Jousmäki, M. Hämäläinen, R. Hari, E. Oja. \href{https://papers.nips.cc/paper/1466-independent-component-analysis-for-identification-of-artifacts-in-magnetoencephalographic-recordings.pdf}{``Independent component analysis for identification of artifacts in magnetoencephalographic recordings, Advances in Neural Information Processing Systems''}}
     \caption{Recovered signals.}
@@ -150,6 +224,15 @@
 \end{frame}
 
 
+%> Key point: the only statistical assumption ICA needs is that the sources s_i(t) are statistically independent at
+%> each time point.
+%>
+%> Explain: we use statistical properties of the sources to estimate the mixing weights a_ij. It is surprising that
+%> independence alone (together with non-Gaussianity, which comes later) is enough. Note that we do not use the
+%> time structure at all: samples at different times are treated as independent draws of the same random vector.
+%> The framework was formulated by Herault and Jutten in the 1980s and early 1990s under the name ICA.
+%>
+%> Transition: we now write the problem as a latent variable model.
 \begin{frame}
   \frametitle{Common Framework}
 
@@ -172,6 +255,16 @@
 
 \subsection{Latent Variables and Factor Analysis}
 
+%> Key point: ICA is a latent variable model x = A s, with a constant mixing matrix A and independent latent
+%> components s_j.
+%>
+%> Step 1: forget the time index; each observed mixture x_i is a random variable, and the samples over time are
+%> draws of it. Step 2: each component s_j is also a random variable, and x_i is the weighted sum of the s_j over j
+%> = 1..m. Step 3: in matrix notation x = A s. Stress that both A and s are unknown and must be estimated from
+%> samples of x only -- the model is bilinear in the unknowns, which is what makes it hard.
+%>
+%> This is the same structure as factor analysis; the difference is the assumption on the latent variables
+%> (independent and non-Gaussian instead of Gaussian).
 \begin{frame}
   \frametitle{Latent Variables and Factor Analysis}
 
@@ -202,8 +295,19 @@
 \end{frame}
 
 
+%> Key point: a first idea is to reuse the whitening transform from Discriminant Analysis I, which also produces a
+%> latent representation.
+%>
+%> Walk through the steps: assume zero mean (centre the data first). Step 2: the covariance Σ = E{x x^T} has the
+%> eigendecomposition U D U^T, with orthogonal U (eigenvectors) and diagonal D (eigenvalues). Step 3: its inverse
+%> is U D^(-1) U^T, which can be written as (U D^(-1/2)) times I times (U D^(-1/2))^T. Step 4: this suggests the
+%> mapping x-tilde = D^(-1/2) U^T x: rotate into the eigenvector basis, then scale each axis by one over the
+%> standard deviation.
+%>
+%> Transition: next slide shows what this mapping does to the covariance.
 \begin{frame}
   \frametitle{First Approach: Decorrelation}
+  \demolink{19_ica}{whitening}
 
   Assuming $\vec{\bar{x}} = \vec{0}$, we already know a latent variable representation \\
   (see chapter \emph{Discriminant Analysis I}). \\[.5cm] \pause 
@@ -229,6 +333,15 @@
 \end{frame}
 
 
+%> Key point: the whitening transform yields uncorrelated components with unit variance, i.e. covariance I.
+%>
+%> Step 2 reveals the first property: the components of x-tilde are uncorrelated. Step 3 starts the derivation that
+%> the covariance is the identity; the following steps reveal it line by line: insert the mapping, pull the
+%> constant matrices out of the expectation, replace E{x x^T} by U D U^T, use U^T U = I twice, and finally D^(-1/2)
+%> D D^(-1/2) = I.
+%>
+%> Possible question: why is it called whitening? Because, like white noise, all directions have the same variance
+%> and no correlations.
 \begin{frame}
   \frametitle{First Approach: Decorrelation}
 
@@ -236,7 +349,8 @@
   \begin{displaymath}
     \vec{\tilde{x}} = \mat D^{-\frac{1}{2}} \mat U^T \vec x
   \end{displaymath}
-  is called \structure{\textit{Whitening Transform}}. \\[0.3cm] \pause
+  is called \structure{\textit{Whitening Transform}}
+  {\footnotesize (whitening transform and its figure: see \emph{Discriminant Analysis I})}. \\[0.3cm] \pause
 
   It has some \structure{interesting properties}:
 
@@ -256,6 +370,16 @@
 \end{frame}
 
 
+%> Key point: whitened data are not yet the independent components, because whitening is only unique up to a
+%> rotation.
+%>
+%> Explain: one could simply take x-tilde as the estimate of s, but that gives poor results. Step 2 reveals the
+%> problem: take any orthogonal matrix R and define x-hat = R x-tilde. The following steps show E{x-hat x-hat^T} =
+%> R I R^T = I, so x-hat is just as white as x-tilde. Second-order statistics cannot distinguish between all these
+%> rotated versions.
+%>
+%> Pitfall: students often think PCA or whitening already separates sources. It only removes correlations; the
+%> remaining rotation must be found with higher-order statistics, which is the rest of the chapter.
 \begin{frame}
   \frametitle{First Approach: Decorrelation}
 
@@ -281,6 +405,16 @@
 
 \input{nextTime.tex}
 
+%> Key point: independence is a much stronger condition than uncorrelatedness: it constrains all cross-moments, not
+%> just the covariances.
+%>
+%> Observations first: uncorrelatedness only fixes second-order cross-moments; independence fixes all of them. Step
+%> 2 reveals the derivation for two independent variables y_1, y_2 and arbitrary functions h_1, h_2: write the
+%> expectation as a double integral, factor the joint density into p(y_1) p(y_2) because of independence, separate
+%> the integrals, and obtain E{h_1(y_1) h_2(y_2)} = E{h_1(y_1)} E{h_2(y_2)}.
+%>
+%> Emphasize: this must hold for every pair of functions h_1, h_2 -- that gives many more equations than the
+%> covariance alone. With h_1 and h_2 the identity you get back uncorrelatedness as a special case.
 \begin{frame}
   \frametitle{Second Approach: Independence}
 
@@ -303,6 +437,14 @@
 \end{frame}
 
 
+%> Key point: the extra moment conditions identify A, except when the sources are Gaussian -- so ICA needs non-
+%> Gaussian sources.
+%>
+%> Explain: a Gaussian distribution is fully determined by its mean and covariance, so it has no higher-order
+%> information beyond second order. After whitening, Gaussian independent components can only be determined up to a
+%> rotation. Therefore the standard ICA assumptions are: the s_i are independent and non-Gaussian.
+%>
+%> Transition: the next slide visualizes why the Gaussian hides its axes while a uniform distribution reveals them.
 \begin{frame}
   \frametitle{Second Approach: Independence}
 
@@ -321,6 +463,283 @@
 \end{frame}
 
 
+%> Key point: after whitening, a Gaussian cloud looks identical under every rotation, while a uniform square
+%> visibly tilts -- only higher-order statistics see the rotation.
+%>
+%> Walk through the four panels: top row, a whitened Gaussian before and after a 30 degree rotation R: the circular
+%> contour lines are unchanged, only the axis arrows (orange) are rotated, so nothing in the data tells you which
+%> axes are the sources. Bottom row, a whitened uniform distribution on a square: after rotation the square is
+%> tilted, and its corners reveal the source axes. All four panels have the same covariance I.
+%>
+%> Transition: the following optional Geek Break makes this precise; otherwise continue with Uncorrelated but
+%> Dependent.
+\begin{frame}
+  \frametitle{Rotation: Gaussian vs.\ Uniform}
+  \demolink{19_ica}{independence}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.58\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=.5, >=stealth]
+      % row 1: whitened Gaussian, before / after rotation
+      \begin{scope}[shift={(0,3)}]
+        \fill[BaseColor!10] (0,0) circle (2.2); \fill[BaseColor!25] (0,0) circle (1.4); \fill[BaseColor!45] (0,0) circle (.7);
+        \draw[BaseColor] (0,0) circle (.7) (0,0) circle (1.4) (0,0) circle (2.2);
+        \draw[->, thick] (0,0) -- (1.7,0); \draw[->, thick] (0,0) -- (0,1.7);
+      \end{scope}
+      \draw[->, very thick, gray] (2.8,3) -- node[above, font=\scriptsize, text=black]{$\mat R$, $30^\circ$} (4.6,3);
+      \begin{scope}[shift={(7.4,3)}]
+        \fill[BaseColor!10] (0,0) circle (2.2); \fill[BaseColor!25] (0,0) circle (1.4); \fill[BaseColor!45] (0,0) circle (.7);
+        \draw[BaseColor] (0,0) circle (.7) (0,0) circle (1.4) (0,0) circle (2.2);
+        \draw[->, thick, PhilOrange, rotate=30] (0,0) -- (1.7,0); \draw[->, thick, PhilOrange, rotate=30] (0,0) -- (0,1.7);
+      \end{scope}
+      % row 2: whitened uniform square, before / after rotation
+      \begin{scope}[shift={(0,-2.6)}]
+        \draw[BaseColor, thick, fill=BaseColor!25] (-1.732,-1.732) rectangle (1.732,1.732);
+        \draw[->, thick] (0,0) -- (1.7,0); \draw[->, thick] (0,0) -- (0,1.7);
+      \end{scope}
+      \draw[->, very thick, gray] (2.8,-2.6) -- node[above, font=\scriptsize, text=black]{$\mat R$, $30^\circ$} (4.6,-2.6);
+      \begin{scope}[shift={(7.4,-2.6)}, rotate=30]
+        \draw[BaseColor, thick, fill=BaseColor!25] (-1.732,-1.732) rectangle (1.732,1.732);
+        \draw[->, thick, PhilOrange] (0,0) -- (1.7,0); \draw[->, thick, PhilOrange] (0,0) -- (0,1.7);
+      \end{scope}
+      \node[font=\scriptsize, anchor=east, align=right] at (-2.4,3) {Gaussian \\ $\mathcal N(\vec{\tilde x}; \vec 0, \mat I)$};
+      \node[font=\scriptsize, anchor=east, align=right] at (-2.4,-2.6) {uniform \\ square};
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{.4\textwidth}
+    \begin{itemize}
+      \item All four panels have the \structure{same covariance} $\mat I$ (whitened data)
+      \item Gaussian: the rotated density is \structure{identical} -- no statistic can tell which axes are the sources
+      \item Uniform: the square visibly \structure{tilts} -- the corners (4th-order moments) reveal the axes
+    \end{itemize}
+    \vspace{.2cm}
+    {\footnotesize (whitening: see \emph{Discriminant Analysis I})}
+  \end{column}
+  \end{columns}
+
+  \vspace{.1cm}
+  \begin{center}
+    \small Same covariance $\mat I$ in all four panels -- only \structure{higher-order statistics} see the rotation.
+  \end{center}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for all three slides): why Gaussian sources cannot be separated. If time is
+%> short, skip all three and just state the result: at most one source may be Gaussian.
+%>
+%> Key point (1/3): the whitened Gaussian density depends only on the length of x-tilde, and rotations do not
+%> change lengths.
+%>
+%> Walk through: the density is (2π)^(-n/2) exp(-x-tilde^T x-tilde / 2). For a rotation R with R^T R = I, the
+%> length of R x-tilde equals the length of x-tilde, so the density value is the same; R x-tilde is again a product
+%> of 1-D Gaussians, i.e. every rotated version looks independent. Right figure: the point (1.2, 0.5) and its 30
+%> degree rotation have the same density 0.068 in the Gaussian; in the uniform square the rotated corner point
+%> falls outside the square, so the density jumps from 1/12 to 0.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gaussian sources (1/3) Rotations are invisible}
+
+  % rotation by 30 deg: Gaussian point (1.2, 0.5) -> (0.789, 1.033), both length 1.3, density 0.068 each;
+  % uniform square |s_i| <= sqrt3: corner point (1.5, 1.5) -> (0.549, 2.049), outside (density 1/12 -> 0)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} whitening leaves an unknown rotation (\emph{First Approach: Decorrelation}).
+          For Gaussian sources ICA cannot find it -- why?
+        \item Whitened Gaussian data $\vec{\tilde x}\in\real^n$ ($n$ mixtures): the density depends only on the length,
+          \begin{displaymath}
+            p(\vec{\tilde x}) = (2\pi)^{-\frac n2}\exp\big(-\tfrac12\,\vec{\tilde x}^T\vec{\tilde x}\big)
+          \end{displaymath}
+        \item A rotation $\mat R\in\real^{n\times n}$ ($\mat R^T\mat R = \mat I$) keeps lengths:
+          $(\mat R\vec{\tilde x})^T\mat R\vec{\tilde x} = \vec{\tilde x}^T\mat R^T\mat R\vec{\tilde x} = \vec{\tilde x}^T\vec{\tilde x}$.
+        \item Same density for $\mat R\vec{\tilde x}$, still a product of 1-D Gaussians: \emph{every} rotation looks independent.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.56, >=stealth, font=\scriptsize]
+        \fill[BaseColor!10] (0,0) circle (2.3); \fill[BaseColor!25] (0,0) circle (1.3); \fill[BaseColor!45] (0,0) circle (.6);
+        \draw[BaseColor] (0,0) circle (1.3);
+        \draw[->, gray] (-2.5,0) -- (2.6,0); \draw[->, gray] (0,-2.5) -- (0,2.6);
+        \fill (1.2,0.5) circle (2.2pt) node[right] {$\vec{\tilde x}$};
+        \fill[PhilOrange] (0.789,1.033) circle (2.2pt) node[above left=-2pt] {$\mat R\vec{\tilde x}$};
+        \node[align=center] at (0,-3.1) {Gaussian: both \\ density $0.068$};
+        \begin{scope}[xshift=5.4cm]
+          \fill[BaseColor!25] (-1.732,-1.732) rectangle (1.732,1.732);
+          \draw[BaseColor, thick] (-1.732,-1.732) rectangle (1.732,1.732);
+          \draw[->, gray] (-2.3,0) -- (2.3,0); \draw[->, gray] (0,-2.3) -- (0,2.6);
+          \fill (1.5,1.5) circle (2.2pt) node[below left=-2pt] {$\vec{\tilde x}$};
+          \fill[PhilOrange] (0.549,2.049) circle (2.2pt) node[right] {$\mat R\vec{\tilde x}$};
+          \node[align=center] at (0,-3.1) {uniform: $\frac1{12}$ vs.\ \\ $0$ (outside)};
+        \end{scope}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $\mat R$: rotation by $30^\circ$ (see also \emph{Rotation: Gaussian vs.\ Uniform})\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the Gaussian density only sees the length of $\vec{\tilde x}$ -- and rotations do not change lengths.}
+\end{frame}
+
+%> Optional Geek Break, part 2/3. Key point: for non-Gaussian sources a simple fourth-order test detects the
+%> rotation angle; for Gaussian sources the test is zero for every angle.
+%>
+%> Walk through: rotate two independent unit-variance sources with kurtosis κ by θ. The outputs y_1, y_2 stay
+%> uncorrelated with unit variance. Use the test from Second Approach: Independence with h_1 = h_2 = square:
+%> E{y_1^2 y_2^2} - E{y_1^2} E{y_2^2} = (κ/2) sin^2(2θ). It is zero only at 0 and 90 degrees, the true axes, unless
+%> κ = 0. Plot: Laplace sources (κ = +3) give a positive bump up to 1.5 at 45 degrees, uniform sources (κ = -1.2) a
+%> negative one down to -0.6, Gaussian sources the flat dashed line at zero.
+%>
+%> The value -0.6 at 45 degrees for uniform sources matches the example on the slide Uncorrelated but Dependent
+%> (0.4 - 1).
+\begin{frame}[t,geekbreak]{\geekbreak}{Gaussian sources (2/3) A test for dependence}
+
+  % y = R(theta) s, s_1, s_2 i.i.d., unit variance, kurtosis kappa: E{y1^2 y2^2} - 1 = kappa/2 sin^2(2 theta)
+  % (Monte Carlo check, 400000 samples: uniform at 30 deg -0.448 vs. -0.450, at 45 deg -0.599 vs. -0.600; Gaussian -0.002)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Two independent sources $s_1, s_2$ (unit variance, kurtosis $\kappa$, see \emph{Kurtosis}), rotated by
+          an angle $\theta$: $y_1 = s_1\cos\theta - s_2\sin\theta$, $y_2 = s_1\sin\theta + s_2\cos\theta$ --
+          still uncorrelated, unit variance.
+        \item Test for dependence (\emph{Second Approach: Independence} with $h_1 = h_2 = (\cdot)^2$):
+          \begin{displaymath}
+            E\{y_1^2y_2^2\} - E\{y_1^2\}\,E\{y_2^2\} = \tfrac{\kappa}{2}\,\sin^2(2\theta)
+          \end{displaymath}
+          (expand, use $E\{s_k^4\} = 3+\kappa$; $45^\circ$: \emph{Uncorrelated but Dependent})
+        \item $\kappa\neq 0$: zero only at $0^\circ$ and $90^\circ$, the true axes. Gaussian: zero for every $\theta$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, axis lines=left, xmin=0, xmax=90, ymin=-0.8, ymax=2.1,
+            xtick={0,45,90}, ytick={-0.6,0,0.5,1,1.5}, tick label style={font=\tiny},
+            xlabel={\scriptsize rotation $\theta$ [$^\circ$]}, ylabel={\scriptsize $E\{y_1^2y_2^2\} - 1$},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.5,1)}, anchor=north, legend columns=3},
+            legend cell align=left]
+          \addplot[very thick, NatGreen!70!black, smooth] coordinates {(0,0.000) (5,0.045) (10,0.175) (15,0.375) (20,0.620) (25,0.880) (30,1.125) (35,1.325) (40,1.455) (45,1.500) (50,1.455) (55,1.325) (60,1.125) (65,0.880) (70,0.620) (75,0.375) (80,0.175) (85,0.045) (90,0.000)};
+          \addlegendentry{Laplace}
+          \addplot[very thick, BaseColor, smooth] coordinates {(0,0.000) (5,-0.018) (10,-0.070) (15,-0.150) (20,-0.248) (25,-0.352) (30,-0.450) (35,-0.530) (40,-0.582) (45,-0.600) (50,-0.582) (55,-0.530) (60,-0.450) (65,-0.352) (70,-0.248) (75,-0.150) (80,-0.070) (85,-0.018) (90,0.000)};
+          \addlegendentry{uniform}
+          \addplot[very thick, gray, dashed] coordinates {(0,0) (90,0)};
+          \addlegendentry{Gaussian}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $\kappa = +3$ (Laplace), $-1.2$ (uniform), $0$ (Gaussian)\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} for non-Gaussian sources, independence pins down the angle; for Gaussian ones every angle
+    passes the test.}
+\end{frame}
+
+%> Optional Geek Break, part 3/3. Key point: the Darmois-Skitovich theorem makes the Gaussian exception exact: if
+%> two linear mixtures of independent sources are independent, every source appearing in both must be Gaussian.
+%>
+%> Read it as ICA: if our outputs are independent and still share a source, that shared source can only be
+%> Gaussian; non-Gaussian sources are necessarily separated. Comon (1994) concluded that ICA is identifiable up to
+%> scaling and order if at most one source is Gaussian. Right figure: s_1 uniform, s_2 Gaussian; after a 30 degree
+%> rotation the stripe pattern is visibly tilted -- the one uniform source still reveals the axes, and the single
+%> Gaussian direction is simply the one left over.
+%>
+%> Punchline: non-Gaussianity is not a nuisance, it is the signal ICA uses.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gaussian sources (3/3) The theorem}
+
+  % stripe: s_1 uniform on [-sqrt3, sqrt3], s_2 Gaussian; bands of width 0.5, shade = exp(-c^2/2) at the band centre c
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item More than a property of kurtosis: \structure{Darmois--Skitovich theorem} (1953). Independent $s_1,\dots,s_n$,
+          two mixtures $y_1 = \sum_k a_k s_k$, $y_2 = \sum_k b_k s_k$. If $y_1, y_2$ are independent, then every $s_k$ that
+          appears in both ($a_k b_k\neq 0$) is Gaussian.
+        \item ICA reading: independent outputs that still share a source can only share \emph{Gaussian} sources.
+          Non-Gaussian sources: independent $\Rightarrow$ separated.
+        \item Comon (1994): ICA is identifiable up to scaling and order if \structure{at most one} source is Gaussian --
+          the last direction is the one left over (right).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.5, font=\scriptsize]
+        \foreach \dx/\ang in {0/0, 6/30} {
+          \begin{scope}[xshift=\dx cm, rotate=\ang]
+            \foreach \c/\o in {-2.75/0.023, -2.25/0.08, -1.75/0.216, -1.25/0.458, -0.75/0.755, -0.25/0.969,
+                0.25/0.969, 0.75/0.755, 1.25/0.458, 1.75/0.216, 2.25/0.08, 2.75/0.023}
+              \fill[BaseColor, opacity=\o] (-1.732,\c-.25) rectangle (1.732,\c+.25);
+          \end{scope}
+          \draw[->, gray] (\dx-2.6,0) -- (\dx+2.6,0); \draw[->, gray] (\dx,-3.2) -- (\dx,3.3);
+        }
+        \node[align=center] at (0,-4) {$s_1$ uniform, \\ $s_2$ Gaussian};
+        \node[align=center] at (6,-4) {rotated by $30^\circ$: \\ visibly tilted};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize one Gaussian source: the uniform one still shows the axes\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the bell curve is the one shape that hides its axes -- non-Gaussianity is not a
+    nuisance, it is the signal.}
+\end{frame}
+
+
+%> Key point: uncorrelated does not imply independent -- a concrete example with two rotated uniform sources.
+%>
+%> Left figure: the uniform square rotated by 45 degrees (a diamond). At y_1 = 0 the variable y_2 can range up to
+%> sqrt(6), at y_1 = 2 only up to 0.45 -- the range of y_2 depends on y_1, so they are dependent. Step 1: E{y_1
+%> y_2} = (E{s_1^2} - E{s_2^2})/2 = 0, so they are uncorrelated. Step 2: apply the squared test: with E{s_i^4} =
+%> 9/5 for the unit-variance uniform, E{y_1^2 y_2^2} = 0.4, which is not 1 = E{y_1^2} E{y_2^2}, so they are
+%> dependent. Step 3: the classic example x standard normal and x^2: covariance E{x^3} = 0, yet x^2 is a function
+%> of x. Only for jointly Gaussian variables does uncorrelated imply independent.
+%>
+%> Close with the footnote: PCA or whitening gives you the diamond; ICA must find the axes of the square.
+\begin{frame}
+  \frametitle{Uncorrelated but Dependent}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.36\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=.75, >=stealth]
+      \draw[BaseColor, thick, fill=BaseColor!20] (2.449,0) -- (0,2.449) -- (-2.449,0) -- (0,-2.449) -- cycle;
+      \draw[->, gray] (-2.9,0) -- (3,0) node[right, font=\scriptsize, text=black] {$y_1$};
+      \draw[->, gray] (0,-2.9) -- (0,3) node[above, font=\scriptsize, text=black] {$y_2$};
+      \draw[PhilOrange, ultra thick] (0,-2.449) -- (0,2.449);
+      \draw[PhilOrange, ultra thick] (2,-0.449) -- (2,0.449);
+      \draw[gray, dashed] (2,-2.6) -- (2,2.6);
+      \node[font=\tiny, anchor=north] at (2,-2.6) {$y_1 = 2$};
+      \node[font=\tiny, anchor=east, PhilOrange] at (-.05,1.6) {$|y_2| \le \sqrt6$};
+      \node[font=\tiny, anchor=west, PhilOrange] at (2.05,.75) {$|y_2| \le 0.45$};
+    \end{tikzpicture} \\
+    {\scriptsize square $|s_1|, |s_2| \le \sqrt3$ rotated by $45^\circ$: \\ the range of $y_2$ depends on $y_1$}
+  \end{column}
+  \begin{column}{.62\textwidth}
+    \small
+    $y_1 = \frac{s_1 + s_2}{\sqrt2}$, $y_2 = \frac{s_1 - s_2}{\sqrt2}$, \ $s_i$ independent, uniform, unit variance
+    \begin{itemize}
+      \item $E\{y_1 y_2\} = \frac12 E\{s_1^2 - s_2^2\} = 0$ $\Rightarrow$ \structure{uncorrelated} \pause
+      \item $h_1 = h_2 = (\cdot)^2$, with $E\{s_i^4\} = \frac95$: \\
+        $E\{y_1^2 y_2^2\} = \frac14 E\{(s_1^2 - s_2^2)^2\} = \frac14\big(2 \cdot \tfrac95 - 2\big) = 0.4$ \\
+        $\neq 1 = E\{y_1^2\}\, E\{y_2^2\}$ $\Rightarrow$ \structure{dependent} \pause
+      \item Classic: $x \sim \mathcal N(0,1)$ and $x^2$: $\mathrm{Cov} = E\{x^3\} = 0$, yet $x^2$ is fully determined by $x$
+      \item Uncorrelated $\Rightarrow$ independent holds only for \structure{jointly Gaussian} variables
+    \end{itemize}
+    {\footnotesize PCA\,/\,whitening gives the left picture; ICA must find the axes of the square
+    (PCA: see \emph{Discriminant Analysis II}).}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: whitening is done before ICA because it turns the unknown mixing matrix into an orthogonal one and
+%> thereby removes about half of the unknowns.
+%>
+%> Steps: the general mixing matrix A has n^2 degrees of freedom. After whitening, x-tilde = D^(-1/2) U^T A s =
+%> A-tilde s. Its covariance is A-tilde E{s s^T} A-tilde^T = I; with unit-variance independent sources, E{s s^T} =
+%> I, so A-tilde A-tilde^T = I: A-tilde is orthogonal. An orthogonal n x n matrix has only n(n-1)/2 degrees of
+%> freedom (one angle for n = 2, three for n = 3).
+%>
+%> Possible question: where does E{s s^T} = I come from? From the scaling ambiguity: we may choose the source
+%> variances to be one (see Ambiguities of ICA).
 \begin{frame}
   \frametitle{Whitening Transform}
 
@@ -345,6 +764,12 @@
 
 \subsection{Illustration of ICA}
 
+%> Key point: a 2-D example with two independent uniform sources, used through the next slides.
+%>
+%> The density is 1/(2 sqrt(3)) on the interval from -sqrt(3) to sqrt(3), chosen so that each source has zero mean
+%> and unit variance. Step 2 reveals the scatter plot of samples: the joint density is uniform on a square aligned
+%> with the axes. Then the properties appear one by one: components independent, joint pdf uniform on the square,
+%> zero mean, unit variance.
 \begin{frame}
   \frametitle{Illustration of ICA}
 
@@ -364,7 +789,7 @@
     \column{.5\linewidth}
       \vspace*{-.7cm}
       \begin{center}
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.52\textheight}{
           \input{\texfigdir/ica1.pstex_t}
         }
       \end{center}
@@ -381,6 +806,12 @@
 \end{frame}
 
 
+%> Key point: mixing with A = [[2, 3], [2, 1]] turns the square into a parallelogram, and the mixtures are no
+%> longer independent.
+%>
+%> Step 2 reveals the scatter plot of x = A s. Step 3: the joint pdf is uniform on a parallelogram. Step 4: more
+%> important, x_1 and x_2 are dependent: knowing x_1 near the extreme of its range restricts where x_2 can be (look
+%> at the narrow corners of the parallelogram).
 \begin{frame}
   \frametitle{Illustration of ICA \cont}
 
@@ -401,7 +832,7 @@
     \column{.5\linewidth}
       \vspace*{-.7cm}
       \begin{center}
-        \resizebox{0.9\linewidth}{!}{
+        \resizebox{!}{.52\textheight}{
           \input{\texfigdir/ica2.pstex_t}
         }
       \end{center}
@@ -420,6 +851,14 @@
 \end{frame}
 
 
+%> Key point: geometrically, the edges of the parallelogram point in the directions of the columns of A -- but
+%> finding edges is not a practical general method.
+%>
+%> Steps: the edges are along the columns of A (the images of the unit axis vectors). One could estimate the joint
+%> density of x_1, x_2, locate the edges, and read off A. But: estimating a density is expensive, and the trick
+%> only works for exactly uniform sources with sharp edges. Real sources (speech, images) have no edges.
+%>
+%> Transition: we need a general principle; first, look at what whitening does to this example.
 \begin{frame}
   \frametitle{Illustration of ICA \cont}
 
@@ -441,6 +880,12 @@
 \end{frame}
 
 
+%> Key point: after whitening, the parallelogram becomes a square again -- but a rotated one.
+%>
+%> Point at the figure: the whitened data are uniform on a square, so the components are determined except for a
+%> rotation. The remaining problem, finding the orthogonal A-tilde, is much simpler than finding the general A.
+%>
+%> Transition: the next slide summarizes the whole pipeline with numbers.
 \begin{frame}
   \frametitle{Illustration of ICA \cont}
 
@@ -450,7 +895,7 @@
     \column{.5\linewidth}
       \vspace*{-0.7cm}
       \begin{center}
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.55\textheight}{
           \input{\texfigdir/ica_whitened.pstex_t}
         }
       \end{center}
@@ -467,8 +912,72 @@
 \end{frame}
 
 
+%> Key point: the ICA pipeline is s, mixed by A into x, whitened into x-tilde = A-tilde s, and unmixed by W =
+%> A-tilde^T into the estimate s-hat; whitening solves everything except the rotation.
+%>
+%> Walk left to right: the source square; the mixtures (a long, thin parallelogram, orange); whitening with
+%> D^(-1/2) U^T (solved by second-order statistics) gives a rotated square (green); the last step undoes the
+%> rotation. Gray labels: n^2 unknowns in A, n(n-1)/2 unknowns left after whitening, i.e. one angle for n = 2.
+%>
+%> Numbers to read out: A = [[2, 3], [2, 1]], Σ = A A^T = [[13, 7], [7, 5]] with eigenvalues 0.938 and 17.06; after
+%> whitening, A-tilde is a rotation by about -138.6 degrees (the sign depends on the eigenvector convention). ICA
+%> only has to find this one angle.
+\begin{frame}
+  \frametitle{ICA Pipeline: Degrees of Freedom}
+
+  \begin{center}
+    \begin{tikzpicture}[>=stealth]
+      % panel 1: sources
+      \begin{scope}[shift={(0,0)}, scale=.4]
+        \draw[gray, ->] (-2.6,0) -- (2.6,0); \draw[gray, ->] (0,-2.6) -- (0,2.6);
+        \draw[BaseColor, thick, fill=BaseColor!25] (1.732,1.732) -- (-1.732,1.732) -- (-1.732,-1.732) -- (1.732,-1.732) -- cycle;
+      \end{scope}
+      \node[font=\small] at (0,-1.4) {$\vec s$};
+      \draw[->, very thick, gray] (1.15,0) -- node[above, font=\small, text=black]{$\mat A$} (2.15,0);
+      % panel 2: mixtures (corners (8.66,5.20), (-1.73,1.73), (-8.66,-5.20), (1.73,-1.73))
+      \begin{scope}[shift={(3.9,0)}, scale=.13]
+        \draw[gray, ->] (-10,0) -- (10,0); \draw[gray, ->] (0,-7.5) -- (0,7.5);
+        \draw[PhilOrange, thick, fill=PhilOrange!25] (8.66,5.20) -- (-1.73,1.73) -- (-8.66,-5.20) -- (1.73,-1.73) -- cycle;
+      \end{scope}
+      \node[font=\small] at (3.9,-1.4) {$\vec x$};
+      \draw[->, very thick, gray] (5.4,0) -- node[above, font=\small, text=black]{$\mat D^{-\frac12}\mat U^T$} (6.6,0);
+      % panel 3: whitened (corners (-0.15,-2.44), (2.44,-0.15), (0.15,2.44), (-2.44,0.15))
+      \begin{scope}[shift={(8.2,0)}, scale=.4]
+        \draw[gray, ->] (-2.6,0) -- (2.6,0); \draw[gray, ->] (0,-2.6) -- (0,2.6);
+        \draw[NatGreen, thick, fill=NatGreen!25] (-0.15,-2.44) -- (2.44,-0.15) -- (0.15,2.44) -- (-2.44,0.15) -- cycle;
+      \end{scope}
+      \node[font=\small] at (8.2,-1.4) {$\vec{\tilde x} = \mat{\tilde A}\vec s$};
+      \draw[->, very thick, gray] (9.35,0) -- node[above, font=\small, text=black]{$\mat W = \mat{\tilde A}^T$} (10.75,0);
+      % panel 4: recovered sources
+      \begin{scope}[shift={(12,0)}, scale=.4]
+        \draw[gray, ->] (-2.6,0) -- (2.6,0); \draw[gray, ->] (0,-2.6) -- (0,2.6);
+        \draw[BaseColor, thick, fill=BaseColor!25] (1.732,1.732) -- (-1.732,1.732) -- (-1.732,-1.732) -- (1.732,-1.732) -- cycle;
+      \end{scope}
+      \node[font=\small] at (12,-1.4) {$\vec{\hat s}$};
+      % degrees of freedom
+      \node[font=\scriptsize, align=center, text=gray] at (1.65,-2.1) {$n^2$ unknowns};
+      \node[font=\scriptsize, align=center, text=gray] at (6.0,-2.1) {solved by \\ 2nd-order statistics};
+      \node[font=\scriptsize, align=center, text=gray] at (10.05,-2.1) {$n(n-1)/2$ unknowns left \\ (one angle for $n=2$)};
+    \end{tikzpicture}
+  \end{center}
+
+  {\small Example: $\mat A = \begin{pmatrix} 2 & 3 \\ 2 & 1 \end{pmatrix}$, \
+  $\mat\Sigma = \mat A \mat A^T = \begin{pmatrix} 13 & 7 \\ 7 & 5 \end{pmatrix}$ with eigenvalues $0.938$ and $17.06$;
+  after whitening $\mat{\tilde A}$ is a rotation by about $-138.6^\circ$ (the sign depends on the eigenvector convention).
+  ICA only has to find this one angle. \\
+  {\footnotesize (whitening: see \emph{Discriminant Analysis I})}}
+\end{frame}
+
+
 \subsection{Properties of ICA}
 
+%> Key point: the ICA model rests on three assumptions and has two unavoidable ambiguities.
+%>
+%> Assumptions, revealed one by one: the s_j are mutually independent; at most one s_j is Gaussian; A is square (as
+%> many mixtures as sources), for simplicity. Ambiguities: the s_j are only defined up to a multiplicative constant
+%> (scale and sign), and they have no natural order.
+%>
+%> Transition: the next two slides explain the two ambiguities.
 \begin{frame}
   \frametitle{Basic Properties}
 
@@ -476,7 +985,7 @@
 
   \begin{itemize}
     \item We assume that the $s_j$ are mutually independent. \pause
-    \item The $s_j$ have to be non-Gaussian in order to determine them from the $x_i$. \pause
+    \item At most one of the $s_j$ may be Gaussian in order to determine them from the $x_i$. \pause
     \item For simplicity, we assume that $\mat A$ is square.
   \end{itemize}
   \pspread
@@ -490,6 +999,16 @@
 \end{frame}
 
 
+%> Key point: the scale of each source is not identifiable, because it can be moved into the corresponding column
+%> of A.
+%>
+%> Step 1: write x as the sum over i of a_i s_i, with a_i the i-th column of A. Step 2: multiplying s_i by a
+%> constant and dividing a_i by the same constant leaves x unchanged. Step 3: so we may fix the variance of each
+%> s_i to one by convention. Step 4: the sign remains ambiguous, since multiplying s_i and a_i by -1 changes
+%> nothing. Step 5: in most applications this does not matter (an inverted audio signal sounds the same).
+%>
+%> Link: this is why the reconstructed sources in the audio demo and the image example may have different loudness
+%> or inverted contrast.
 \begin{frame}
   \frametitle{Ambiguities of ICA}
 
@@ -508,6 +1027,12 @@
 \end{frame}
 
 
+%> Key point: the order of the sources is not identifiable either.
+%>
+%> Explain: since both s and A are unknown, we can reorder the terms of the sum. Formally, insert a permutation
+%> matrix P: x = (A P)(P^(-1) s) = A* s*. A* is just another valid mixing matrix, and s* contains the same sources
+%> in a different order. ICA therefore returns the components in arbitrary order; if order matters, it must be
+%> fixed by additional knowledge (e.g. sort by kurtosis or inspect the components).
 \begin{frame}
   \frametitle{Ambiguities of ICA \cont}
 
@@ -530,6 +1055,13 @@
 
 \subsection{Basic Principle of ICA}
 
+%> Key point: if A were known, the rows of A^(-1) would extract the sources; ICA looks for such rows one at a time.
+%>
+%> Explain: consider a linear combination y = w^T x of the mixtures. If w is one row of A^(-1), then y equals one
+%> of the independent components (up to the ambiguities). The question is: how can we recognize such a w without
+%> knowing A?
+%>
+%> Transition: the answer comes from the central limit theorem.
 \begin{frame}
   \frametitle{Basic Principle of ICA}
 
@@ -544,6 +1076,15 @@
 \end{frame}
 
 
+%> Key point: by the central limit theorem, a mixture of independent sources is more Gaussian than the sources
+%> themselves, so the least Gaussian projection is a source.
+%>
+%> Walk through: substitute z = A^T w; then y = w^T x = w^T A s = z^T s, a weighted sum of the sources. Step by
+%> step: sums of independent variables tend towards a Gaussian (CLT); so z^T s is more Gaussian than any single
+%> s_i; it is least Gaussian when z has only one non-zero entry, i.e. y equals one source.
+%>
+%> Pitfall: the CLT is a limit statement for many summands; here the claim is the tendency even for few summands,
+%> which holds for the usual measures such as kurtosis (see the next slide).
 \begin{frame}
   \frametitle{Basic Principle of ICA \cont}
 
@@ -570,6 +1111,64 @@
 \end{frame}
 
 
+%> Key point: an illustration of the CLT with uniform sources: each additional summand brings the density closer to
+%> the Gaussian.
+%>
+%> Point at the curves, all with unit variance: blue, a single uniform source (a box); orange, the normalized sum
+%> of two (a triangle); green, the normalized sum of three (already bell-shaped); dashed gray, the standard normal.
+%> On the right: the kurtosis of the normalized sum of k sources is kurt(s)/k: -1.2, -0.6, -0.4, and 0 for the
+%> Gaussian.
+%>
+%> Message at the bottom: every mixing step moves towards the Gaussian, so unmixing means moving away from it. The
+%> additivity of the kurtosis that gives kurt/k is shown later on the Kurtosis slides.
+\begin{frame}
+  \frametitle{The Central Limit Theorem at Work}
+  \demolink{19_ica}{principle}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.58\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7.6cm, height=5.2cm, axis lines=left, xmin=-3.5, xmax=3.5, ymin=0, ymax=0.47,
+          xtick={-3,-2,-1,0,1,2,3}, ytick={0,0.2,0.4}, tick label style={font=\tiny}, xlabel={$y$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false,
+          legend style={font=\scriptsize, at={(0.01,1)}, anchor=north west, draw=none, fill=none}, legend cell align=left]
+        \addplot[very thick, BaseColor] coordinates {(-3.5,0) (-1.732,0) (-1.732,0.2887) (1.732,0.2887) (1.732,0) (3.5,0)};
+        \addplot[very thick, PhilOrange] coordinates {(-3.5,0) (-2.449,0) (0,0.4082) (2.449,0) (3.5,0)};
+        \addplot[very thick, NatGreen, domain=-3.5:3.5, samples=141]
+          {(abs(x)<=1)*(3-x^2)/8 + (abs(x)>1)*(abs(x)<=3)*(3-abs(x))^2/16};
+        \addplot[thick, dashed, gray, domain=-3.5:3.5, samples=81] {exp(-x^2/2)/sqrt(2*pi)};
+        \legend{$s_1$, $(s_1{+}s_2)/\sqrt2$, $(s_1{+}s_2{+}s_3)/\sqrt3$, {$\mathcal N(y;0,1)$}}
+      \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{.4\textwidth}
+    \small
+    $s_i$ independent, uniform on $[-\sqrt3, \sqrt3]$ (unit variance); all curves have unit variance. \\[.2cm]
+    Kurtosis of the normalized sum of $k$ sources: $\kurt(s)/k$
+    \begin{itemize}
+      \item $k=1$: \textcolor{BaseColor}{$-1.2$}
+      \item $k=2$: \textcolor{PhilOrange}{$-0.6$}
+      \item $k=3$: \textcolor{NatGreen}{$-0.4$}
+      \item Gaussian: $0$
+    \end{itemize}
+    {\footnotesize (additivity of the kurtosis: see \emph{Kurtosis} below)}
+  \end{column}
+  \end{columns}
+
+  \vspace{.1cm}
+  \begin{center}
+    \small Every mix moves toward the Gaussian -- so \structure{un-mixing} $=$ moving \structure{away} from it.
+  \end{center}
+\end{frame}
+
+
+%> Key point: the key principle of ICA in one sentence -- maximizing the non-Gaussianity of w^T x yields the
+%> independent components.
+%>
+%> Pause here and let the audience digest it; everything that follows (measures of non-Gaussianity, the algorithm)
+%> implements this principle. Each local maximum of non-Gaussianity over w (with fixed variance of w^T x)
+%> corresponds to one source.
 \begin{frame}
   \frametitle{Basic Principle of ICA \cont}
 
@@ -579,13 +1178,20 @@
 \end{frame}
 
 
+%> Key point: the marginals of the sources are clearly non-Gaussian, the marginals of the mixtures look much more
+%> Gaussian.
+%>
+%> Step 1 shows the original signals (uniform square) and the histogram of one marginal: flat, a uniform
+%> distribution. Step 2 shows the mixed observations (parallelogram) and the histogram of one mixture: bell-shaped,
+%> close to a Gaussian. This is the CLT at work on the running example: projecting onto a source axis gives a flat
+%> histogram, projecting onto a mixture direction gives a bell.
 \begin{frame}
   \frametitle{Basic Principle of ICA \cont}
 
   \structure{Marginal distributions of the joint and the mixed signal:}
 
   \begin{center}
-    \resizebox{\linewidth}{!}{%
+    \resizebox{!}{.58\textheight}{%
       \only<1>{\input{\texfigdir/ica1.pstex_t}}%
       \only<1>{\hspace{0.5cm}\input{\texfigdir/ica1_marginal.pstex_t}}%
       \only<2>{\input{\texfigdir/ica2.pstex_t}}%
@@ -595,6 +1201,15 @@
 \end{frame}
 
 
+%> Key point: why non-Gaussianity is the right criterion -- the Gaussian is the most random, least structured
+%> distribution.
+%>
+%> Step 1: for Gaussian variables the ICA model is only identifiable up to an orthogonal transformation (as shown
+%> before); note that one Gaussian component is still fine. Step 2: the Gaussian is the most random distribution
+%> among all densities with given mean and variance. Step 3: so it is the least informative one. Conclusion:
+%> directions whose distribution looks least like a Gaussian reveal the most structure.
+%>
+%> Transition: most random is made precise with entropy on the next slides.
 \begin{frame}
   \frametitle{Basic Principle of ICA \cont}
 
@@ -613,8 +1228,16 @@
 \end{frame}
 
 
+%> Key point: randomness is measured by entropy; for continuous variables we use the differential entropy.
+%>
+%> Explain: entropy measures the uncertainty of a random variable. The differential entropy is H(p) = minus the
+%> integral of p(x) log p(x), the continuous version of the discrete entropy from Logistic Regression II.
+%>
+%> Pitfall: unlike the discrete entropy, differential entropy can be negative (e.g. a uniform density on a very
+%> short interval), and it changes under scaling of x. That is why comparisons are always made at fixed variance.
 \begin{frame}
   \frametitle{Importance of Non-Gaussianity}
+  \demolink{19_ica}{max-entropy}
 
   The \textit{randomness} can be measured using the concept of entropy from Shannon's information theory:
   
@@ -629,6 +1252,7 @@
     \begin{displaymath}
       H(p) = - \int p(x) \log p(x) \,\mathsf{d}x
     \end{displaymath}
+  {\footnotesize (the continuous version of the entropy $-\sum_y p(y)\log p(y)$, see \emph{Logistic Regression II})}
   \end{citeblock}
 
 % The \textit{Kullback-Leibler distance} or \textit{relative entropy} between two densities $p$ and $q$ is:
@@ -638,6 +1262,12 @@
 \end{frame}
 
 
+%> Key point: theorem -- among all distributions with the same mean and covariance, the Gaussian has the maximal
+%> entropy. The next slides prove it for the 1-D case.
+%>
+%> Proof setup, step by step: let p(x) be the density with maximal entropy. Write the moment constraints in the
+%> form integral of p(x) r_i(x) = M_i with polynomials r_i (e.g. r_1 = x for the mean, r_2 = (x - μ)^2 for the
+%> variance). The choice r_0 = 1 with M_0 = 1 ensures that p integrates to one, i.e. is a density.
 \begin{frame}
   \frametitle{Importance of Non-Gaussianity \cont}
 
@@ -660,10 +1290,21 @@
 \end{frame}
 
 
+%> Key point: maximize the entropy under moment constraints with Lagrange multipliers; the solution is an
+%> exponential-family density.
+%>
+%> Step 1: the Lagrangian J: minimizing the integral of p log p (i.e. maximizing entropy) plus the multipliers λ_i
+%> times the constraints. Step 2: take the functional (Gateaux) derivative with respect to p(x) pointwise: log p(x)
+%> + 1 - sum of λ_i r_i(x), set it to zero. Step 3: solving for p gives p(x) = exp(-1 + sum of λ_i r_i(x)), an
+%> exponential family density.
+%>
+%> If asked about the functional derivative: treat p(x) at every x like an independent variable and differentiate
+%> the integrand; no deeper calculus of variations is needed here.
 \begin{frame}
   \frametitle{Importance of Non-Gaussianity \cont}
 
   \structure{Lagrangian functional for the maximum entropy problem:}
+  {\footnotesize (Lagrange multipliers: see \emph{Discriminant Analysis II})}
 
   {\small
   \begin{displaymath}
@@ -692,6 +1333,13 @@
 \end{frame}
 
 
+%> Key point: with only the constraints for normalization, mean and variance, the exponent is a quadratic in x.
+%>
+%> Step 1: the form p(x) = exp(-(1 - λ_0 - λ_1 x - λ_2 (x - μ)^2)). Step 2: plug it into the three constraints:
+%> integral equals 1, mean equals μ, second central moment equals σ^2. Three equations for the three multipliers.
+%>
+%> Note: the slide writes the variance constraint with (x - μ)^2 instead of x^2; this is an equivalent choice of
+%> the polynomial r_2 and keeps the algebra simple.
 \begin{frame}
   \frametitle{Importance of Non-Gaussianity \cont}
 
@@ -710,6 +1358,13 @@
 \end{frame}
 
 
+%> Key point: solving for the multipliers gives exactly the Gaussian density.
+%>
+%> Read out the result: λ_0 = 1 - (1/2) log(2π σ^2), λ_1 = 0, λ_2 = -1/(2σ^2). The integrals are standard Gaussian
+%> integrals (the slide calls this non-trivial; there is no need to do it in class). Inserting gives exp(-(1/2)
+%> log(2πσ^2)) times exp(-(x - μ)^2 / (2σ^2)) = the normal density with mean μ and variance σ^2. qed.
+%>
+%> Consequence: any other density with the same variance has lower entropy; this is used for negentropy later.
 \begin{frame}
   \frametitle{Importance of Non-Gaussianity \cont}
 
@@ -734,13 +1389,23 @@
 
 \subsection{ICA Estimation Algorithm}
 
+%> Key point: the basic ICA algorithm -- centre, whiten, then find one direction after the other that maximizes
+%> non-Gaussianity, keeping the directions orthonormal.
+%>
+%> Walk through the structogram: centring (subtract the mean), whitening; then for i = 1 to n: start with a random
+%> vector w_i, maximize the non-Gaussianity of w_i^T x subject to unit norm of w_i and orthogonality to all
+%> previously found w_j (deflation). Finally stack the w_i^T as rows of W and compute the sources as s = W x (x
+%> whitened).
+%>
+%> Why the constraints: unit norm keeps the variance of w^T x at one (data are white), and orthogonality prevents
+%> finding the same source twice. Note: the notation W = (w_1^T, ..., w_n^T) means the w_i^T are the rows of W.
 \begin{frame}
   \frametitle{ICA Estimation Algorithm}
 
   \structure{Basic ICA Estimation Algorithm:}
   
   \begin{centernss}
-    \resizebox{.9\linewidth}{!}{
+    \resizebox{.6\linewidth}{!}{
       \begin{struktogramm}(105,50)
         \assign{Apply centering transform}
         \assign{Apply whitening transform}
@@ -761,6 +1426,15 @@
 \end{frame}
 
 
+%> Key point: the algorithm can be implemented in several ways, and it is closely related to projection pursuit.
+%>
+%> Step 1: the principle is estimation by maximizing non-Gaussianity. Step 2: equivalent algorithms exist, e.g.
+%> gradient methods and FastICA (FastICA appears in the optional Geek Break later). Step 3: projection pursuit
+%> (Friedman and Tukey, 1974) is an exploratory data analysis method that searches for interesting low-dimensional
+%> projections, and interestingness is typically measured by non-Gaussianity -- ICA can be seen as a special case
+%> with a generative model behind it.
+%>
+%> This is the end of a lecture block; the next part starts with the measures of non-Gaussianity.
 \begin{frame}
   \frametitle{ICA Estimation Algorithm \cont}
 
@@ -787,6 +1461,11 @@
 
 \subsection{Measures of Non-Gaussianity}
 
+%> Key point: to optimize non-Gaussianity we need a quantitative measure; the chapter covers three: kurtosis,
+%> negentropy and mutual information.
+%>
+%> Recap the principle (step 1), then motivate the need for a number (step 2). Throughout, y is assumed to have
+%> zero mean and unit variance, which centring and whitening ensure. Then name the three measures.
 \begin{frame}
   \frametitle{Measures of Non-Gaussianity}
 
@@ -808,6 +1487,15 @@
 \end{frame}
 
 
+%> Key point: kurtosis is the classical fourth-order measure of non-Gaussianity: kurt(y) = E{y^4} - 3 (E{y^2})^2.
+%>
+%> Step 1: the definition (for zero-mean y). Step 2: with unit variance it simplifies to E{y^4} - 3. Step 3: two
+%> properties for independent y_1, y_2: kurtosis is additive, kurt(y_1 + y_2) = kurt(y_1) + kurt(y_2), and kurt(α
+%> y) = α^4 kurt(y).
+%>
+%> Pitfall: it is additivity plus fourth-power scaling, not linearity. The additivity holds with the full definition (with the -3 times squared variance); the simplified
+%> form E{y^4} - 3 is only valid at unit variance, and a sum of two unit-variance variables does not have unit
+%> variance. The Geek Break that follows explains why the -3 makes kurtosis additive.
 \begin{frame}
   \frametitle{Kurtosis}
 
@@ -825,7 +1513,7 @@
     \end{displaymath}
     \pause 
 %    
-    Linearity properties for independent random variables $y_1, y_2$:
+    Additivity and scaling for independent random variables $y_1, y_2$:
     \begin{eqnarray*}
       \kurt(y_1 + y_2) &=& \kurt(y_1) + \kurt(y_2) \\
       \kurt(\alpha y) &=& \alpha^4 \kurt(y) ~, \quad \alpha \in \real
@@ -834,6 +1522,168 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for all three slides): why kurtosis adds up, cumulants, and the CLT. If time is
+%> short, skip to Kurtosis (cont.) and only quote the additivity.
+%>
+%> Key point (1/3): the -3 in the kurtosis removes exactly the cross term that spoils additivity.
+%>
+%> Walk through: for independent zero-mean y_1, y_2, expanding (y_1 + y_2)^4 gives E{y_1^4} + 6 σ_1^2 σ_2^2 +
+%> E{y_2^4}; the odd terms vanish because of independence and zero mean. The cross term 6 σ_1^2 σ_2^2 spoils
+%> additivity of the fourth moment. 3 (σ_1^2 + σ_2^2)^2 contains the same cross term, so subtracting it leaves
+%> kurt(y_1) + kurt(y_2). Bar picture with two unit-variance uniforms: 1.8 + 6 + 1.8 = 9.6 versus 3 + 6 + 3 = 12;
+%> the difference -2.4 = -1.2 - 1.2.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why kurtosis adds up (1/3) Expanding the 4th power}
+
+  % two independent uniform sources, unit variance, E{y^4} = 9/5 = 1.8:
+  % E{(y1+y2)^4} = 1.8 + 6 + 1.8 = 9.6; 3 (sigma1^2 + sigma2^2)^2 = 3 + 6 + 3 = 12; kurt = -2.4 = -1.2 - 1.2
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the landscape $z_1^4\kurt(s_1) + z_2^4\kurt(s_2)$ (\emph{Kurtosis \cont}) needs
+          $\kurt(y_1+y_2) = \kurt(y_1) + \kurt(y_2)$. Why the $-3$?
+        \item $y_1, y_2$ independent, zero mean, variances $\sigma_1^2, \sigma_2^2$. Odd terms vanish
+          ($E\{y_1^3y_2\} = E\{y_1^3\}E\{y_2\} = 0$):
+          \begin{displaymath}
+            E\{(y_1+y_2)^4\} = E\{y_1^4\} + 6\,\sigma_1^2\sigma_2^2 + E\{y_2^4\}
+          \end{displaymath}
+          The cross term $6\sigma_1^2\sigma_2^2$ spoils additivity.
+        \item $3\,(\sigma_1^2+\sigma_2^2)^2 = 3\sigma_1^4 + 6\sigma_1^2\sigma_2^2 + 3\sigma_2^4$ has the same cross term:
+          subtracting it leaves $\kurt(y_1) + \kurt(y_2)$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[x=.42cm, y=.5cm, font=\scriptsize]
+        \foreach \y/\a/\lab in {0/1.8/{$E\{(y_1{+}y_2)^4\}$}, -2.2/3/{$3(\sigma_1^2{+}\sigma_2^2)^2$}} {
+          \node[anchor=south west] at (0,\y+.5) {\lab};
+          \draw[fill=BaseColor!40] (0,\y-.4) rectangle (\a,\y+.4);
+          \draw[fill=PhilOrange!40] (\a,\y-.4) rectangle (\a+6,\y+.4) node[pos=.5] {$6$};
+          \draw[fill=BaseColor!40] (\a+6,\y-.4) rectangle (2*\a+6,\y+.4);
+          \node at (\a/2,\y) {\a}; \node at (1.5*\a+6,\y) {\a};
+        }
+        \node[anchor=west] at (9.8,0) {$= 9.6$};
+        \node[anchor=west] at (12.2,-2.2) {$= 12$};
+        \node[anchor=west, align=left] at (0,-4.2) {difference: $-1.2 + 0 - 1.2 = -2.4$ \\
+          $= \kurt(y_1) + \kurt(y_2)$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize two uniform sources, unit variance, $E\{y_i^4\} = \frac95$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the $-3$ in the kurtosis removes exactly the cross term $6\sigma_1^2\sigma_2^2$.}
+\end{frame}
+
+%> Optional Geek Break, part 2/3. Key point: cumulants are the coordinates in which independence becomes addition;
+%> kurtosis is the fourth cumulant.
+%>
+%> Walk through: the cumulant generating function K_y(t) = log E{exp(t y)}; its Taylor coefficients are the
+%> cumulants κ_k: κ_1 is the mean, κ_2 the variance, κ_4 the kurtosis (for zero mean). For independent variables,
+%> the moment generating functions multiply, so the logarithms add: every cumulant is additive, and κ_k(α y) = α^k
+%> κ_k(y). For a Gaussian, K is exactly μ t + σ^2 t^2 / 2, so all cumulants above order 2 vanish.
+%>
+%> Plot: unit-variance Laplace (green, κ_4 = +3), Gaussian (dashed, t^2/2) and uniform (blue, κ_4 = -1.2): all
+%> start like t^2/2, and the t^4 term bends them above or below the Gaussian.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why kurtosis adds up (2/3) Cumulants}
+
+  % unit variance: Gaussian K = t^2/2; uniform K = log(sinh(sqrt3 t)/(sqrt3 t)) = t^2/2 - t^4/20 + ...;
+  % Laplace K = -log(1 - t^2/2) = t^2/2 + t^4/8 + ... (|t| < sqrt2); kappa_4 = 4! * (-1/20) = -1.2, 4! / 8 = 3
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Cumulant generating function} of $y$ ($t\in\real$: auxiliary variable); its Taylor
+          coefficients are the \structure{cumulants} $\kappa_k$:
+          \begin{displaymath}
+            K_y(t) = \log E\{e^{ty}\} = \sum_{k\ge 1}\kappa_k\frac{t^k}{k!}
+          \end{displaymath}
+          $\kappa_1$ = mean, $\kappa_2$ = variance, $\kappa_4 = \kurt(y)$ (zero mean).
+        \item Independent: $E\{e^{t(y_1+y_2)}\} = E\{e^{ty_1}\}E\{e^{ty_2}\}$, the log makes it a sum: \structure{every}
+          $\kappa_k$ adds; $\kappa_k(\alpha y) = \alpha^k\kappa_k(y)$.
+        \item Gaussian $\mathcal N(\mu,\sigma^2)$: $K_y(t) = \mu t + \frac{\sigma^2t^2}{2}$ -- all $\kappa_k = 0$ for $k\ge 3$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, axis lines=left, xmin=-1.3, xmax=1.3, ymin=0, ymax=1.9,
+            xtick={-1,0,1}, ytick={0,0.5,1,1.5}, tick label style={font=\tiny},
+            xlabel={\scriptsize $t$}, ylabel={\scriptsize $K_y(t)$},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.5,1)}, anchor=north}, legend cell align=left]
+          \addplot[very thick, NatGreen!70!black, smooth] coordinates {(-1.2,1.273) (-1.1,0.929) (-1.0,0.693) (-0.9,0.519) (-0.8,0.386) (-0.7,0.281) (-0.6,0.198) (-0.5,0.134) (-0.4,0.083) (-0.3,0.046) (-0.2,0.020) (-0.1,0.005) (0.0,0.000) (0.1,0.005) (0.2,0.020) (0.3,0.046) (0.4,0.083) (0.5,0.134) (0.6,0.198) (0.7,0.281) (0.8,0.386) (0.9,0.519) (1.0,0.693) (1.1,0.929) (1.2,1.273)};
+          \addlegendentry{Laplace, $\kappa_4 = +3$}
+          \addplot[very thick, gray, dashed, domain=-1.3:1.3, samples=41] {x^2/2};
+          \addlegendentry{Gaussian $t^2/2$}
+          \addplot[very thick, BaseColor, smooth] coordinates {(-1.3,0.736) (-1.2,0.638) (-1.0,0.458) (-0.8,0.302) (-0.6,0.174) (-0.4,0.079) (-0.2,0.020) (0.0,0.000) (0.2,0.020) (0.4,0.079) (0.6,0.174) (0.8,0.302) (1.0,0.458) (1.2,0.638) (1.3,0.736)};
+          \addlegendentry{uniform, $\kappa_4 = -1.2$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize unit variance: all start as $t^2/2$; the $t^4$ term bends them away\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} cumulants are the coordinates in which independence means addition.}
+\end{frame}
+
+%> Optional Geek Break, part 3/3. Key point: cumulants explain the CLT -- in a normalized sum of k sources, all
+%> cumulants above order 2 shrink towards zero.
+%>
+%> Walk through: for z_k = (s_1 + ... + s_k)/sqrt(k), adding k equal cumulants and scaling by (1/sqrt(k))^j gives
+%> κ_j(z_k) = k^(1 - j/2) κ_j(s). For j = 2 this stays 1; for j ≥ 3 it goes to zero, so K tends to t^2/2: the
+%> central limit theorem. The plot shows a centred exponential source (κ_3 = 2 decays like 1/sqrt(k), κ_4 = 6 like
+%> 1/k) and a uniform source (κ_4 = -1.2, -0.6, -0.4, ...). Marcinkiewicz (1939): only the Gaussian has finitely
+%> many non-zero cumulants.
+%>
+%> ICA consequence: mixing shrinks the absolute kurtosis, unmixing makes it large again.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why kurtosis adds up (3/3) Why sums become Gaussian}
+
+  % normalized sum of k i.i.d. copies: kappa_j = k^{1 - j/2} kappa_j(s); centred exponential source:
+  % kappa_3 = 2, kappa_4 = 6 -> 2/sqrt(k), 6/k (scipy.stats.expon); uniform kappa_4 = -1.2 -> -1.2/k
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Normalized sum of $k$ independent copies of a source $s$ (zero mean, unit variance),
+          $z_k = (s_1+\dots+s_k)/\sqrt k$: add $k$ cumulants, scale by $(1/\sqrt k)^j$:
+          \begin{displaymath}
+            \kappa_j(z_k) = k^{1-\frac j2}\,\kappa_j(s)
+          \end{displaymath}
+        \item $j = 2$ stays $1$; $j\ge 3$ goes to $0$ (\emph{The Central Limit Theorem at Work}): $K_{z_k}(t)\to t^2/2$,
+          the \structure{central limit theorem}.
+        \item Only the Gaussian has finitely many non-zero cumulants (Marcinkiewicz, 1939).
+        \item ICA: mixing shrinks $|\kappa_4|$, un-mixing makes it large again.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, axis lines=left, xmin=0.5, xmax=10.5, ymin=-1.5, ymax=6.3,
+            xtick={1,2,4,6,8,10}, ytick={-1.2,0,2,4,6}, tick label style={font=\tiny},
+            xlabel={\scriptsize number of summed sources $k$}, ylabel={\scriptsize cumulant of $z_k$},
+            legend style={font=\tiny, draw=none, fill=none, at={(1,1)}, anchor=north east}, legend cell align=left]
+          \addplot[thick, PhilOrange, mark=*, mark size=1.2pt] coordinates {(1,6.000) (2,3.000) (3,2.000) (4,1.500) (5,1.200) (6,1.000) (7,0.857) (8,0.750) (9,0.667) (10,0.600)};
+          \addlegendentry{$\kappa_4$, exponential}
+          \addplot[thick, NatGreen!70!black, mark=square*, mark size=1.2pt] coordinates {(1,2.000) (2,1.414) (3,1.155) (4,1.000) (5,0.894) (6,0.816) (7,0.756) (8,0.707) (9,0.667) (10,0.632)};
+          \addlegendentry{$\kappa_3$, exponential}
+          \addplot[thick, BaseColor, mark=triangle*, mark size=1.5pt] coordinates {(1,-1.200) (2,-0.600) (3,-0.400) (4,-0.300) (5,-0.240) (6,-0.200) (7,-0.171) (8,-0.150) (9,-0.133) (10,-0.120)};
+          \addlegendentry{$\kappa_4$, uniform}
+          \draw[gray, dashed] (axis cs:0.5,0) -- (axis cs:10.5,0);
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize centred exponential source: $\kappa_3 = 2$, $\kappa_4 = 6$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} kurtosis is a ``Gaussian detector'' because cumulants turn independence into addition.}
+\end{frame}
+
+
+%> Key point: the kurtosis of a Gaussian is zero.
+%>
+%> Explain: the central moments of a Gaussian are zero for odd n and (n-1)!! σ^n for even n, where the double
+%> factorial (n-1)!! is the product of the odd numbers up to n-1. For n = 4: 3!! = 3, so E{y^4} = 3 σ^4. Step 2:
+%> for zero mean and unit variance, kurt(y) = 3 - 3 = 0. That is the reason for the 3 in the definition: it
+%> normalizes the Gaussian to zero.
 \begin{frame}
   \frametitle{Kurtosis \cont}
 
@@ -858,6 +1708,14 @@
 \end{frame}
 
 
+%> Key point: kurtosis is zero for Gaussians and usually non-zero otherwise, with either sign; non-Gaussianity is
+%> measured by its absolute value or its square.
+%>
+%> Go through the bullets: zero for a Gaussian; non-zero for most but not all non-Gaussian variables (there are
+%> non-Gaussian distributions with zero kurtosis, so it is not a perfect test); it can be positive or negative; so
+%> we use |kurt(y)| or kurt(y)^2 as the measure.
+%>
+%> Transition: the next slide shows the two signs: sub- and supergaussian.
 \begin{frame}
   \frametitle{Kurtosis \cont}
 
@@ -877,6 +1735,12 @@
 \end{frame}
 
 
+%> Key point: negative kurtosis means subgaussian (flat, light tails), positive kurtosis means supergaussian
+%> (peaked, heavy tails).
+%>
+%> Left: the uniform density on the interval from -sqrt(3) to sqrt(3) (unit variance), kurtosis -1.2. Right: the
+%> Laplace density (1/sqrt(2)) exp(-sqrt(2) |y|), also unit variance, kurtosis +3. Real-world examples: speech
+%> signals are typically supergaussian (mostly near zero, occasional large values).
 \begin{frame}
   \frametitle{Kurtosis \cont}
   
@@ -905,7 +1769,7 @@
     \begin{columns}
       \column{.5\textwidth}
         \begin{center}
-          \resizebox{.85\linewidth}{!}{
+          \resizebox{!}{.38\textheight}{
             \input{\texfigdir/subgaussian.pstex_t}
           }
         \end{center}
@@ -919,7 +1783,7 @@
 
       \column{.5\textwidth}
         \begin{center}
-          \resizebox{.85\linewidth}{!}{
+          \resizebox{!}{.38\textheight}{
             \input{\texfigdir/supergaussian.pstex_t}
           }
         \end{center}
@@ -935,6 +1799,15 @@
 \end{frame}
 
 
+%> Key point: in two dimensions, maximizing |kurt(w^T x)| becomes maximizing |z_1^4 kurt(s_1) + z_2^4 kurt(s_2)| on
+%> the unit circle.
+%>
+%> Step 1: y = w^T x = z^T s = z_1 s_1 + z_2 s_2; with additivity and the fourth-power scaling, kurt(y) = z_1^4
+%> kurt(s_1) + z_2^4 kurt(s_2). Step 2: since y and the sources have unit variance, E{y^2} = z_1^2 + z_2^2 = 1: z
+%> lies on the unit circle. Step 3: so we maximize the absolute kurtosis over the unit circle.
+%>
+%> Note: in practice we optimize over w, not z, because A is unknown; with whitened data the unit-norm constraint
+%> on w is equivalent to the unit circle for z.
 \begin{frame}
   \frametitle{Kurtosis \cont}
 
@@ -957,17 +1830,26 @@
 \end{frame}
 
 
+%> Key point: on the unit circle, the absolute kurtosis is maximal at the sparse points where z has a single non-
+%> zero entry, i.e. y = plus or minus one source.
+%>
+%> Point at the figure: the thick circle is the constraint, the thin rounded-square curves are isocontours of the
+%> objective. Step 2: the maxima on the circle lie on the axes, z = (±1, 0) or (0, ±1), meaning y = ±s_i.
+%>
+%> Note: the slide title lacks the continuation mark of the neighbouring Kurtosis slides; it is the same topic.
 \begin{frame}
   \frametitle{Kurtosis}
 
   \structure{Optimization landscape for Kurtosis in 2-D plane:}
 
+  \begin{columns}
+    \column{.45\linewidth}
   \begin{center}
-    \resizebox{.4\linewidth}{!}{     
+    \resizebox{!}{.52\textheight}{     
       \input{\texfigdir/kurtosis_optimization.pstex_t}
     }
   \end{center}
-  
+    \column{.5\linewidth}
   \begin{itemize}
     \item Thick curve is the unit circle
     \item Thin curves are isocontours of the objective function \pause
@@ -981,17 +1863,28 @@
         }
       \end{center}
   \end{itemize}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: in practice, start from some w and optimize |kurt(w^T x)| iteratively, then plug this into the ICA
+%> algorithm.
+%>
+%> Steps: initial vector w; gradient ascent to find argmax over w of |kurt(w^T x)| (or descent on its negative);
+%> after each step renormalize w;
+%> then use it in the deflation loop of the algorithm.
+%>
+%> Transition: the optional Geek Break shows the problem of the learning rate and how FastICA avoids it; otherwise
+%> continue with the figures for negative and positive kurtosis.
 \begin{frame}
   \frametitle{Kurtosis \cont}
+  \demolink{19_ica}{fastica}
 
   \structure{Maximizing the non-Gaussianity of a vector $\vec w$ in practice:}
   
   \begin{itemize}
     \item Start with some initial vector $\vec w$. \pause
-    \item Use a gradient descent method to optimize:
+    \item Use a gradient ascent method to optimize:
       \begin{displaymath}
         \argmax_{\vec w} | \kurt (y) | = \argmax_{\vec{w}} | \kurt(\vec w^T \vec x) | \pause
       \end{displaymath}
@@ -1000,6 +1893,165 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for all three slides): from gradient ascent to the FastICA fixed point. If time
+%> is short, skip all three; the main thread continues with the kurtosis-versus-angle figures.
+%>
+%> Key point (1/3): the gradient tells the direction but not the step size, and a bad learning rate can fail
+%> completely.
+%>
+%> Walk through: whitened data, unit-norm w, y = w^T x-tilde with unit variance, so kurt(y) = E{y^4} - 3. The
+%> gradient of E{(w^T x-tilde)^4} is 4 E{x-tilde y^3}. Step: w plus or minus η times that gradient, with the sign
+%> of the kurtosis, then renormalize. Plot (log scale, angle to the source axis): two uniform sources, starting 30
+%> degrees off. η = 0.05 converges slowly (0.54 degrees after 10 steps); η = 0.2 overshoots and gets stuck at 45
+%> degrees, the worst direction. The dashed orange curve is the fixed-point iteration of the next slide: it
+%> converges in three steps.
+\begin{frame}[t,geekbreak]{\geekbreak}{Skipping the learning rate (1/3) Gradient ascent}
+
+  % two uniform sources (kappa = -1.2), whitened, start 30 deg away from a source axis; exact expectations:
+  % gradient step w <- w - eta 4 E{x y^3}, then normalize: eta = 0.05: 30, 24.6, 18.7, ..., 0.54 deg after 10 steps;
+  % eta = 0.2: jumps to the opposite side and ends at 45 deg (the worst direction); fixed point of (2/3): 30, 10.9, 0.41, 2e-5 deg
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} \emph{Kurtosis \cont} maximizes $|\kurt(\vec w^T\vec x)|$ by gradient steps -- with a
+          step size $\eta$ that someone has to choose.
+        \item Whitened $\vec{\tilde x}\in\real^n$, weight vector $\vec w\in\real^n$ with $\|\vec w\|_2 = 1$: then
+          $y = \vec w^T\vec{\tilde x}$ has unit variance and $\kurt(y) = E\{y^4\} - 3$.
+        \item Chain rule: $\nabla_{\vec w}E\{(\vec w^T\vec{\tilde x})^4\} = 4\,E\{\vec{\tilde x}\,(\vec w^T\vec{\tilde x})^3\}$.
+          Step: $\vec w\leftarrow\vec w\pm\eta\cdot 4E\{\vec{\tilde x}y^3\}$ (sign of the kurtosis), then
+          $\vec w\leftarrow\vec w/\|\vec w\|_2$.
+        \item Uniform sources, start $30^\circ$ off: $\eta = 0.05$ is slow; $\eta = 0.2$ overshoots and ends at $45^\circ$,
+          the worst direction.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, ymode=log, axis lines=left, xmin=0, xmax=10, ymin=1e-5, ymax=300,
+            xtick={0,2,4,6,8,10}, ytick={1e-4,1e-2,1,100}, tick label style={font=\tiny},
+            xlabel={\scriptsize iteration}, ylabel={\scriptsize angle to the source axis [$^\circ$]},
+            legend style={font=\tiny, draw=none, fill=none, at={(1,0.02)}, anchor=south east},
+            legend cell align=left]
+          \addplot[thick, BaseColor, mark=*, mark size=1pt] coordinates {(0,30) (1,24.6) (2,18.67) (3,13.12) (4,8.709) (5,5.591) (6,3.534) (7,2.219) (8,1.389) (9,0.8687) (10,0.5431)};
+          \addlegendentry{$\eta = 0.05$}
+          \addplot[thick, RWRed, mark=*, mark size=1pt] coordinates {(0,30) (1,44.56) (2,44.98) (3,45) (4,45) (5,45) (6,45) (7,45) (8,45) (9,45) (10,45)};
+          \addlegendentry{$\eta = 0.2$}
+          \addplot[thick, PhilOrange, dashed, mark=square*, mark size=1.2pt] coordinates {(0,30) (1,10.89) (2,0.408) (3,2.07e-5)};
+          \addlegendentry{(2/3)}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize log scale; dashed: the fixed point of the next slide\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the gradient only says \emph{where} to go, not \emph{how far} -- the step size is guesswork.}
+\end{frame}
+
+%> Optional Geek Break, part 2/3. Key point: the kurtosis fixed-point rule w ← E{x-tilde (w^T x-tilde)^3} - 3w,
+%> then normalize, needs no learning rate and converges cubically.
+%>
+%> Walk through: at the optimum on the sphere, the gradient is parallel to w (Lagrange condition), which motivates
+%> iterating w ← gradient direction. Why the -3w: in source coordinates z = A-tilde^T w, component k of E{s (z^T
+%> s)^3} is κ_k z_k^3 + 3 z_k; the -3w removes the 3 z_k part, so the update becomes z_k ← κ_k z_k^3. With equal κ
+%> the ratio z_2/z_1 is cubed in each step: 0.577, 0.192, 0.0071, 3.6e-7. Figure: from 30 degrees to 10.9 degrees
+%> (with a sign flip, because κ is negative and w and -w give the same source) to 0.41 degrees.
+%>
+%> Reference: Hyvarinen and Oja (2000).
+\begin{frame}[t,geekbreak]{\geekbreak}{Skipping the learning rate (2/3) The fixed point}
+
+  % z = (cos 30, sin 30), kappa = (-1.2, -1.2): z <- kappa z^3, normalize: 30 deg -> 190.9 deg (= -z at 10.9 deg)
+  % -> 0.41 deg -> 2e-5 deg; tan ratio 0.577 -> 0.192 -> 0.0071 -> 3.6e-7 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item At the best $\vec w$ on the sphere the gradient points along $\vec w$ (Lagrange condition). Iterate
+          \begin{displaymath}
+            \vec w\leftarrow E\{\vec{\tilde x}\,(\vec w^T\vec{\tilde x})^3\} - 3\vec w, \qquad \vec w\leftarrow\vec w/\|\vec w\|_2
+          \end{displaymath}
+        \item Why $-3\vec w$? In source coordinates $\vec z = \mat{\tilde A}^T\vec w$ ($y = \vec z^T\vec s$, $\|\vec z\|_2 = 1$),
+          component $k$: $E\{s_k(\vec z^T\vec s)^3\} = z_k^3E\{s_k^4\} + 3z_k\sum_{j\neq k}z_j^2 = \kappa_k z_k^3 + 3z_k$.
+        \item The $-3\vec w$ cancels $3z_k$: \;$z_k\leftarrow\kappa_k z_k^3$. Equal $\kappa_k$: the ratio $z_2/z_1$ is
+          \structure{cubed} -- $0.577$, $0.192$, $0.0071$, $3.6\cdot 10^{-7}$. No $\eta$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.5, >=stealth, font=\scriptsize]
+        \draw[gray!60] (0,0) circle (1);
+        \draw[->, gray] (-1.3,0) -- (1.35,0) node[right] {$z_1$};
+        \draw[->, gray] (0,-1.2) -- (0,1.25) node[above] {$z_2$};
+        \draw[->, thick, BaseColor] (0,0) -- (30:1) node[above right=-1pt] {$\vec z^{(0)}$: $30^\circ$};
+        \draw[->, thick, PhilOrange] (0,0) -- (190.9:1) node[below left=-1pt] {$\vec z^{(1)}$: $10.9^\circ$};
+        \draw[->, thick, NatGreen!70!black] (0,0) -- (0.41:1) node[below right=-1pt] {$\vec z^{(2)}$: $0.41^\circ$};
+        \draw[gray, dashed] (30:1) to[bend left=20] (190.9:1);
+        \draw[gray, dashed] (190.9:1) to[bend left=20] (0.41:1);
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize two uniform sources ($\kappa_k = -1.2$): the sign flips ($\pm\vec w$ give the same source), the angle collapses\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} cubing makes the largest component win -- cubic convergence (Hyv{\"a}rinen \& Oja, 2000).}
+\end{frame}
+
+%> Optional Geek Break, part 3/3. Key point: the general FastICA rule w ← E{x-tilde g(w^T x-tilde)} - E{g'(w^T
+%> x-tilde)} w is an approximate Newton step, and with g = tanh it is robust to outliers.
+%>
+%> Walk through: for a contrast function G with derivative g, the Newton step on the Lagrangian needs the Hessian
+%> E{x-tilde x-tilde^T g'(y)}, which whitening makes approximately E{g'(y)} times I -- inverting it is just a
+%> division. With G = u^4/4: g = u^3, E{g'} = 3, which is exactly the rule of the previous slide. With G = log cosh
+%> u: g = tanh u, which is bounded. Plot: u^3 explodes, tanh saturates; an outlier at u = 10 pulls with 1000 versus
+%> 1.0.
+%>
+%> Link: the contrast G and the robustness argument reappear on the main slide Why Kurtosis Hates Outliers.
+\begin{frame}[t,geekbreak]{\geekbreak}{Skipping the learning rate (3/3) Newton, and $\tanh$}
+
+  % g(u) = u^3 vs. tanh(u); outlier u = 10: 1000 vs. 1.000
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item General \structure{FastICA} (Hyv{\"a}rinen, 1999) for a contrast $G$ (\emph{Why Kurtosis Hates Outliers}),
+          $g = G'$:
+          \begin{displaymath}
+            \vec w\leftarrow E\{\vec{\tilde x}\,g(\vec w^T\vec{\tilde x})\} - E\{g'(\vec w^T\vec{\tilde x})\}\,\vec w
+          \end{displaymath}
+        \item It is a \structure{Newton step} (\emph{Newton's Method}) on the Lagrangian with $\|\vec w\|_2^2 = 1$: the
+          Hessian $E\{\vec{\tilde x}\vec{\tilde x}^Tg'(y)\}\approx E\{g'(y)\}\,\mat I$ thanks to whitening -- inverting
+          it is a division.
+        \item $G = u^4/4$: $g = u^3$, $E\{g'\} = E\{3y^2\} = 3$ -- the rule of (2/3).
+          $G = \log\cosh u$: $g = \tanh u$, bounded.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, axis lines=middle, xmin=-3, xmax=3, ymin=-3, ymax=3,
+            xtick={-2,2}, ytick={-2,2}, tick label style={font=\tiny}, xlabel={\scriptsize $u$},
+            legend style={font=\tiny, draw=none, fill=white, fill opacity=.85, text opacity=1, at={(0,1)}, anchor=north west},
+            legend cell align=left]
+          \addplot[very thick, PhilOrange, domain=-1.44:1.44, samples=61] {x^3};
+          \addlegendentry{$g = u^3$}
+          \addplot[very thick, BaseColor, domain=-3:3, samples=61] {tanh(x)};
+          \addlegendentry{$g = \tanh u$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize an outlier $u = 10$ pulls with $1000$ vs.\ $1.0$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} when the objective has structure, a fixed-point equation beats blind gradient descent.}
+\end{frame}
+
+
+%> Key point: for subgaussian (uniform) sources, the kurtosis as a function of the projection angle has its most
+%> negative values in the source directions.
+%>
+%> Left: whitened data from two uniform sources with the projection direction w drawn in red. Right: kurtosis of
+%> w^T x over the angle of w: it oscillates between about -1.2 (projection onto a source, maximal absolute
+%> kurtosis) and about -0.6 (45 degrees, a mixture). The red line marks the current angle. Since we maximize
+%> |kurt|, the minima of this curve are the solutions.
 \begin{frame}
   \frametitle{Kurtosis \cont}
 
@@ -1007,7 +2059,7 @@
 
   \begin{figure}
     \centering
-    \resizebox{\linewidth}{!}{    
+    \resizebox{!}{.55\textheight}{    
       \resizebox{.3\linewidth}{!}{    
         \input{\texfigdir/ica_kurtosis.pstex_t}
       }
@@ -1021,6 +2073,12 @@
 \end{frame}
 
 
+%> Key point: for supergaussian (Laplacian) sources the picture is the same with positive sign: the kurtosis peaks
+%> in the source directions.
+%>
+%> Left: the 2-D Laplacian data with the projection direction. Right: kurtosis over the angle; the global maximum
+%> (about 2.5 here) marks a source direction. Compare with the previous slide: the sign differs, which is why we
+%> maximize the absolute value or the square of the kurtosis.
 \begin{frame}
   \frametitle{Kurtosis \cont}
 
@@ -1028,7 +2086,7 @@
   
   \begin{figure}
     \centering
-    \resizebox{.9\linewidth}{!}{    
+    \resizebox{!}{.55\textheight}{    
       \resizebox{.3\linewidth}{!}{    
         \input{\texfigdir/laplacian2D.pstex_t}
       }
@@ -1042,6 +2100,13 @@
 \end{frame}
 
 
+%> Key point: kurtosis is easy to compute but not robust when estimated from samples.
+%>
+%> Go through the drawbacks: fourth powers make it very sensitive to outliers -- a single extreme sample can
+%> dominate the estimate; it is not statistically optimal for supergaussian variables even without outliers;
+%> overall it is not a robust measure.
+%>
+%> Transition: negentropy is the better-founded alternative.
 \begin{frame}
   \frametitle{Kurtosis \cont}
   
@@ -1055,6 +2120,13 @@
 \end{frame}
 
 
+%> Key point: negentropy J(y) = H(y_Gauss) - H(y) measures how far the entropy of y lies below that of a Gaussian
+%> with the same covariance.
+%>
+%> Steps: the Gaussian has the largest entropy at fixed variance (proved before); spiky or otherwise structured
+%> distributions have small entropy; so negentropy is zero for Gaussians and non-negative otherwise, which makes it
+%> a measure of non-Gaussianity. The definition is given for vectors; for one component the scalar version J(y_i)
+%> is used.
 \begin{frame}
   \frametitle{Negentropy}
   
@@ -1075,11 +2147,64 @@
       J(\vec{y}) = H(\vec{y}_{\mathsf{Gauss}}) - H(\vec{y})
     \end{displaymath}
     where $\vec{y}_{\mathsf{Gauss}}$ is a Gaussian random variable with the same covariance \\
-    as $\vec{y}$.
+    as $\vec{y}$ (for one component $y_i$: scalar version $J(y_i)$).
   \end{citeblock}
 \end{frame}
 
 
+%> Key point: a numerical example -- both sub- and supergaussian densities lie below the Gaussian entropy ceiling.
+%>
+%> Read out the bars (unit variance): uniform, H = log(2 sqrt(3)) = 1.242, so J = 0.177; Laplace, H = 1 +
+%> log(sqrt(2)) = 1.347, so J = 0.072; Gaussian, H = (1/2) log(2πe) = 1.419, J = 0. Natural logarithms throughout.
+%>
+%> Message: unlike kurtosis, negentropy has one sign for both sub- and supergaussian sources -- no absolute value
+%> needed.
+\begin{frame}
+  \frametitle{The Gaussian Ceiling}
+
+  Differential entropy of three unit-variance densities:
+
+  \begin{center}
+    \begin{tikzpicture}[>=stealth]
+      % y = 5.5*(H - 1.0) cm
+      \draw[->, gray] (0,0) -- (0,2.75) node[above, font=\scriptsize, text=black] {$H(y)$};
+      \foreach \v in {1.0,1.1,1.2,1.3,1.4} {
+        \pgfmathsetmacro{\yy}{5.5*(\v-1.0)}
+        \draw[gray] (-.08,\yy) -- (.08,\yy) node[left=4pt, font=\tiny, text=black] {\v};
+      }
+      \draw[BaseColor, fill=BaseColor!30] (1,0) rectangle (2.4,1.334);
+      \draw[PhilOrange, fill=PhilOrange!30] (3.6,0) rectangle (5,1.906);
+      \draw[gray, fill=gray!30] (6.2,0) rectangle (7.6,2.304);
+      \draw[thick, dashed, gray] (0,2.304) -- (8.6,2.304) node[right, font=\scriptsize, text=black, align=left] {Gaussian ceiling \\ $\frac12 \log(2\pi e) = 1.419$};
+      \draw[decorate, decoration={brace, amplitude=4pt}, BaseColor, thick] (2.5,2.304) -- (2.5,1.334)
+        node[midway, right=5pt, font=\scriptsize, text=black] {$J = 0.177$};
+      \draw[decorate, decoration={brace, amplitude=3pt}, PhilOrange, thick] (5.1,2.304) -- (5.1,1.906)
+        node[midway, right=5pt, font=\scriptsize, text=black] {$J = 0.072$};
+      \node[font=\scriptsize, above] at (6.9,2.304) {$J = 0$};
+      \node[font=\scriptsize, align=center] at (1.7,.67) {$\log(2\sqrt3)$ \\ $= 1.242$};
+      \node[font=\scriptsize, align=center] at (4.3,.95) {$1 + \log\sqrt2$ \\ $= 1.347$};
+      % density icons
+      \draw[BaseColor, thick] (1.0,-.85) -- (1.25,-.85) -- (1.25,-.45) -- (2.15,-.45) -- (2.15,-.85) -- (2.4,-.85);
+      \draw[PhilOrange, thick, domain=-1:1, samples=41] plot ({4.3+.7*\x}, {-.85+.5*exp(-4*abs(\x))});
+      \draw[gray, thick, domain=-1:1, samples=41] plot ({6.9+.7*\x}, {-.85+.45*exp(-6*\x*\x)});
+      \node[font=\scriptsize] at (1.7,-1.15) {uniform (subgaussian)};
+      \node[font=\scriptsize] at (4.3,-1.15) {Laplace (supergaussian)};
+      \node[font=\scriptsize] at (6.9,-1.15) {Gaussian};
+    \end{tikzpicture}
+  \end{center}
+
+  {\small Sub- and supergaussian sources both sit \structure{below} the Gaussian ceiling -- negentropy
+  $J(y) = H(y_{\mathsf{Gauss}}) - H(y)$ is never negative.}
+\end{frame}
+
+
+%> Key point: negentropy is theoretically optimal but hard to compute directly, so approximations are used.
+%>
+%> Go through the steps: well justified by statistical theory; in theory the optimal estimator of non-Gaussianity;
+%> but it requires the density of y, and non-parametric density estimation is difficult and expensive. Hence robust
+%> and fast approximations exist.
+%>
+%> Transition: the next slide shows the standard approximation and why it is more robust than kurtosis.
 \begin{frame}
   \frametitle{Negentropy \cont}
   
@@ -1097,8 +2222,59 @@
 \end{frame}
 
 
+%> Key point: negentropy is approximated with slowly growing contrast functions G, which makes it robust to
+%> outliers, unlike the fourth power in kurtosis.
+%>
+%> Formula: J(y) is approximately (E{G(y)} - E{G(ν)})^2 with ν standard normal (Hyvarinen and Oja, 2000). Plot:
+%> u^4/4 (the kurtosis contrast), log cosh u, and 1 - exp(-u^2/2); at u = 4 they are 64, 3.3 and about 1. Step 2:
+%> one outlier y = 10 among 1000 samples adds 10^4/1000 = 10 to the sample E{y^4} -- larger than the kurtosis of
+%> any of our sources (-1.2 or +3); with log cosh it adds only about 0.009.
+%>
+%> Practical note: log cosh is the default contrast in common FastICA implementations.
+\begin{frame}
+  \frametitle{Why Kurtosis Hates Outliers}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.52\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7cm, height=5.2cm, axis lines=left, xmin=-4, xmax=4, ymin=0, ymax=6,
+          xtick={-4,-2,0,2,4}, ytick={0,2,4,6}, tick label style={font=\tiny}, xlabel={$u$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=true, samples=121, domain=-4:4,
+          legend style={font=\scriptsize, at={(0.5,1)}, anchor=north, draw=none, fill=white}, legend cell align=left]
+        \addplot[very thick, PhilOrange] {x^4/4};
+        \addplot[very thick, BaseColor] {ln(cosh(x))};
+        \addplot[very thick, NatGreen] {1-exp(-x^2/2)};
+        \legend{$u^4/4$, $\log\cosh u$, $1 - e^{-u^2/2}$}
+      \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{.46\textwidth}
+    \small
+    Robust approximation of the negentropy (Hyv{\"a}rinen \& Oja, 2000):
+    \begin{displaymath}
+      J(y) \approx \big(E\{G(y)\} - E\{G(\nu)\}\big)^2 ~, \quad \nu \sim \mathcal N(0,1)
+    \end{displaymath}
+    with a slowly growing contrast $G$ (all three curves shifted to $G(0) = 0$). At $u = 4$:
+    $64$ vs.\ $3.3$ vs.\ $\approx 1$. \\[.2cm] \pause
+    \structure{One outlier} $y = 10$ among $1000$ samples adds $10^4/1000 = 10$ to the sample $E\{y^4\}$ --
+    more than the kurtosis of any of our sources ($-1.2$, $+3$). \\[.1cm]
+    With $G = \log\cosh$ it adds only $\approx 0.009$.
+  \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: mutual information measures dependence directly and captures the entire dependency structure, not
+%> only covariance.
+%>
+%> Steps: negentropy compares a variable to a Gaussian; instead we could measure the statistical dependency between
+%> the outputs directly; mutual information does this.
+%>
+%> Transition: definition on the next slide.
 \begin{frame}
   \frametitle{Mutual Information}
+  \demolink{19_ica}{mutual-information}
 
   \structure{Information-theoretic approach:}
 
@@ -1110,6 +2286,12 @@
 \end{frame}
 
 
+%> Key point: mutual information is the sum of the marginal entropies minus the joint entropy, equivalently the KL
+%> divergence between the joint density and the product of the marginals.
+%>
+%> Explain: MI(y) = sum of H(y_i) - H(y) = D_KL(p(y) || product of p(y_i)). Since the KL divergence is non-negative
+%> (shown in Expectation Maximization), MI is always ≥ 0, and it is zero exactly when the joint density factorizes,
+%> i.e. when the y_i are independent. So minimizing MI is the most direct formulation of ICA.
 \begin{frame}
   \frametitle{Mutual Information}
   
@@ -1120,11 +2302,71 @@
       \MI(\vec y) &=& \sum_{i = 1}^n H(y_i) - H(\vec y) \\
                   &=& \KL \left( p(\vec y) \| \prod_{i=1}^n p(y_i) \right)
     \end{eqnarray*}
-    where $H$ denotes the (differential) entropy and $\KL$ the Kullback-Leibler divergence.
+    where $H$ denotes the (differential) entropy and $\KL$ the Kullback-Leibler divergence \\
+    {\footnotesize ($\KL \geq 0$: see \emph{Expectation Maximization})}.
   \end{citeblock}
 \end{frame}
 
 
+%> Key point: a Venn-diagram mnemonic -- MI is the overlap of the two entropy circles.
+%>
+%> Step 1: overlapping circles: H(y_1) and H(y_2), their union is the joint entropy, the overlap is MI = H(y_1) +
+%> H(y_2) - H(y): the information the components share. Step 2: the circles are pulled apart: overlap zero, which
+%> holds if and only if p(y) = p(y_1) p(y_2), i.e. independence. ICA unmixes until the overlap vanishes.
+%>
+%> Caveat from the footnote: for differential entropies the picture is only a mnemonic, since H can be negative;
+%> but MI as a KL divergence is always non-negative.
+\begin{frame}
+  \frametitle{Mutual Information as Overlap}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \only<1>{
+        \fill[BaseColor, opacity=.25] (0,0) circle (1.4);
+        \fill[PhilOrange, opacity=.25] (1.6,0) circle (1.4);
+        \draw[BaseColor, very thick] (0,0) circle (1.4);
+        \draw[PhilOrange, very thick] (1.6,0) circle (1.4);
+        \node[font=\small] at (-.55,0) {$H(y_1)$};
+        \node[font=\small] at (2.15,0) {$H(y_2)$};
+        \node[font=\scriptsize, align=center] at (.8,0) {$\MI$};
+        \draw[decorate, decoration={brace, amplitude=5pt}, gray, thick] (-1.4,1.55) -- (3.0,1.55)
+          node[midway, above=5pt, font=\small, text=black] {$H(\vec y)$};
+      }
+      \only<2>{
+        \fill[BaseColor, opacity=.25] (-.5,0) circle (1.4);
+        \fill[PhilOrange, opacity=.25] (2.5,0) circle (1.4);
+        \draw[BaseColor, very thick] (-.5,0) circle (1.4);
+        \draw[PhilOrange, very thick] (2.5,0) circle (1.4);
+        \node[font=\small] at (-.5,0) {$H(y_1)$};
+        \node[font=\small] at (2.5,0) {$H(y_2)$};
+        \node[font=\scriptsize] at (1,-1.1) {$\MI = 0$};
+        \draw[decorate, decoration={brace, amplitude=5pt}, gray, thick] (-1.9,1.55) -- (3.9,1.55)
+          node[midway, above=5pt, font=\small, text=black] {$H(\vec y) = H(y_1) + H(y_2)$};
+      }
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{.48\textwidth}
+    \begin{itemize}
+      \item Union $= H(\vec y)$, overlap $= \MI(\vec y) = H(y_1) + H(y_2) - H(\vec y)$
+      \item The overlap is the information the two components \structure{share} \pause
+      \item Circles pulled apart: overlap $0$ $\Leftrightarrow$ $p(\vec y) = p(y_1)\, p(y_2)$ $\Leftrightarrow$
+        $y_1, y_2$ \structure{independent}
+      \item ICA: un-mix until the overlap vanishes
+    \end{itemize}
+    {\footnotesize Note: for differential entropy the circles are only a mnemonic ($H$ can be negative);
+    $\MI = \KL\big(p(\vec y) \| \prod_i p(y_i)\big) \geq 0$ always holds.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: in coding terms, MI is the reduction in code length obtained by encoding the vector y jointly instead
+%> of each component separately.
+%>
+%> Steps: entropy can be read as code length; H(y_i) is the code length for y_i alone; H(y) the code length for the
+%> whole vector; MI is the saving from joint coding. If the components are independent, there is nothing to save.
 \begin{frame}
   \frametitle{Mutual Information \cont}
   
@@ -1139,6 +2381,13 @@
 \end{frame}
 
 
+%> Key point: for an invertible linear transform, MI depends on W only through the marginal entropies and log |det
+%> W|; for whitened, uncorrelated outputs, minimizing MI equals maximizing the sum of negentropies.
+%>
+%> Step 1: MI(y) = sum of H(y_i) - H(x) - log |det W|, because H(Wx) = H(x) + log |det W|. Step 2: if the y_i are
+%> uncorrelated with unit variance, det W is fixed (W is orthogonal on whitened data), and MI(y) = C - sum of
+%> J(y_i) with a constant C. So minimizing mutual information is equivalent to maximizing non-Gaussianity of the
+%> components: the three measures (kurtosis as an approximation, negentropy, MI) lead to the same principle.
 \begin{frame}
   \frametitle{Mutual Information \cont}
 
@@ -1156,12 +2405,15 @@
   \end{itemize}
   \pspread
 
-  Therefore, instead of maximizing the negentropy we can \structure{minimize the \\Mutual Information} to compute the direction of highest non-Gaussianity.
+  Therefore, instead of maximizing the negentropy we can \structure{minimize the Mutual Information} to compute the direction of highest non-Gaussianity.
 \end{frame}
 
 
 \subsection{Lessons Learned}
 
+%> Summarize in under a minute: ICA is a linear latent variable model with non-Gaussian independent sources; non-
+%> Gaussianity is the key principle (CLT: mixing makes things more Gaussian); estimation works by maximizing non-
+%> Gaussianity of w^T x after whitening; kurtosis, negentropy and mutual information lead to equivalent criteria.
 \begin{frame}
   \frametitle{Lessons Learned}
   
@@ -1177,6 +2429,9 @@
 
 \subsection{Further Readings}
 
+%> Point to the main source: the overview paper by Hyvarinen and Oja (Neural Networks, 2000), which is very
+%> readable and covers most of this chapter, including FastICA. For more background: Hastie, Tibshirani and
+%> Friedman, The Elements of Statistical Learning, and Cover and Thomas for entropy and mutual information.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -1204,6 +2459,10 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation; they match the four main parts of the chapter: the latent variable
+%> model x = A s, why whitening leaves a rotation open, why non-Gaussianity is needed (CLT and the Gaussian
+%> rotation argument), and the three measures of non-Gaussianity. If there is time, ask the audience to answer one
+%> or two of them on the spot.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

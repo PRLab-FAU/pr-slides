@@ -1,7 +1,22 @@
+%> Chapter overview: Logistic Regression II. We parameterize F(x) linearly in a parameter vector theta (lifting the
+%> features if F is nonlinear), set up the log-likelihood, and maximize it with Newton-Raphson, which leads to
+%> iteratively reweighted least squares.
+%>
+%> Why it matters: this is the first classifier we actually train from data; gradient, Hessian, cross-entropy and
+%> the Newton versus gradient discussion reappear in neural networks and in the optimization chapter.
 \section{Logistic Regression II}
 
 \subsection{Parameterization}
 
+%> Key point: any polynomial F, e.g. the quadratic one from Gaussians, can be written as a scalar product theta^T
+%> x' by lifting x into a higher-dimensional space.
+%>
+%> Step 1 recalls that F so far was arbitrary, e.g. the quadratic form with A, alpha, alpha_0 coming from
+%> Gaussians. Step 2 writes it out for 2-D: a_11 x_1^2 + (a_12 + a_21) x_1 x_2 + a_22 x_2^2 + linear terms +
+%> constant. Steps 3 and 4: collect all coefficients in theta and all monomials in x' = (x_1^2, x_1 x_2, x_2^2,
+%> x_1, x_2, 1), both in R^6.
+%>
+%> Note the 1 in x': it absorbs the constant alpha_0, so we need no separate bias term from now on.
 \begin{frame}
   \frametitle{Parameterization}
   
@@ -20,6 +35,98 @@
 \end{frame}
 
 
+%> Key point: the model is linear in the parameters but nonlinear in the data; the nonlinearity is precomputed.
+%>
+%> First two bullets: the monomials only contain measured data, so x to x' is a fixed preprocessing; a quadratic
+%> boundary in R^2 becomes a hyperplane theta^T x' = 0 in R^6. Step 2 reveals the price: the dimension grows, a
+%> full quadratic in R^d needs (d+1)(d+2)/2 components, e.g. 6 for d = 2, but the problem stays linear and cheap;
+%> kernel methods (SVM) take this idea to the extreme. Step 3: the choice of F is a modeling assumption: linear for
+%> shared-covariance Gaussians, quadratic for class-wise covariances, deep networks for richer F.
+\begin{frame}
+  \frametitle{Parameterization \cont}
+
+  \structure{Linear in the parameters, nonlinear in the data:}
+
+  \begin{itemize}
+    \item The unknowns $\vec\theta$ enter $F$ \structure{linearly}; the nonlinear terms $x_1^2, x_1x_2, \dots$
+      contain only measured data and can be precomputed: $\vec x\mapsto\vec x'$ \\[.15cm]
+    \item The quadratic decision boundary in $\real^2$ becomes a \structure{hyperplane}
+      $\vec\theta^T\vec x'=0$ in $\real^6$ \\[.15cm] \pause
+    \item Price: a higher dimension -- a quadratic $F$ in $\real^d$ needs $(d+1)(d+2)/2$ lifted components
+      (curse of dimensionality) \\
+      Gain: a linear problem that is cheap to solve; \structure{kernel methods} (SVM) push this idea to the extreme \\[.15cm] \pause
+    \item Choosing $F$ is a \structure{modeling assumption} about the data:
+      \begin{itemize}
+        \item linear $F$ $\leftrightarrow$ Gaussian classes with a shared covariance matrix
+        \item quadratic $F$ $\leftrightarrow$ Gaussian classes with class-wise covariance matrices
+        \item deep network $\leftrightarrow$ a much richer $F$ for more complex distributions
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: a concrete lifting: a ring around a class centered at the origin becomes linearly separable.
+%>
+%> Left: blue class inside, orange ring outside, no line separates them; the dashed circle does. Arrow: map each
+%> point to (x_1^2, x_2^2). Right: all quadrants are folded onto one, and the circle x_1^2 + x_2^2 = r^2 becomes
+%> the straight dashed line, here with r^2 = 1.6.
+%>
+%> Pitfall: this two-component map only works because the inner class is centered at 0; the general 6-D lifting
+%> with mixed and linear terms also handles circles or ellipses at other centers.
+\begin{frame}
+  \frametitle{Parameterization \cont}
+  \demolink{04_logistic_regression_2}{lifting}
+
+  \structure{Lifting in action:} a ring around a zero-centered class is not linearly separable \\[.2cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, lab/.style={font=\scriptsize}]
+        \begin{scope}[scale=.62]
+          \draw[->,gray] (-2.5,0) -- (2.6,0) node[lab,right,black] {$x_1$};
+          \draw[->,gray] (0,-2.5) -- (0,2.6) node[lab,above,black] {$x_2$};
+          \draw[thick,dashed] (0,0) circle (1.265);
+          \foreach \x/\y in {0.63/0.05, 0.54/0.4, 0.1/0.28, -0.0/0.84, -0.24/0.34, -0.57/0.12, -0.56/-0.15,
+              -0.27/-0.24, -0.27/-0.81, 0.13/-0.76, 0.2/-0.22, 0.64/-0.19}
+            \fill[BaseColor] (\x,\y) circle (2.2pt);
+          \foreach \x/\y in {1.61/0.1, 1.6/0.94, 1.38/1.56, 0.77/1.96, 0.19/2.03, -0.56/2.04, -1.07/1.26,
+              -1.35/1.07, -1.82/0.27, -1.75/-0.23, -1.63/-0.8, -1.38/-1.34, -0.82/-1.93, -0.07/-2.11,
+              0.74/-2.01, 1.04/-1.33, 1.85/-1.05, 1.89/-0.3}
+            \fill[PhilOrange] (\x,\y) circle (2.2pt);
+        \end{scope}
+        \draw[->,very thick,gray] (1.9,.3) -- node[above,lab,black]{$(x_1^2,x_2^2)$} (3.2,.3);
+        \begin{scope}[xshift=3.5cm,yshift=-1.55cm,scale=.7]
+          \draw[->,gray] (0,0) -- (5,0) node[lab,right,black] {$x_1^2$};
+          \draw[->,gray] (0,0) -- (0,4.9) node[lab,above,black] {$x_2^2$};
+          \draw[thick,dashed] (1.6,0) -- (0,1.6);
+          \foreach \x/\y in {0.63/0.05, 0.54/0.4, 0.1/0.28, -0.0/0.84, -0.24/0.34, -0.57/0.12, -0.56/-0.15,
+              -0.27/-0.24, -0.27/-0.81, 0.13/-0.76, 0.2/-0.22, 0.64/-0.19}
+            \fill[BaseColor] ({(\x)*(\x)},{(\y)*(\y)}) circle (2.2pt);
+          \foreach \x/\y in {1.61/0.1, 1.6/0.94, 1.38/1.56, 0.77/1.96, 0.19/2.03, -0.56/2.04, -1.07/1.26,
+              -1.35/1.07, -1.82/0.27, -1.75/-0.23, -1.63/-0.8, -1.38/-1.34, -0.82/-1.93, -0.07/-2.11,
+              0.74/-2.01, 1.04/-1.33, 1.85/-1.05, 1.89/-0.3}
+            \fill[PhilOrange] ({(\x)*(\x)},{(\y)*(\y)}) circle (2.2pt);
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \begin{itemize}
+        \item The map $(x_1,x_2)\mapsto(x_1^2,x_2^2)$ folds all quadrants onto one
+        \item $x_1^2+x_2^2$ is the squared distance to the origin
+        \item The circle $x_1^2+x_2^2=r^2$ becomes a straight line in the $(x_1^2,x_2^2)$-plane
+        \item Only works because the inner class is centered at $\vec 0$; \\
+          the general 6-D lifting $\vec x'$ also handles other centers
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: definition of the parameterized logistic function g(theta^T x) = 1 / (1 + e^(-theta^T x)).
+%>
+%> From now on x denotes the (possibly lifted) feature vector, including the constant 1, and theta the
+%> corresponding parameter vector. If F was already linear, no lifting is needed.
 \begin{frame}
   \frametitle{Parameterization \cont}
 
@@ -39,6 +146,13 @@
 
 \subsubsection{Log-Likelihood Function}
 
+%> Key point: the model is p(y=1|x) = g(theta^T x), p(y=0|x) = 1 - g(theta^T x), and theta is estimated by maximum
+%> likelihood from m training pairs (x_i, y_i).
+%>
+%> Pitfall worth mentioning: in Logistic Regression I we had p(y=0|x) = g(F(x)); here the sigmoid is attached to
+%> class 1, so theta^T x corresponds to -F(x). This is only a convention, the model is the same.
+%>
+%> Step 2 reveals the method: maximum likelihood estimation.
 \begin{frame}
   \frametitle{Log-Likelihood Function}
  
@@ -59,6 +173,11 @@
 \end{frame}
 
 
+%> Key point: with labels 0 and 1, both posteriors fit into one Bernoulli formula: g^y (1 - g)^(1-y).
+%>
+%> The overlay reveals the formula; then go through the table: for y = 1 the second factor has exponent 0 and
+%> disappears, for y = 0 the first one does. The label works as a switch, so we need no case distinction in the
+%> likelihood. This is why the classes were numbered 0 and 1.
 \begin{frame}
   \frametitle{Log-Likelihood Function \cont}
  
@@ -69,10 +188,25 @@
     p(y|\vec x) &=& \pause g(\vec \theta^T\vec x)^{y}(1-g(\vec \theta^T\vec x))^{1-y}\\[.3cm] 
   \end{eqnarray*}
 
-  which shows the great benefit of the chosen notation for class numbers.
+  which shows the great benefit of the chosen notation for class numbers: \\[.3cm]
+
+  \begin{center}
+    \begin{tabular}{c@{\qquad}c}
+      $y=1$: & $g(\vec \theta^T\vec x)^{1}\,(1-g(\vec \theta^T\vec x))^{0} = g(\vec \theta^T\vec x)$ \\[.2cm]
+      $y=0$: & $g(\vec \theta^T\vec x)^{0}\,(1-g(\vec \theta^T\vec x))^{1} = 1-g(\vec \theta^T\vec x)$
+    \end{tabular}
+  \end{center}
+  \vspace{.2cm}
+  The label $y$ acts as a \structure{switch} that selects the right factor -- no case distinction needed.
 \end{frame}
 
 
+%> Key point: for independent samples the log-likelihood is the sum of the per-sample log posteriors.
+%>
+%> Step 1: the log of the product of p(y_i|x_i), using independence of the training samples. Step 2: the log turns
+%> the product into a sum and we insert the Bernoulli form. Step 3: the log of the powers gives y_i log g + (1 -
+%> y_i) log(1 - g). Mention already that this sum, with a minus sign, is the cross-entropy, the Geek Breaks will
+%> explain it.
 \begin{frame}
   \frametitle{Log-Likelihood Function \cont}
  
@@ -87,6 +221,11 @@
 \end{frame}
 
 
+%> Key point: the log-likelihood simplifies to the sum of y_i theta^T x_i + log(1 - g(theta^T x_i)).
+%>
+%> Step 1: write g(z) = e^z / (1 + e^z) and 1 - g(z) = 1 / (1 + e^z), with z = theta^T x_i. Step 2: the log of e^z
+%> gives y_i z, and the two terms with log(1 + e^z) have weights y_i and 1 - y_i, which add up to 1. Step 3:
+%> rewrite 1 / (1 + e^z) as 1 - g(z) again. This form is convenient for the gradient on the next slides.
 \begin{frame}
   \frametitle{Log-Likelihood Function \cont}
  
@@ -102,16 +241,428 @@
 \end{frame}
 
 
+%> Key point: the negative log-likelihood is the cross-entropy and it is convex, but for separable data no finite
+%> maximizer exists.
+%>
+%> First bullets: minus log-likelihood = cross-entropy (Geek Breaks follow), and it is convex (proof with the
+%> Hessian later), so every local optimum is global and the start does not matter.
+%>
+%> Step 2 reveals the caveat and the plot: 1-D example without intercept. Blue: four separable points, x = -2, -1
+%> with y = 0 and x = 1, 2 with y = 1; the log-likelihood keeps increasing towards 0 as theta grows, no maximum.
+%> Orange: add one overlapping point x = 1.5 with label 0; now there is a finite maximum at theta* = 0.87.
+%>
+%> Remedy: regularize with minus lambda times the squared norm of theta, or stop early. Likely question: is
+%> separable data bad? No, the classification is fine; only the parameter norm and the confidence blow up.
 \begin{frame}
   \frametitle{Log-Likelihood Function \cont}
+  \demolink{04_logistic_regression_2}{log-likelihood}
 
   \structure{Notes for the expert:} 
 
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.6\textwidth}
+  \small
   \begin{itemize}
-    \item The negative of the log-likelihood function is the cross entropy of\\
-      $y$ and $g(\vec \theta^T\vec x)$. \\[.5cm]
-    \item The negative of the log-likelihood function is a convex function.
+    \item The negative of the log-likelihood function is the cross entropy of
+      $y$ and $g(\vec \theta^T\vec x)$. \\[.2cm]
+    \item The negative of the log-likelihood function is a convex function
+      (proof: see the Hessian below).
+      Every local optimum is a global one -- the starting point does not matter. \\[.2cm] \pause
+    \item \structure{Caveat:} if the training data are \structure{linearly separable}, $\mathcal L(\vec\theta)$ keeps
+      increasing as $\|\vec\theta\|\to\infty$ (the sigmoid becomes a step function): \\
+      no finite maximizer exists $\Rightarrow$ regularize, e.\,g.\ $\mathcal L(\vec\theta)-\lambda\|\vec\theta\|^2$, or stop early.
   \end{itemize}
+  \end{column}
+  \begin{column}{.38\textwidth}
+    \onslide<2->{%
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=5.4cm, height=4.2cm, xmin=0, xmax=6, ymin=-4, ymax=0.3, axis lines=left,
+          xtick={0,2,4,6}, ytick={-4,-2,0}, tick label style={font=\tiny},
+          xlabel={$\theta$}, ylabel={$\mathcal L(\theta)$}, label style={font=\scriptsize},
+          samples=120, domain=0:6]
+        \addplot[very thick, BaseColor] {-2*ln(1+exp(-2*x))-2*ln(1+exp(-x))};
+        \addplot[very thick, PhilOrange] {-2*ln(1+exp(-2*x))-2*ln(1+exp(-x))-ln(1+exp(1.5*x))};
+        \draw[PhilOrange, dashed] (axis cs:0.874,-4) -- (axis cs:0.874,-2.568);
+        \fill[PhilOrange] (axis cs:0.874,-2.568) circle (1.8pt);
+        \node[PhilOrange, font=\tiny, anchor=west] at (axis cs:1.0,-2.35) {$\theta^*=0.87$};
+        \node[BaseColor, font=\tiny, anchor=north] at (axis cs:4,-0.25) {separable: no maximum};
+      \end{axis}
+    \end{tikzpicture} \\
+    {\tiny 1-D, no intercept, $p(y=1|x)=g(\theta x)$: {\color{BaseColor}$x=-2,-1\,|\,1,2$ with $y=0,0\,|\,1,1$};
+      {\color{PhilOrange}plus the overlapping sample $x=1.5$, $y=0$}}}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min per slide; the full block entropy, cross-entropy, KL, loss has 8 slides and
+%> takes about 15 min). If time is short, skip directly to the Likelihood vs. loss slides or to Newton-Raphson; the
+%> main message is only that minus log-likelihood = cross-entropy.
+%>
+%> Surprise of an outcome is -log_2 p: certain outcome 0 bits, coin 1 bit, die face 2.58 bits, one of 8 outcomes 3
+%> bits (the orange points on the curve). Why the log: independent events multiply probabilities, surprises add,
+%> two coins give 1/4 and 2 bits. One bit is one yes/no question.
+\begin{frame}[t,geekbreak]{\geekbreak}{Entropy (1/2) The surprise of one outcome}
+
+  % surprise -log2 p: p = 1 -> 0, 1/2 -> 1, 1/4 -> 2, 1/6 -> 2.58, 1/8 -> 3 bits (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the note above says ``$-$log-likelihood $=$ cross-entropy''. For that we need
+          \structure{entropy}, introduced here.
+        \item An outcome $y$ with probability $p(y)$ has the \structure{surprise} $-\log_2 p(y)$ (in bits):
+          certain ($p=1$): $0$; coin side ($\frac12$): $1$; die face ($\frac16$): $2.58$
+        \item Why the log? Independent events: probabilities multiply, surprises add,
+          $-\log(p_1p_2)=-\log p_1-\log p_2$ (two coins: $p=\frac14$, $2$ bits).
+        \item $1$ bit $=$ one yes/no question: $8$ equally likely outcomes ($p=\frac18$) need $3$ questions.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=0, xmax=1.05, ymin=0, ymax=4.6, axis lines=left,
+            xtick={0,0.167,0.5,1}, xticklabels={$0$,$\frac16$,$\frac12$,$1$}, ytick={0,1,2,3,4},
+            tick label style={font=\tiny}, xlabel={\scriptsize probability $p(y)$},
+            ylabel={\scriptsize surprise $-\log_2 p(y)$ [bit]}, samples=100, domain=0.045:1]
+          \addplot[very thick, BaseColor] {-ln(x)/ln(2)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates
+            {(1,0) (0.5,1) (0.25,2) (0.1667,2.585) (0.125,3)};
+          \node[font=\tiny, anchor=west] at (axis cs:0.52,1.15) {coin};
+          \node[font=\tiny, anchor=west] at (axis cs:0.27,2.1) {two coins};
+          \node[font=\tiny, anchor=west] at (axis cs:0.19,2.75) {die};
+          \node[font=\tiny, anchor=west] at (axis cs:0.14,3.25) {$1$ of $8$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize rare outcomes surprise a lot, certain ones not at all}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} surprise $=-\log p$ -- the number of yes/no questions an outcome is worth.}
+\end{frame}
+
+%> Optional Geek Break: entropy is the expected surprise, H(p) = -sum of p log p (Shannon 1948).
+%>
+%> Units: log base 2 gives bits, natural log gives nats, 1 nat = 1.44 bits. Example bent coin (0.9, 0.1): surprises
+%> 0.15 and 3.32 bits, H = 0.47 bit; fair coin 1 bit. Plot: binary entropy, maximal for the fair coin, 0 for a
+%> certain outcome. Interpretation: average number of bits to encode outcomes; predictable sources need few bits.
+\begin{frame}[t,geekbreak]{\geekbreak}{Entropy (2/2) The average surprise}
+
+  % p = (0.9, 0.1): surprises 0.152, 3.32 bit; H = 0.137 + 0.332 = 0.469 bit; fair coin H = 1 bit (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Entropy} $=$ the surprise averaged over all outcomes, weighted with their probabilities
+          (C.\,E.~Shannon 1948):
+              \[ H(p) = -\sum_y p(y)\log p(y) \]
+              $\log_2$: bits, $\ln$: nats ($1$ nat $=1.44$ bits).
+        \item Step by step for a bent coin $p=(0.9,0.1)$: surprises $0.15$ and $3.32$ bits, so
+          $H=0.9\cdot 0.15+0.1\cdot 3.32=0.47$\,bit. Fair coin $(0.5,0.5)$: $H=1$\,bit.
+        \item Meaning: the average number of bits needed to encode outcomes of $p$ -- a predictable source
+          needs few bits.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.2cm, height=4.0cm, xmin=0, xmax=1, ymin=0, ymax=1.1, axis lines=left,
+            xtick={0,0.1,0.5,1}, ytick={0,0.47,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize $p(y=1)$}, ylabel={\scriptsize $H$ [bit]}, samples=101, domain=0.0005:0.9995]
+          \addplot[very thick, BaseColor] {-x*ln(x)/ln(2)-(1-x)*ln(1-x)/ln(2)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.5,1) (0.1,0.469)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\tiny binary entropy: maximal for a fair coin, $0$ for a certain outcome}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} whenever $p\log p$ shows up in a derivation, think ``expected surprise'' -- entropy.}
+\end{frame}
+
+%> Optional Geek Break: cross-entropy H(p, q) is the surprise measured with the model q, averaged over the true
+%> distribution p.
+%>
+%> Example with truth p = (0.9, 0.1): model q = (0.8, 0.2) costs 0.52 bit, q = (0.5, 0.5) costs 1 bit, q = p gives
+%> the minimum H(p) = 0.47 bit (dashed line in the plot). So a wrong model always costs extra; the proof comes with
+%> Kullback-Leibler.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cross-entropy (1/2) Coding with the wrong model}
+  \demolink{04_logistic_regression_2}{cross-entropy}
+
+  % p = (0.9, 0.1); H(p,q) = -0.9 log2(1-q1) - 0.1 log2(q1): q1 = 0.5 -> 1.0, q1 = 0.2 -> 0.522, q1 = 0.1 -> 0.469 = H(p)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} data follow a true distribution $p$, the classifier only has a \structure{model} $q$.
+        \item Surprise measured with the model, $-\log q(y)$, averaged over the truth $p$: \structure{cross-entropy}
+          \[ H(p,q) = -\sum_y p(y)\log q(y) \]
+        \item $p=(p(y{=}0),p(y{=}1))=(0.9,0.1)$, $q=(0.8,0.2)$: $0.9\cdot 0.32+0.1\cdot 2.32=0.52$\,bit;
+          $q=(0.5,0.5)$: $1$\,bit; $q=p$: $H(p)=0.47$\,bit.
+        \item $H(p,q)\ge H(p)$: a wrong model costs extra (proof: Kullback--Leibler).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=0, xmax=0.9, ymin=0, ymax=3.2, axis lines=left,
+            xtick={0,0.1,0.2,0.5,0.9}, ytick={0,0.47,1,2,3}, yticklabels={$0$,$0.47$,$1$,$2$,$3$},
+            tick label style={font=\tiny}, xlabel={\scriptsize model $q(y=1)$},
+            ylabel={\scriptsize $H(p,q)$ [bit]}, samples=100, domain=0.01:0.9]
+          \draw[gray, dashed] (axis cs:0,0.469) -- (axis cs:0.9,0.469);
+          \addplot[very thick, BaseColor] {-0.9*ln(1-x)/ln(2)-0.1*ln(x)/ln(2)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.1,0.469) (0.2,0.522) (0.5,1)};
+          \node[font=\tiny, anchor=north] at (axis cs:0.45,0.45) {$H(p)$: best possible, at $q=p$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize truth $p=(0.9,0.1)$, model $q$ varied}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} cross-entropy $=$ surprise measured with the model, averaged over the truth.}
+\end{frame}
+
+%> Optional Geek Break: the per-sample cross-entropy is exactly the negative log-likelihood of logistic regression.
+%>
+%> For sample i the 'true' distribution puts all mass on the observed label: p = (1 - y_i, y_i). The model gives q
+%> = (1 - g, g). Inserting both, only the observed class contributes; summed over all samples this is -L(theta).
+%> Plot example: y_i = 1 and g = 0.8 cost -ln 0.8 = 0.22 nats; a bad prediction g = 0.1 would cost 2.30.
+%>
+%> Punchline: maximizing the likelihood = minimizing cross-entropy; the binary cross-entropy loss in deep learning
+%> is the same function.
+\begin{frame}[t,geekbreak]{\geekbreak}{Cross-entropy (2/2) It is our log-likelihood}
+
+  % y_i = 1: -ln 0.8 = 0.223 nats, -ln 0.1 = 2.303 nats (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item Sample $i$: feature vector $\vec x_i$, label $y_i\in\{0,1\}$. Its ``true'' distribution is the label
+          itself, all mass on the observed class: $p=(1-y_i,\,y_i)$.
+        \item The model with parameters $\vec\theta$: $q=\big(1-g(\vec\theta^T\vec x_i),\,g(\vec\theta^T\vec x_i)\big)$.
+        \item Insert both: \[ H(p,q) = -y_i\log g(\vec\theta^T\vec x_i) - (1-y_i)\log\big(1-g(\vec\theta^T\vec x_i)\big) \]
+          -- the negative log-likelihood of sample $i$; summed over $i$: $-\mathcal L(\vec\theta)$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.0cm, height=4.0cm, ybar, bar width=9pt, xmin=-0.6, xmax=1.6, ymin=0, ymax=1.25,
+            axis lines=left, xtick={0,1}, xticklabels={$y=0$,$y=1$}, ytick={0,0.5,1},
+            tick label style={font=\tiny}, legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west,
+            draw=none, fill=none}, legend cell align=left, nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=1}]
+          \addplot[PhilOrange, fill=PhilOrange!60] coordinates {(0,0) (1,1)};
+          \addlegendentry{label $p$}
+          \addplot[BaseColor, fill=BaseColor!60] coordinates {(0,0.2) (1,0.8)};
+          \addlegendentry{model $q$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $y_i=1$, $g(\vec\theta^T\vec x_i)=0.8$: only the observed class counts, cost $-\ln 0.8=0.22$ nats
+        ($g=0.1$ would cost $2.30$)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} maximizing the likelihood $=$ minimizing the cross-entropy between labels and predictions --
+    the ``binary cross-entropy'' loss of deep learning is the same function.}
+\end{frame}
+
+%> Optional Geek Break: KL divergence is the extra cost of the model: KL(p || q) = H(p, q) - H(p) = sum of p log(p
+%> / q).
+%>
+%> Walk through the three lines of the derivation. Bar on the right for p = (0.9, 0.1), q = (0.5, 0.5): the total
+%> cross-entropy 1 bit splits into 0.47 bit entropy (fixed by the data) and 0.53 bit KL (the model's fault). Since
+%> H(p) does not depend on the model, minimizing cross-entropy over q is the same as minimizing KL.
+\begin{frame}[t,geekbreak]{\geekbreak}{Kullback--Leibler (1/2) The extra cost of the model}
+
+  % p = (0.9, 0.1), q = (0.5, 0.5): H(p) = 0.469, H(p,q) = 1, KL = 0.531 bit (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the gap $H(p,q)-H(p)\ge 0$ is what the wrong model $q$ costs -- a measure of
+          how far $q$ is from the truth $p$.
+        \item \structure{Kullback--Leibler divergence} (1951), step by step:
+              \begin{eqnarray*}
+                \mathrm{KL}(p\,\|\,q) &=& H(p,q) - H(p) \\
+                &=& -\sum_y p(y)\log q(y) + \sum_y p(y)\log p(y) \\
+                &=& \sum_y p(y)\log\frac{p(y)}{q(y)}
+              \end{eqnarray*}
+        \item $H(p)$ does not depend on the model $\Rightarrow$ minimizing cross-entropy over $q$ \structure{is}
+              minimizing $\mathrm{KL}(p\,\|\,q)$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}[x=3.6cm, y=1cm]
+        \node[font=\tiny, anchor=south west] at (0,1.25) {$p=(0.9,0.1)$, $q=(0.5,0.5)$};
+        \fill[BaseColor!60] (0,0.6) rectangle (0.469,1.1);
+        \fill[PhilOrange!70] (0.469,0.6) rectangle (1,1.1);
+        \draw (0,0.6) rectangle (1,1.1);
+        \node[font=\tiny] at (0.2345,0.85) {$H(p)$};
+        \node[font=\tiny] at (0.7345,0.85) {KL};
+        \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (0,0.5) -- (1,0.5)
+          node[midway, below=3pt, font=\tiny] {$H(p,q)=1$\,bit};
+        \node[font=\tiny, anchor=north] at (0.2345,0.1) {$0.47$};
+        \node[font=\tiny, anchor=north] at (0.7345,0.1) {$0.53$};
+      \end{tikzpicture}\\[.2cm]
+      {\scriptsize $H(p)$: unavoidable, set by the data; \\ KL: caused by the model}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} cross-entropy $=$ entropy (fixed by the data) $+$ KL (the model's fault).}
+\end{frame}
+
+%> Optional Geek Break: KL is never negative and not symmetric.
+%>
+%> Proof idea: use ln t <= t - 1 (the line touches the log only at t = 1, see plot) with t = q / p. Then minus KL
+%> is at most the sum of q minus 1, which is at most 0 (the sum of q over the support of p is at most 1). Equality
+%> only for q = p.
+%>
+%> Asymmetry: with the same p and q, KL(p || q) = 0.53 bit but KL(q || p) = 0.74 bit, so it is not a distance,
+%> hence 'divergence'. KL comes back in EM, ICA and Fisher kernels.
+\begin{frame}[t,geekbreak]{\geekbreak}{Kullback--Leibler (2/2) Never negative, not symmetric}
+
+  % p = (0.9, 0.1), q = (0.5, 0.5): KL(p||q) = 0.531, KL(q||p) = 0.737 bit (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Claim:} $\mathrm{KL}(p\,\|\,q)\ge 0$, and $=0$ only if $q=p$.
+        \item \structure{Tool:} $\ln t\le t-1$ for all $t>0$, with equality only at $t=1$ (right: the line touches
+          the curve once).
+        \item \structure{Steps} with $t=\frac{q(y)}{p(y)}$ (natural log, sum over all $y$ with $p(y)>0$):
+              \[ -\mathrm{KL} = \sum_y p\ln\frac{q}{p} \;\le\; \sum_y p\left(\frac{q}{p}-1\right)
+                 = \sum_y q - 1 \;\le\; 0 \]
+        \item Not symmetric: $\mathrm{KL}(p\|q)=0.53$, but $\mathrm{KL}(q\|p)=0.74$\,bit -- not a distance in the
+          strict sense, hence ``divergence''.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.2cm, height=4.2cm, xmin=0, xmax=3, ymin=-2.4, ymax=2.1, axis lines=left,
+            xtick={0,1,2,3}, ytick={-2,-1,0,1,2}, tick label style={font=\tiny}, xlabel={\scriptsize $t$},
+            samples=100, domain=0.09:3, legend style={font=\tiny, at={(0.98,0.03)}, anchor=south east,
+            draw=none, fill=none}, legend cell align=left]
+          \addplot[very thick, BaseColor] {ln(x)};
+          \addlegendentry{$\ln t$}
+          \addplot[very thick, PhilOrange, domain=0:3] {x-1};
+          \addlegendentry{$t-1$}
+          \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(1,0)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the line lies above the logarithm}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} cross-entropy $=$ entropy $+$ KL; training can only shrink the KL part
+    (KL returns in EM, ICA, Fisher kernels).}
+\end{frame}
+
+
+
+%> Optional Geek Break (about 2 min): why deep-learning code minimizes an average loss instead of maximizing a
+%> likelihood.
+%>
+%> Three steps: likelihood = product of p_i; the log is increasing, so the maximizer is the same; negate and divide
+%> by m to get the mean loss of -log p_i. Example p_i = 0.9, 0.8, 0.6: product 0.432, mean loss 0.28 nats.
+%>
+%> Numerics: 0.9^1000 is about 2 times 10^-46; the plot shows the log10 of the product falling linearly, and beyond
+%> about 6700 samples it drops below the smallest normal double (red region). The mean loss stays at 0.105 instead.
+\begin{frame}[t,geekbreak]{\geekbreak}{Likelihood vs.\ loss (1/2) From product to mean}
+
+  % p_i = (0.9, 0.8, 0.6): product 0.432, losses -ln p_i = (0.105, 0.223, 0.511), mean 0.280 nats
+  % m samples with p_i = 0.9: log10(product) = -0.0458 m; below the smallest normal double 2.2e-308 for m >= 6724 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} statistics maximizes $\mathcal L(\vec\theta)$, deep-learning code minimizes a
+          ``loss'' -- the same?
+        \item $m$ samples; $p_i=p(y_i|\vec x_i)$ is the model's probability for the correct label of sample $i$:
+          \begin{enumerate}
+            \item likelihood $\prod_i p_i$
+            \item $\log$ (increasing, same maximizer): $\sum_i\log p_i$
+            \item negate, divide by $m$: \structure{average loss} $\frac1m\sum_i\ell_i$, $\;\ell_i=-\log p_i$
+          \end{enumerate}
+          $p_i=(0.9,0.8,0.6)$: product $0.432$, mean loss $0.28$ nats.
+        \item Why not the product? $0.9^{1000}\approx 2\cdot 10^{-46}$; beyond $m\approx 6700$ samples it leaves
+          double precision -- the mean stays $0.105$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=0, xmax=8000, ymin=-380, ymax=0, axis lines=left,
+            xtick={0,4000,6724}, xticklabels={$0$,$4000$,$6724$}, ytick={-308,-200,-100,0},
+            tick label style={font=\tiny}, xlabel={\scriptsize number of samples $m$},
+            ylabel={\scriptsize $\log_{10}\prod_i p_i$}, scaled x ticks=false]
+          \fill[RWRed!15] (axis cs:0,-380) rectangle (axis cs:8000,-307.65);
+          \addplot[very thick, BaseColor, domain=0:8000, samples=2] {-0.045757*x};
+          \draw[RWRed, dashed] (axis cs:0,-307.65) -- (axis cs:8000,-307.65);
+          \node[font=\tiny, RWRed, anchor=south west] at (axis cs:100,-370) {below $2.2\cdot 10^{-308}$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize product of $m$ probabilities $0.9$: it shrinks exponentially}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the log turns the product into a sum, $\frac1m$ into a mean -- same optimum, no underflow.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): the per-sample log loss or binary cross-entropy.
+%>
+%> Plot as a function of z = theta^T x_i: blue for y_i = 1 is -log g(z), orange for y_i = 0 is -log(1 - g(z)). Both
+%> pass through log 2 at z = 0. Correct and confident: the loss goes to 0 but never reaches it. Confidently wrong:
+%> the loss grows like |z| (dashed asymptotes), linearly, not exponentially.
+%>
+%> Each curve is convex in z and z is linear in theta, so the total loss is convex in theta. Statistics writes the
+%> likelihood, code writes the loss: same function up to sign and scale.
+\begin{frame}[t,geekbreak]{\geekbreak}{Likelihood vs.\ loss (2/2) The log loss of one sample}
+  \demolink{04_logistic_regression_2}{log-loss}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.58\textwidth}
+  \small
+  \begin{itemize}
+    \item For logistic regression the loss of sample $i$ is
+      \begin{displaymath}
+        \ell_i = -\big(y_i\log g(\vec\theta^T\vec x_i) + (1-y_i)\log(1-g(\vec\theta^T\vec x_i))\big)
+      \end{displaymath}
+      the \structure{binary cross-entropy} or \structure{log loss}
+    \item Statistics papers write the likelihood, deep-learning code writes the loss (e.\,g.\ ``BCE loss'') --
+      same function up to sign and scale, same optimum
+    \item Correct and confident $\Rightarrow$ $\ell_i\to 0$ (never exactly $0$); confidently wrong $\Rightarrow$
+      $\ell_i\approx|z|$, with $z=\vec\theta^T\vec x_i$
+    \item Each curve is convex in $z$, and $z$ is linear in $\vec\theta$ $\Rightarrow$ convex objective
+  \end{itemize}
+  \end{column}
+  \begin{column}{.4\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=5.4cm, height=4.3cm, xmin=-5, xmax=5, ymin=0, ymax=5, axis lines=left,
+          xtick={-4,0,4}, ytick={0,0.693,2,4}, yticklabels={0,$\log 2$,2,4}, tick label style={font=\tiny},
+          xlabel={$z=\vec\theta^T\vec x_i$}, ylabel={$\ell_i$}, label style={font=\scriptsize},
+          samples=100, domain=-5:5, clip=false]
+        \addplot[very thick, BaseColor] {ln(1+exp(-x))};
+        \addplot[very thick, PhilOrange] {ln(1+exp(x))};
+        \addplot[gray, dashed, domain=0:5] {x};
+        \addplot[gray, dashed, domain=-5:0] {-x};
+        \fill (axis cs:0,0.693) circle (1.5pt);
+        \node[BaseColor, font=\tiny, anchor=south west] at (axis cs:-4.9,4.2) {$y_i=1$};
+        \node[PhilOrange, font=\tiny, anchor=south east] at (axis cs:4.9,4.2) {$y_i=0$};
+        \node[font=\tiny, align=center] at (axis cs:-2.2,2.9) {confidently\\wrong: $\approx|z|$};
+      \end{axis}
+    \end{tikzpicture} \\
+    {\tiny $-\log g(z)$ for $y_i=1$, $-\log(1-g(z))$ for $y_i=0$ \\
+      \textcolor{gray}{(over the margin: the logistic curve in ``The (0,1)-Loss in Practice'', \emph{Bayes Classifier})}}
+  \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} whenever you meet a loss function, ask which likelihood it belongs to --
+    and whenever you meet a likelihood, ask which loss you are actually minimizing.}
 \end{frame}
 
 
@@ -119,11 +670,21 @@
 
 \subsubsection{Newton-Raphson Iteration}
 
+%> Key point: the log-likelihood is concave, and we maximize it with the Newton-Raphson iteration.
+%>
+%> Gradient ascent would need a step size: too large overshoots, too small crawls (details in the Optimization
+%> chapter). Newton-Raphson: theta_new = theta_old - (Hessian)^-1 times gradient. Since the Hessian of a concave
+%> function is negative (semi)definite, the minus sign actually produces an ascent step.
+%>
+%> Teaser for the end of the chapter: in matrix form this becomes a weighted least squares iteration. The next
+%> slides derive Newton-Raphson in 1-D from the Taylor expansion.
 \begin{frame}
   \frametitle{Maximization of the log-likelihood function}
 
   \begin{itemize}
     \item The log-likelihood function is concave. 
+    \item Gradient ascent needs a step size: too large overshoots, too small crawls. \\
+      {\footnotesize (line search and condition number: see \emph{Optimization})}
     \item We use the \point\href{http://www.stat.washington.edu/quinn/classes/560/Newton.pdf}{\structure{Newton-Raphson}} algorithm to solve the unconstrained optimization problem:
       \spread
 
@@ -140,6 +701,11 @@
 \end{frame}
 
 
+%> Key point: the second-order Taylor polynomial approximates f locally by a parabola.
+%>
+%> Top formula: the general Taylor expansion with remainder, where r_k goes to 0 as h goes to 0. Bottom: we keep
+%> only up to the quadratic term, f(x_0) + f'(x_0) h + 1/2 f''(x_0) h^2. Newton's idea is to jump to the extremum
+%> of this parabola.
 \begin{frame}
   \frametitle{Newton-Raphson Iteration}
 
@@ -164,6 +730,11 @@
 \end{frame}
   
 
+%> Key point: setting the derivative of the parabola to zero gives the Newton step h = -f'(x_0) / f''(x_0).
+%>
+%> Differentiate the quadratic approximation with respect to h, set it to zero, solve for h, and the new point is
+%> x_1 = x_0 - f'(x_0) / f''(x_0). In several dimensions f' becomes the gradient and 1 / f'' the inverse Hessian,
+%> which gives the update rule on the previous slide.
 \begin{frame}
   \frametitle{Newton-Raphson Iteration \cont}
 
@@ -177,33 +748,197 @@
 \end{frame}
 
 
+%> Key point: Newton-Raphson illustrated on f(x) = 0.001 x^4.
+%>
+%> Walk through the overlays: the function; the starting point on the left branch; the quadratic Taylor
+%> approximation at that point (orange parabola); its minimum; going down to the function gives the next iterate;
+%> then the next parabola (green), its minimum, and the next iterate. Each step moves closer to the minimum at 0,
+%> with shorter steps the closer we get.
 \begin{frame}
   \frametitle{Newton-Raphson Iteration \cont}
 
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
-      \alt<8->{
-        \input{\texfigdir/newton-raphson8.pstex_t}
-      }{\alt<7>{
-        \input{\texfigdir/newton-raphson7.pstex_t}
-      }{\alt<6>{
-        \input{\texfigdir/newton-raphson6.pstex_t}
-      }{\alt<5>{
-        \input{\texfigdir/newton-raphson5.pstex_t}
-      }{\alt<4>{
-        \input{\texfigdir/newton-raphson4.pstex_t}
-      }{\alt<3>{
-        \input{\texfigdir/newton-raphson3.pstex_t}
-      }{\alt<2>{
-        \input{\texfigdir/newton-raphson2.pstex_t}
-      }{
-        \input{\texfigdir/newton-raphson1.pstex_t}
-      }}}}}}}
-    }
+    \resizebox{!}{.7\textheight}{%
+      \alt<8->{%
+        \input{\texfigdir/newton-raphson8.pstex_t}%
+      }{\alt<7>{%
+        \input{\texfigdir/newton-raphson7.pstex_t}%
+      }{\alt<6>{%
+        \input{\texfigdir/newton-raphson6.pstex_t}%
+      }{\alt<5>{%
+        \input{\texfigdir/newton-raphson5.pstex_t}%
+      }{\alt<4>{%
+        \input{\texfigdir/newton-raphson4.pstex_t}%
+      }{\alt<3>{%
+        \input{\texfigdir/newton-raphson3.pstex_t}%
+      }{\alt<2>{%
+        \input{\texfigdir/newton-raphson2.pstex_t}%
+      }{%
+        \input{\texfigdir/newton-raphson1.pstex_t}%
+      }}}}}}}%
+    }\hspace*{1.1cm}\null% legend label overflows the picture box on the right
   \end{center}
 \end{frame}
 
 
+%> Key point: Newton's step is slope divided by curvature, which gives an automatic step size control.
+%>
+%> For f = 0.001 x^4, f' = 0.004 x^3 and f'' = 0.012 x^2, so every Newton step is x_new = 2/3 x: large steps far
+%> away, small steps near the minimum, nothing to tune (blue curve in the plot, starting at x_0 = -10).
+%>
+%> Step 2: gradient descent with fixed eta: eta = 5 jumps between -10 and +10 forever (orange line at 10), eta = 1
+%> crawls (gray). Note that Newton converges only linearly here because f''(0) = 0; if the curvature at the optimum
+%> is positive, convergence is quadratic (Geek Break in the Optimization chapter).
+\begin{frame}
+  \frametitle{Newton-Raphson Iteration \cont}
+  \demolink{04_logistic_regression_2}{newton-raphson}
+
+  \structure{Automatic step size control} for $f(x)=0.001\,x^4$, starting at $x_0=-10$:
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \begin{itemize}
+        \item Newton step $\hat h=-f'(x_k)/f''(x_k)$: \\ slope divided by curvature
+        \item Here $x_{k+1}=x_k-\frac{0.004\,x_k^3}{0.012\,x_k^2}=\frac{2}{3}x_k$: \\
+          large steps far away, small steps close to the minimum -- nothing to tune \pause
+        \item Gradient descent $x_{k+1}=x_k-\eta f'(x_k)$: \\
+          $\eta=5$ jumps back and forth between $\pm 10$, \\ $\eta=1$ crawls
+        \item Only linear convergence here since $f''(0)=0$; \\
+          if $f''>0$ at the optimum: \structure{quadratic} \\
+          {\footnotesize (why -- and where the method comes from: Geek Break in \emph{Optimization})}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.6cm, height=4.8cm, axis lines=left, xmin=0, xmax=8.4, ymin=0, ymax=11,
+            xlabel={iteration $k$}, ylabel={$|x_k|$}, xtick={0,2,4,6,8}, ytick={0,5,10},
+            tick label style={font=\tiny}, label style={font=\scriptsize},
+            legend style={font=\tiny, at={(1,.78)}, anchor=north east, draw=none, fill=white, fill opacity=.8}]
+          \addplot[thick, BaseColor, mark=*, mark size=1.2pt] coordinates
+            {(0,10) (1,6.667) (2,4.444) (3,2.963) (4,1.975) (5,1.317) (6,0.878) (7,0.585) (8,0.39)};
+          \addlegendentry{Newton}
+          \addplot[thick, gray, mark=square*, mark size=1.1pt] coordinates
+            {(0,10) (1,6) (2,5.136) (3,4.594) (4,4.206) (5,3.909) (6,3.67) (7,3.472) (8,3.305)};
+          \addlegendentry{GD, $\eta=1$}
+          \addplot[thick, PhilOrange, dashed, mark=triangle*, mark size=1.4pt] coordinates
+            {(0,10) (1,10) (2,10) (3,10) (4,10) (5,10) (6,10) (7,10) (8,10)};
+          \addlegendentry{GD, $\eta=5$}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min per slide): why neural networks are not trained with Newton's method.
+%>
+%> With d parameters, the gradient has d entries, the Hessian d^2, and solving the Newton system costs about d^3
+%> operations. With 4 bytes per number: the quadratic lifting in R^2 (d = 6) needs 144 bytes; d = 10^6 already 4
+%> terabytes; a language model with 1.2 times 10^11 parameters about 58 zettabytes. An 80 GB GPU fits a Hessian
+%> only up to about 1.4 times 10^5 parameters (the dot on the red line). Log-log plot: gradient line versus Hessian
+%> line.
+\begin{frame}[t,geekbreak]{\geekbreak}{No Newton for deep nets? (1/2) The memory bill}
+
+  % single precision, 4 bytes per number: gradient 4d bytes, Hessian 4d^2 bytes;
+  % d = 6: 144 B; d = 1e6: 4e12 B = 4 TB; d = 1.2e11: 5.76e22 B = 58 ZB; 80 GB GPU: d = sqrt(2e10) = 1.4e5 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} Newton-Raphson needs no step size and converges in a few iterations. Why does
+          nobody train neural networks with it?
+        \item $d$ parameters $\vec\theta\in\real^d$: the gradient has $d$ entries, the Hessian
+          $\mat H\in\real^{d\times d}$ has $d^2$; solving $\mat H\vec h=-\nabla\mathcal L$ for the step $\vec h$
+          costs about $d^3$ operations.
+        \item With $4$ bytes per number: quadratic lifting in $\real^2$ ($d=6$): $144$ bytes;
+          $d=10^6$: $4$ terabytes; a language model with $d=1.2\cdot 10^{11}$: $1.44\cdot 10^{22}$ entries
+          $\approx 58$ zettabytes.
+        \item A GPU with $80$\,GB fits a Hessian only up to $d\approx 1.4\cdot 10^5$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmode=log, ymode=log, xmin=1, xmax=1e12, ymin=1, ymax=1e24,
+            axis lines=left, xtick={1,1e3,1e6,1e9,1e12}, ytick={1,1e6,1e12,1e18,1e24},
+            tick label style={font=\tiny}, xlabel={\scriptsize parameters $d$}, ylabel={\scriptsize bytes},
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, PhilOrange, domain=1:1e12, samples=2] {4*x^2};
+          \addlegendentry{Hessian $4d^2$}
+          \addplot[very thick, BaseColor, domain=1:1e12, samples=2] {4*x};
+          \addlegendentry{gradient $4d$}
+          \draw[RWRed, dashed] (axis cs:1,8e10) -- (axis cs:1e12,8e10);
+          \node[RWRed, font=\tiny, anchor=south west] at (axis cs:1.5,8e10) {GPU: $80$\,GB};
+          \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(6,144) (1.414e5,8e10)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the gradient fits easily, the Hessian does not}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} Newton's memory grows with $d^2$ and its compute with $d^3$.}
+\end{frame}
+
+%> Optional Geek Break: which method where.
+%>
+%> Large networks: first-order methods with step-size heuristics such as momentum and Adam. Medium-sized problems:
+%> quasi-Newton methods like L-BFGS, which estimate curvature from recent gradients with memory proportional to d.
+%> Small problems like logistic regression: Newton, which near the optimum roughly squares the error each step.
+%>
+%> Plot on the 1-D data from the Notes for the expert slide (theta* = 0.87): Newton reaches an error of about 10^-9
+%> in 4 iterations, gradient ascent with eta = 0.3 is still at about 10^-3 after 8.
+\begin{frame}[t,geekbreak]{\geekbreak}{No Newton for deep nets? (2/2) Use it where it fits}
+
+  % 1-D data of the expert notes: x = -2, -1, 1, 1.5, 2; y = 0, 0, 1, 0, 1; theta* = 0.8743; start theta = 0
+  % Newton |theta_k - theta*| = 0.874, 0.140, 9.3e-3, 4.6e-5, 1.1e-9, 1e-16
+  % gradient ascent eta = 0.3: 0.874, 0.199, 0.080, 0.035, 0.0157, 0.0071, 0.0033, 0.0015, 0.00069 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Large networks: \structure{first-order methods} with cheap step-size heuristics -- momentum,
+          per-parameter step sizes from gradient statistics (e.\,g.\ Adam).
+        \item Medium-sized problems: \structure{quasi-Newton} methods (e.\,g.\ L-BFGS) estimate the curvature from the
+          last few gradients, memory $\sim d$ instead of $d^2$.
+        \item Logistic regression with a few dozen parameters: the Hessian is tiny, and near the optimum
+          Newton roughly \structure{squares the error} in every step -- a handful of iterations suffice.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, ymode=log, xmin=0, xmax=8, ymin=1e-10, ymax=3,
+            axis lines=left, xtick={0,2,4,6,8}, ytick={1,1e-3,1e-6,1e-9}, tick label style={font=\tiny},
+            xlabel={\scriptsize iteration $k$}, ylabel={\scriptsize error $|\theta_k-\theta^*|$},
+            legend style={font=\tiny, at={(0.98,0.45)}, anchor=east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, BaseColor, mark=*, mark size=1.2pt] coordinates
+            {(0,0.874) (1,0.140) (2,9.28e-3) (3,4.55e-5) (4,1.10e-9)};
+          \addlegendentry{Newton}
+          \addplot[thick, gray, mark=square*, mark size=1.1pt] coordinates
+            {(0,0.874) (1,0.199) (2,0.0799) (3,0.0349) (4,0.0157) (5,7.13e-3) (6,3.26e-3) (7,1.50e-3) (8,6.86e-4)};
+          \addlegendentry{gradient, $\eta=0.3$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize 1-D data of the \emph{Notes for the expert} plot ($\theta^*=0.87$)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} second-order information buys automatic step-size control at quadratic memory
+    and cubic compute cost -- a bargain for small models, impossible for large networks.}
+\end{frame}
+
+
+%> Key point: the gradient of the log-likelihood is the sum over samples of (y_i - g(theta^T x_i)) x_i.
+%>
+%> Start from the simplified log-likelihood. Step 1: the derivative of y_i theta^T x_i with respect to theta_j is
+%> y_i x_ij; for the log term use the chain rule, 1 / (1 - g) times the derivative of g. Step 2: insert the sigmoid
+%> derivative g(1 - g) times x_ij (inner derivative of theta^T x_i). Step 3: the factor 1 - g cancels, leaving (y_i
+%> - g) x_ij.
+%>
+%> Careful with the sign: the derivative of log(1 - g) is minus g' / (1 - g).
 \begin{frame}
   \frametitle{Gradient of the Log-Likelihood Function}
 
@@ -232,6 +967,12 @@
 \end{frame}
 
 
+%> Key point: the final gradient in component and vector form.
+%>
+%> Vector form: the sum over i of (y_i - g(theta^T x_i)) x_i. Interpretation: each sample pulls theta along its
+%> feature vector, weighted by its prediction error y_i - g. Correctly and confidently classified samples
+%> contribute almost nothing. Setting it to zero has no closed-form solution because g is nonlinear, hence the
+%> iterative method.
 \begin{frame}
   \frametitle{Gradient of the Log-Likelihood Function \cont}
   
@@ -253,9 +994,176 @@
     &=& \sum _{i=1}^m  \left( y_i-g(\vec \theta^T\vec x_i) \right)\vec x_{i}
   \end{eqnarray*}
   }
+  \structure{Interpretation:} each sample pulls $\vec\theta$ along $\vec x_i$, weighted by its prediction error $y_i-g(\vec\theta^T\vec x_i)$.
 \end{frame}
 
 
+%> Key point: a picture of the gradient as a sum of per-sample arrows, and one gradient ascent step.
+%>
+%> Start: theta = (1, 0), so the boundary is the vertical dashed line. Each sample has an arrow (y_i - g_i) x_i;
+%> blue are y = 1, orange y = 0. The confident, correct ones have tiny arrows; the two misclassified ones (blue at
+%> upper left, orange at lower right) have long arrows, along +x_i for y = 1 and along -x_i for y = 0.
+%>
+%> Step 2 shows the green sum, the gradient. Step 3 shows a step with eta = 0.25: theta rotates to about (0.89,
+%> 0.70) and the new dotted boundary puts all six samples on the correct side. Connection: like the perceptron
+%> update, but soft, every sample contributes according to its error.
+\begin{frame}
+  \frametitle{Gradient of the Log-Likelihood Function \cont}
+  \demolink{04_logistic_regression_2}{gradient}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.78]
+        \draw[gray!60, ->] (-2.6,0) -- (2.8,0) node[below left] {\tiny $x_1$};
+        \draw[gray!60, ->] (0,-2.6) -- (0,2.8) node[below left] {\tiny $x_2$};
+        \draw[FAUBlue, dashed, thick] (0,-2.6) -- (0,2.6);
+        \draw[->, very thick, FAUBlue] (0,0) -- (1.2,0) node[below] {\scriptsize $\vec\theta$};
+        % y=1 samples and their arrows (y_i-g_i) x_i
+        \foreach \px/\py/\ax/\ay in {2/1/0.238/0.119, 1.5/-1.5/0.274/-0.274, -1/1.5/-0.731/1.097}{
+          \fill[BaseColor] (\px,\py) circle (2.5pt);
+          \draw[->, thick, BaseColor] (\px,\py) -- ++(\ax,\ay);
+        }
+        % y=0 samples
+        \foreach \px/\py/\ax/\ay in {-2/-0.5/0.238/0.06, -1.5/-1.8/0.274/0.328, 1/-2/-0.731/1.462}{
+          \fill[PhilOrange] (\px,\py) circle (2.5pt);
+          \draw[->, thick, PhilOrange] (\px,\py) -- ++(\ax,\ay);
+        }
+        \pause
+        \draw[->, very thick, NatGreen] (0,0) -- (-0.438,2.792) node[left] {\scriptsize $\frac{\partial\mathcal L}{\partial\vec\theta}$};
+        \pause
+        \draw[FAUBlue, dotted, very thick] (-1.79,2.28) -- (2.04,-2.6);
+        \draw[->, very thick, FAUBlue] (0,0) -- (0.89,0.70) node[above, xshift=4pt] {\scriptsize $\vec\theta+\eta\frac{\partial\mathcal L}{\partial\vec\theta}$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.52\textwidth}
+      \small
+      Boundary through the origin, {\color{FAUBlue}$\vec\theta=(1,0)^T$}, arrows $(y_i-g(\vec\theta^T\vec x_i))\,\vec x_i$
+      for {\color{BaseColor}$y_i=1$} and {\color{PhilOrange}$y_i=0$}:
+      \begin{itemize}
+        \item Confident and correct: $g_i\approx y_i$ $\Rightarrow$ tiny arrow
+        \item Misclassified $y_i=1$: long arrow along $+\vec x_i$; misclassified $y_i=0$: along $-\vec x_i$
+        \item The {\color{NatGreen}sum} is the gradient; a small step ($\eta=0.25$) rotates $\vec\theta$ -- now all six
+          samples are on the correct side
+      \end{itemize}
+      \vspace{.1cm}
+      {\footnotesize Like the perceptron update, but soft (see \emph{Perceptron})}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min per slide): why derive gradients by hand when PyTorch or JAX do it
+%> automatically.
+%>
+%> Autograd applies the chain rule operation by operation, as written. One sample, z = 2, y = 1: s = g(2) = 0.881;
+%> backward d loss / ds = -1.135, times ds/dz = 0.105, gives -0.119 (orange arrows in the graph). By hand the terms
+%> cancel to s - y = -0.119: one subtraction, no log and no division.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gradients by hand? (1/2) What autograd computes}
+
+  % z = 2, y = 1: s = g(2) = 0.881; dl/ds = -1/s = -1.135; ds/dz = s(1-s) = 0.105; product = -0.119 = s - y (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} we derived $\sum_i(y_i-g(\vec\theta^T\vec x_i))\,\vec x_i$ by hand. Frameworks
+          (PyTorch, JAX) differentiate automatically -- why bother?
+        \item \structure{Automatic differentiation} applies the chain rule operation by operation, \emph{as the
+          formula is written}. One sample: $z=\vec\theta^T\vec x$, $s=g(z)$,
+          $\ell=-\big(y\log s+(1-y)\log(1-s)\big)$.
+        \item Backwards, for $z=2$, $y=1$:
+          $\frac{\partial\ell}{\partial s}=-\frac{y}{s}+\frac{1-y}{1-s}=-1.135$,
+          $\frac{\partial s}{\partial z}=s(1-s)=0.105$, product $-0.119$
+        \item By hand the terms cancel: $\frac{\partial\ell}{\partial z}=s-y=-0.119$ -- one subtraction,
+          no logarithm, no division.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, font=\scriptsize, box/.style={draw, rounded corners=2pt, fill=white,
+          minimum width=.75cm, minimum height=.55cm}]
+        \node[box] (z) at (0,0) {$z$};
+        \node[box] (s) at (1.8,0) {$s=g(z)$};
+        \node[box] (l) at (3.9,0) {$\ell$};
+        \node[box] (t) at (0,1.4) {$\vec\theta,\vec x$};
+        \draw[->, thick] (t) -- node[right] {$\vec\theta^T\vec x$} (z);
+        \draw[->, thick] (z) -- node[above] {$2$} (s);
+        \draw[->, thick] (s) -- node[above] {$0.881$} (l);
+        \draw[->, thick, PhilOrange] (l.south) to[bend left=35] node[below] {$-1.135$} (s.south);
+        \draw[->, thick, PhilOrange] (s.south) to[bend left=35] node[below] {$\times 0.105$} (z.south);
+        \node[PhilOrange, anchor=north] at (1.8,-1.25) {$\frac{\partial\ell}{\partial z}=-0.119$};
+        \node[NatGreen!70!black, anchor=north] at (1.8,-1.9) {by hand: $s-y=-0.119$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize black: forward values; orange: autograd's backward pass}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} autograd repeats the chain rule step by step; the math cancels terms before anything is computed.}
+\end{frame}
+
+%> Optional Geek Break: numerical stability, never take log 0.
+%>
+%> Float32 keeps about 7 decimal digits. With label 0 and score z = 17, g(17) = 1 - 4 times 10^-8 is stored as 1,
+%> so 1 - s = 0, the loss is -log 0 = infinity and the gradient NaN, while the exact loss is about 17. Plot: the
+%> naive computation (orange) first shows rounding steps from about z = 14 and becomes infinite at 16.6; the exact
+%> curve (blue) is fine.
+%>
+%> Fix: 'binary cross-entropy with logits' computes log(1 + e^z) as max(z, 0) + log(1 + e^(-|z|)) directly from z.
+%> Libraries ship such hand-derived versions; looking at the math pays off.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gradients by hand? (2/2) Never take $\log 0$}
+
+  % float32, y = 0: s = 1/(1+exp(-z)), naive loss -log(1-s) vs exact log(1+e^z);
+  % naive: staircase from z = 14 (14.15, 14.33, 14.56, 14.84, 15.25, 15.94), inf from z = 16.64 (numpy float32)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Single precision (float32) keeps about $7$ decimal digits: $1+10^{-8}$ is stored as $1$.
+        \item Label $y=0$, score $z=17$: $s=g(17)=1-4\cdot 10^{-8}$ is stored as $1$ $\Rightarrow$ $1-s=0$
+          $\Rightarrow$ loss $-\log 0=\infty$, gradient NaN. The exact loss is $\log(1+e^{17})\approx 17$.
+        \item Fused ``binary cross-entropy \structure{with logits}'' works on $z$ directly:
+          $\log(1+e^z)=\max(z,0)+\log(1+e^{-|z|})$ -- no $\log 0$, no sigmoid, faster.
+        \item Libraries ship exactly such hand-derived versions.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.3cm, xmin=0, xmax=18, ymin=0, ymax=19, axis lines=left,
+            xtick={0,5,10,15,16.64}, xticklabels={$0$,$5$,$10$,,$16.6$}, ytick={0,5,10,15},
+            tick label style={font=\tiny}, xlabel={\scriptsize score $z$ (label $y=0$)},
+            ylabel={\scriptsize loss $\ell$}, clip=false,
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, BaseColor, domain=0:18, samples=60] {ln(1+exp(x))};
+          \addlegendentry{exact $\log(1+e^z)$}
+          \addplot[thick, PhilOrange] coordinates {(0.0,0.69) (2.0,2.13) (4.0,4.02) (6.0,6.00)
+            (8.0,8.00) (10.0,10.00) (12.0,11.99) (14.0,14.00)};
+          \addlegendentry{naive float32}
+          \addplot[thick, PhilOrange, const plot, forget plot] coordinates {(14.0,14.00) (14.1,14.15) (14.3,14.33)
+            (14.5,14.56) (14.7,14.84) (15.1,15.25) (15.6,15.94) (16.64,15.94)};
+          \draw[->, thick, PhilOrange] (axis cs:16.64,15.94) -- (axis cs:16.64,19.5)
+            node[above, font=\tiny] {$\infty$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize naive: first rounding steps, then $\log 0$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a constant factor saved in the inner loop runs billions of times --
+    it can decide whether training takes days or weeks. Look at the math before you code.}
+\end{frame}
+
+
+%> Key point: the Hessian is minus the sum of g(1 - g) x_i x_i^T, so it is negative semidefinite and the log-
+%> likelihood is concave.
+%>
+%> Derivation in words: differentiate the gradient (y_i - g) x_i once more; y_i is constant, the derivative of g is
+%> g(1 - g) x_i^T, giving the outer product x_i x_i^T with weight -g(1 - g).
+%>
+%> Step 2: with weights w_i = g(1 - g) between 0 and 1/4, v^T H v = minus the sum of w_i (v^T x_i)^2, which is
+%> never positive for any vector v. So L is concave and -L convex. Likely question: strictly concave? Only if the
+%> x_i span the whole space; and for separable data the maximum may not be attained, as shown before.
 \begin{frame}
   \frametitle{Hessian of the Log-Likelihood Function}
 
@@ -268,24 +1176,90 @@
     \frac{\partial^2}{\partial\vec \theta \partial \vec \theta^T} \mathcal{L}(\vec \theta) &=& -
     \sum _{i=1}^m  g(\vec \theta^T\vec x_i) \left(1-g(\vec \theta^T\vec x_i)\right)\vec x_i \vec x_i^T
   \end{eqnarray*}  
+  \pause
+  \structure{Why the log-likelihood is concave:} with $w_i = g(\vec \theta^T\vec x_i)\big(1-g(\vec \theta^T\vec x_i)\big)\in(0,\frac{1}{4}]$
+  and any vector $\vec v$:
+  \begin{eqnarray*}
+    \vec v^T \left(\frac{\partial^2}{\partial\vec \theta \partial \vec \theta^T} \mathcal{L}(\vec \theta)\right) \vec v
+      &=& - \sum_{i=1}^m w_i \left(\vec v^T\vec x_i\right)^2 ~\le~ 0
+  \end{eqnarray*}
+  The Hessian is negative semidefinite everywhere $\Rightarrow$ $\mathcal L$ is concave, $-\mathcal L$ is convex
+  {\footnotesize (convexity tests: see \emph{Optimization})}.
+\end{frame}
+
+
+%> Key point: Newton-Raphson for logistic regression is iteratively reweighted least squares (IRLS).
+%>
+%> Notation: X stacks the feature vectors as rows, y the labels, g the predicted probabilities, W the diagonal
+%> matrix of weights w_i = g_i(1 - g_i). Then gradient = X^T (y - g) and Hessian = -X^T W X.
+%>
+%> Step 2: inserting into the Newton update gives theta + (X^T W X)^-1 X^T (y - g); pulling X^T W X out gives the
+%> weighted least squares solution (X^T W X)^-1 X^T W z with the working targets z = X theta + W^-1 (y - g). Step
+%> 3: weights and targets change every iteration, hence 'iteratively reweighted'. Start with theta = 0, compute g
+%> and W, solve, repeat; typically a handful of iterations.
+\begin{frame}
+  \frametitle{Newton-Raphson in Matrix Form}
+  \demolink{04_logistic_regression_2}{training}
+
+  \structure{Matrix notation:} $\mat X=(\vec x_1,\dots,\vec x_m)^T$, $\vec y=(y_1,\dots,y_m)^T$,
+  $\vec g=\big(g(\vec\theta^T\vec x_i)\big)_{i}$, $\mat W=\mathrm{diag}(w_1,\dots,w_m)$
+  \begin{eqnarray*}
+    \frac{\partial}{\partial\vec \theta}\mathcal L = \mat X^T(\vec y-\vec g), \qquad
+    \frac{\partial^2}{\partial\vec \theta \partial \vec \theta^T}\mathcal L = -\mat X^T\mat W\mat X
+  \end{eqnarray*}
+  \pause
+  \structure{Update:}
+  \begin{eqnarray*}
+    \vec\theta^{(k+1)} &=& \vec\theta^{(k)} + \left(\mat X^T\mat W\mat X\right)^{-1}\mat X^T\left(\vec y-\vec g\right)
+      ~=~ \left(\mat X^T\mat W\mat X\right)^{-1}\mat X^T\mat W\vec z, \\
+    \vec z &=& \mat X\vec\theta^{(k)} + \mat W^{-1}(\vec y-\vec g)
+  \end{eqnarray*}
+  \pause
+  \begin{itemize}
+    \item Each step is a \structure{weighted least squares} problem with weights $\mat W$ and targets $\vec z$ that
+      change in every iteration: \structure{iteratively reweighted least squares} (IRLS)
+    \item Algorithm: start with $\vec\theta^{(0)}=\vec 0$, compute $\vec g$ and $\mat W$, solve, repeat until
+      $\vec\theta$ stops changing -- typically a handful of iterations
+  \end{itemize}
 \end{frame}
 
 
 \subsection{Perceptron and Logistic Regression}
 
+%> Key point: a single neuron with sigmoid activation is logistic regression.
+%>
+%> Point at the figure: inputs x_1 to x_d plus the bias input x_0 = 1, weights alpha_i, the weighted sum F(x) =
+%> alpha^T x, and the sigmoid. Here the weights are called alpha instead of theta, same thing. Its decision
+%> boundary is a hyperplane in its input space; with lifted inputs x' it draws curved boundaries; stacking neurons
+%> gives neural networks, covered later in the lecture (perceptron and MLP chapters).
 \begin{frame}
    \frametitle{Perceptron and Logistic Regression}
    
-   \begin{center}
-     \resizebox{.7\linewidth}{!}{
-       \input{\texfigdir/perceptron.pstex_t}
-     }
-   \end{center}
+   \begin{columns}[c,onlytextwidth]
+     \begin{column}{.56\textwidth}
+       \centering
+       \resizebox{\linewidth}{!}{
+         \input{\texfigdir/perceptron.pstex_t}
+       }
+     \end{column}
+     \begin{column}{.42\textwidth}
+       \begin{itemize}
+         \item A single neuron with sigmoid activation computes $g(\vec\alpha^T\vec x)$: \\
+           this \structure{is} logistic regression
+         \item Its decision boundary is a hyperplane in its input space
+         \item With lifted inputs $\vec x'$ a single neuron draws curved boundaries
+         \item Stacking neurons $\Rightarrow$ neural networks (later in this lecture)
+       \end{itemize}
+     \end{column}
+   \end{columns}
 \end{frame}
 
 
 \subsection{Lessons Learned}
 
+%> Short summary: the first four bullets repeat Logistic Regression I. The two new ones: lifting makes F nonlinear
+%> in the data but linear in the parameters, and the negative log-likelihood is the convex cross-entropy, which
+%> Newton-Raphson minimizes with a step size adapted to the curvature.
 \begin{frame}
   \frametitle{Lessons Learned}
    
@@ -293,7 +1267,9 @@
     \item Posteriors can be rewritten in terms of a logistic function.\\[.5cm]
     \item Given the decision boundary $F(\vec x)=0$, we can write down the posterior $p(y|\vec x)$ right away.\\[.5cm]
     \item Decision boundary for normally distributed feature vectors for each class is a quadratic function.\\[.5cm]
-    \item If Gaussians share the same covariances, the decision boundary is a linear function.
+    \item If Gaussians share the same covariances, the decision boundary is a linear function.\\[.4cm]
+    \item Lifting: nonlinear in the data, linear in the parameters.\\[.4cm]
+    \item The negative log-likelihood (cross-entropy) is convex; Newton-Raphson adapts the step size to the curvature.
   \end{itemize}
 \end{frame}
 
@@ -301,6 +1277,8 @@
 
 \subsection{Further Readings}
 
+%> Point to the books: Hastie, Tibshirani and Friedman for the statistical learning view including fitting logistic
+%> regression by Newton and IRLS, and Hosmer and Lemeshow for the applied side. No need to discuss in class.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -318,8 +1296,11 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these as exam preparation; the questions appear one by one. Short answers if asked: lifting to
+%> monomials, F = theta^T x'; the log-likelihood (or cross-entropy); gradient descent uses only the gradient and a
+%> step size, Newton also the Hessian; the Newton update theta minus Hessian inverse times gradient, i.e. IRLS.
 \begin{frame}
-  \frametitle{Comprehensive Questions \cont}
+  \frametitle{Comprehensive Questions}
 
   \begin{itemize}
     \item How can a nonlinear function be written as a scalar product? \\[.7cm] \pause

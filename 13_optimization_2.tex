@@ -1,7 +1,20 @@
+%> This chapter adds constraints to optimization: Lagrangian, dual function, dual problem, duality gap, Slater's
+%> condition and the KKT conditions. It is the toolbox we need to solve the SVM problems of the previous chapter via
+%> their dual and to see why only the support vectors matter (Support Vector Machines II).
 \section{Duality in Optimization}
 
 \subsection{The Primal Problem}
 
+%> Key point: the general constrained problem in standard form -- minimize f_0(x) subject to m inequality constraints
+%> f_i(x) ≤ 0 and p equality constraints h_i(x) = 0, with x ∈ R^d.
+%>
+%> Walk through the box: f_0 is the objective, the f_i are the inequality constraints, always written as "≤ 0" (a
+%> constraint like x ≥ 1 becomes 1 - x ≤ 0), the h_i are equality constraints. Connect to the SVM: the soft-margin
+%> constraints were written exactly in this "≤ 0" form. Emphasize the second bullet: for the following definitions f_0
+%> need not be convex -- the Lagrangian, the dual function and the lower bound work for any problem. Convexity only
+%> becomes important for strong duality (Slater) later.
+%>
+%> Note: p and m here count constraints, not samples or dimensions.
 \begin{frame}
   \frametitle{The Primal Problem}
  
@@ -20,7 +33,7 @@
           };
         }\\[.4cm]
       \end{center}
-      with variable $\vec{x}\in\real^n$. \\[.5cm]
+      with variable $\vec{x}\in\real^d$. \\[.5cm]
     \item The function $f_0(\vec{x})$ is \structure{not} required to be \structure{convex}.
   \end{itemize}
 \end{frame}
@@ -28,6 +41,17 @@
 
 \subsection{The Lagrangian}
 
+%> Key point: the Lagrangian adds each constraint, weighted by its own multiplier, to the objective: L(x, λ, ν) =
+%> f_0(x) + Σ λ_i f_i(x) + Σ ν_i h_i(x).
+%>
+%> Step 1: the definition. Step 2: λ_i belongs to the i-th inequality constraint. Step 3: ν_i belongs to the i-th
+%> equality constraint. Step 4: λ and ν together are the Lagrange multiplier vectors, or dual variables; x is the
+%> primal variable.
+%>
+%> Intuition to give: the multipliers are prices for violating constraints. Later we require λ_i ≥ 0, so a violated
+%> inequality (f_i(x) > 0) increases L, and a strictly satisfied one (f_i(x) < 0) decreases it. ν_i can have any sign
+%> because h_i(x) = 0 can be violated in both directions. The footnote reminds students that they have already seen
+%> equality constraints and the tangency picture in Discriminant Analysis II.
 \begin{frame}
   \frametitle{The Lagrangian}
  
@@ -41,27 +65,36 @@
     \pause
  
     \begin{itemize}
-      \item $\lambda_i$ is the Lagrange multipliers associated with the $i$-th \structure{inequality} \\
+      \item $\lambda_i$ is the Lagrange multiplier associated with the $i$-th \structure{inequality} \\
         constraint $f_i(\vec{x})\leq 0$. \\[.15cm] \pause
       \item $\nu_i$ is the Lagrange multiplier associated with the $i$-th \structure{equality} constraint $h_i(\vec{x})= 0$. \\[.15cm] \pause
       \item The vectors $\vec{\lambda}$ and $\vec{\nu}$ are called {\em Lagrange multiplier vectors} \\
         or simply \structure{\emph{dual variables}}. 
     \end{itemize}
   \end{citeblock}
+  {\small (equality constraints and the tangency picture: see \emph{Discriminant Analysis II})}
 \end{frame}
 
 
 \subsection{Lagrange Dual Function}
 
+%> Key point: the dual function g(λ, ν) is the infimum of the Lagrangian over x, for fixed multipliers. It is always
+%> concave, even if the original problem is not convex.
+%>
+%> Walk through the steps: first the definition, then the expanded Lagrangian inside the infimum. Note that the
+%> infimum is over ALL x, not only feasible ones, and it can be -∞ for some (λ, ν). Then the two notes. For a fixed x
+%> the Lagrangian is an affine function of (λ, ν); g is the pointwise infimum (lower envelope) of this family of
+%> affine functions, one per x, and the infimum of affine functions is always concave. g itself is not affine.
+%> The next slide shows this with a picture.
 \begin{frame}
-  \frametitle{Langrange Dual Function}
+  \frametitle{Lagrange Dual Function}
   
   \begin{citeblock}{Lagrange dual function}
 
      The \structure{\emph{Lagrange dual function}} is defined as the infimum of the Lagrangian \\
      over $\vec{x}$
      \begin{eqnarray*}
-       g(\vec{\lambda,\nu}) 
+       g(\vec{\lambda},\vec{\nu}) 
          & = & \inf_{\vec{x}}L(\vec{x},\vec{\lambda}, \vec{\nu}) \\ \pause 
          & = & \inf_{\vec{x}} \left(   
                                 f_0(\vec{x}) + \sum_{i=1}^m\lambda_i f_i(\vec{x}) + 
@@ -74,8 +107,8 @@
   \structure{Note:} 
   
   \begin{itemize}
-    \item The Lagrange dual function is a \structure{pointwise affine function} \\
-      in the dual variables. \pause 
+    \item The Lagrange dual function is the \structure{pointwise infimum of functions} \\
+      \structure{that are affine} in the dual variables (one for every $\vec x$). \pause 
     \item The \structure{Lagrange dual function is concave} \\
       (even if the original problem is not convex).
   \end{itemize}
@@ -83,22 +116,99 @@
 \end{frame}
 
 
+%> Key point: a 1-D example that shows the dual function as the lower envelope of lines.
+%>
+%> Problem: minimize x² subject to 1 - x ≤ 0 (i.e. x ≥ 1); the optimum is x = 1 with p* = 1. The Lagrangian is L(x, λ)
+%> = x² + λ(1 - x). For each fixed x this is a straight line in λ with intercept x² and slope 1 - x (gray lines,
+%> labeled by x). Minimizing over x gives x = λ/2 and g(λ) = λ - λ²/4: the blue curve, the lower envelope of all
+%> lines, which is concave.
+%>
+%> Last bullet: lines for feasible x (x ≥ 1) start at height f_0(x) = x² at λ = 0 and do not increase (slope 1 - x ≤
+%> 0), so for all λ ≥ 0 they stay below f_0(x); since g lies below every line, g(λ) ≤ f_0(x) for all feasible x, hence
+%> g ≤ p* = 1 -- this is the lemma on the next slide. The orange line x = 1 is horizontal at height 1 and touches g at
+%> λ = 2. Lines for infeasible x (e.g. x = 0, slope +1) increase -- they do not give an upper bound.
+\begin{frame}
+  \frametitle{Lagrange Dual Function \cont}
+  \demolink{13_optimization_2}{lagrangian}
+
+  Example: minimize $x^2$ subject to $1 - x \leq 0$, \quad $L(x,\lambda) = x^2 + \lambda(1 - x)$ \\[.2cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=5cm, xmin=0, xmax=4, ymin=0, ymax=3,
+            axis lines=left, xtick={0,1,2,3,4}, ytick={0,1,2,3}, tick label style={font=\tiny},
+            xlabel={\scriptsize $\lambda$}, ylabel={\scriptsize $L(x,\lambda)$},
+            samples=2, domain=0:4, clip=true]
+          \addplot[gray!60, thick] {0 + x*(1)};
+          \addplot[gray!60, thick] {0.25 + x*(0.5)};
+          \addplot[gray!60, thick] {2.25 + x*(-0.5)};
+          \addplot[gray!60, thick] {4 + x*(-1)};
+          \addplot[gray!60, thick] {6.25 + x*(-1.5)};
+          \addplot[PhilOrange, very thick] {1};
+          \addplot[FAUBlue, ultra thick, samples=60] {x - x^2/4};
+          \addplot[only marks, mark=*, mark size=1.8pt, PhilOrange] coordinates {(2,1)};
+          \node[gray, font=\tiny, anchor=west] at (axis cs:3.05,2.85) {$x=0$};
+          \node[gray, font=\tiny, anchor=north] at (axis cs:3.6,2.0) {$x=0.5$};
+          \node[PhilOrange, font=\tiny, anchor=south] at (axis cs:3.4,1) {$x=1$};
+          \node[gray, font=\tiny, anchor=north east] at (axis cs:.75,1.9) {$x=1.5$};
+          \node[gray, font=\tiny, anchor=east] at (axis cs:1.0,2.85) {$x=2$};
+          \node[gray, font=\tiny, anchor=east] at (axis cs:2.1,2.85) {$x=2.5$};
+          \node[FAUBlue, font=\scriptsize, anchor=north] at (axis cs:2,.85) {$g(\lambda)$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item For fixed $x$, $L$ is \structure{affine} in $(\vec\lambda, \vec\nu)$: one line per $x$
+              (gray) \\[.2cm]
+        \item $g(\lambda) = \inf_x L(x,\lambda) = \lambda - \frac{\lambda^2}{4}$ is the
+              \structure{lower envelope} (blue) \\[.2cm]
+        \item An infimum of affine functions is \structure{concave} -- no convexity of $f_0$ needed \\[.2cm]
+        \item A feasible $x$ ($x \geq 1$) gives a line that starts at $f_0(x)$ and does not increase
+              $\Rightarrow$ $g(\lambda) \leq f_0(x)$, hence $g \leq p^* = 1$ (next lemma); \\
+              $x = 1$ touches $g$ at $\lambda = 2$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: weak duality -- for every λ ≥ 0 (componentwise, written λ ⪰ 0) and every ν, the dual function is a lower
+%> bound on the optimal value: g(λ, ν) ≤ p*.
+%>
+%> State the lemma and stress the conditions: λ must be non-negative, ν is arbitrary, and the problem need not be
+%> convex. The next slides first show this graphically on a non-convex example and then prove it in two lines.
 \begin{frame}{Optimal Value and Lower Bound}
 
   \begin{lemma}
     Let $p^*$ be the optimal value of the optimization problem. \\
     For any $\vec\lambda \succeq 0$ and any $\vec \nu$ the following bound is valid:
     \begin{displaymath}
-      g(\vec{\lambda,\nu}) \leq p^* 
+      g(\vec{\lambda},\vec{\nu}) \leq p^* 
     \end{displaymath} 
   \end{lemma}
 \end{frame}
 
 
+%> Key point: a graphical illustration of weak duality on a non-convex 1-D problem: every Lagrangian curve lies below
+%> f_0 on the feasible set, so its minimum is below p*.
+%>
+%> Overlay steps: step 1 shows the objective f_0(x) (blue, wavy, not convex) on [-1, 1]. Step 2 adds the constraint
+%> function f_1(x) (orange, also not convex). Step 3 marks the feasible set, where f_1(x) ≤ 0: the interval between
+%> the dashed vertical lines (roughly -0.45 to 0.45); p* is the smallest value of f_0 on this interval. Steps 4 to 13
+%> add the Lagrangian L(x, λ) = f_0(x) + λ f_1(x) for λ = 0.1, 0.2, ..., 1.0 (dotted curves).
+%>
+%> What to point out: inside the feasible set f_1 ≤ 0, so every dotted curve lies below f_0 there; outside it lies
+%> above. The minimum of each dotted curve over all x is g(λ), and it is below p*. The next slide plots these minima
+%> as a function of λ.
 \begin{frame}{Optimal Value and Lower Bound \cont}
+  \demolink{13_optimization_2}{weak-duality}
   
   \begin{center}
-    \resizebox{.8\linewidth}{!}{
+    \resizebox{!}{.72\textheight}{
       \alt<13->{
         \input{\texfigdir/lagrange13.pstex_t}
       }{\alt<12>{
@@ -131,12 +241,21 @@
 \end{frame}  
 
 
+%> Key point: for the non-convex example of the previous slide, the dual function g(λ) (orange) is concave and stays
+%> below p* (blue horizontal line).
+%>
+%> Walk through: x-axis λ from 0 to 1, y-axis the value. For each λ, g(λ) is the minimum over x of the dotted curve of
+%> the previous slide. g rises, reaches its maximum around λ ≈ 0.5, and falls again; it is made of straight pieces
+%> (lines in λ, one for each minimizing x) and is concave, although neither f_0 nor f_1 is convex.
+%>
+%> In this plot the maximum of g appears to stay slightly below p*: a non-zero duality gap, which is possible because
+%> the problem is not convex. This leads to the question of when the gap is zero (strong duality, Slater's condition).
 \begin{frame}{Optimal Value and Lower Bound \cont}
 
   \begin{columns}
     \column{.6\linewidth}
       \begin{center}
-        \resizebox{\linewidth}{!}{
+        \resizebox{!}{.66\textheight}{
           \input{\texfigdir/dual.pstex_t}
         }
       \end{center}
@@ -150,6 +269,14 @@
 \end{frame}
 
 
+%> Key point: first half of the proof of weak duality: at a feasible point the constraint terms of the Lagrangian are
+%> never positive, so L(x̃, λ, ν) ≤ f_0(x̃).
+%>
+%> Step 1: take any feasible point x̃ (all constraints satisfied) and any λ ⪰ 0. Then each λ_i f_i(x̃) is
+%> (non-negative) times (non-positive), i.e. ≤ 0, and each ν_i h_i(x̃) = 0 because h_i(x̃) = 0. So the sum of the
+%> constraint terms is ≤ 0. Step 2: adding f_0(x̃) gives L(x̃, λ, ν) ≤ f_0(x̃).
+%>
+%> Pitfall: this is where λ ≥ 0 is needed; with a negative λ_i the term could be positive.
 \begin{frame}
   \frametitle{Optimal Value and Lower Bound \cont}
 
@@ -173,13 +300,18 @@
 \end{frame}
   
   
+%> Key point: second half of the proof: g ≤ L(x̃) ≤ f_0(x̃) for every feasible x̃, hence g ≤ p*.
+%>
+%> Step 1: the infimum over all x is at most the value at the particular point x̃, so g(λ, ν) ≤ L(x̃, λ, ν), and by
+%> the previous slide this is ≤ f_0(x̃). Step 2: this holds for every feasible x̃. Step 3: so g is also ≤ the infimum
+%> of f_0 over the feasible set, which is p*. That proves the lemma, without any convexity assumption.
 \begin{frame}
   \frametitle{Optimal Value and Lower Bound \cont}
   
   Using the \structure{definition of the dual function} we get:
   
   \begin{displaymath}
-    g(\vec{\lambda,\nu}) = 
+    g(\vec{\lambda},\vec{\nu}) = 
     \inf_{{\vec{x}}} L({\vec{x}},\vec{\lambda}, \vec{\nu}) \leq
     L(\tilde{\vec{x}}, \vec{\lambda}, \vec{\nu}) \leq
 %    f_0(\tilde{\vec{x}}) + 
@@ -190,13 +322,13 @@
   \pause
   
   \vspace{.25cm}
-  The inequality $g(\vec{\lambda,\nu}) \leq f_0(\tilde{\vec{x}})$ holds for \structure{every feasible point $\tilde{\vec{x}}$}.\\[.5cm]
+  The inequality $g(\vec{\lambda},\vec{\nu}) \leq f_0(\tilde{\vec{x}})$ holds for \structure{every feasible point $\tilde{\vec{x}}$}.\\[.5cm]
   \pause
 
-  Consequently, the dual function $g(\vec{\lambda,\nu})$ is also smaller or equal to the optimal value $p^*$:
+  Consequently, the dual function $g(\vec{\lambda},\vec{\nu})$ is also smaller or equal to the optimal value $p^*$:
   
   \begin{displaymath}
-    g(\vec{\lambda,\nu}) \leq p^*
+    g(\vec{\lambda},\vec{\nu}) \leq p^*
   \end{displaymath}
   \hfill \qed %\structure{\ensuremath{\blacksquare}}
 \end{frame}
@@ -204,6 +336,12 @@
 
 \subsection{The Lagrange Dual Problem}
 
+%> Key point: since every g(λ, ν) with λ ⪰ 0 is a lower bound on p*, we look for the best (largest) one: the Lagrange
+%> dual problem -- maximize g(λ, ν) subject to λ ⪰ 0.
+%>
+%> Emphasize: the dual problem is always a convex optimization problem (maximize a concave function subject to a
+%> convex constraint), even if the primal is not. Its optimal value is called d*. By weak duality d* ≤ p*. For the
+%> SVM, the dual will turn out to be easier to solve and will reveal the support vectors.
 \begin{frame}
   \frametitle{The Lagrange Dual Problem}
  
@@ -218,6 +356,12 @@
 \end{frame}
 
 
+%> Key point: the optimal duality gap is p* - d* ≥ 0; if it is zero we have strong duality.
+%>
+%> Steps: step 1 defines p* (primal optimum) and d* (dual optimum). Step 2: the difference p* - d* is the optimal
+%> duality gap; it is never negative because of weak duality. Step 3: p* = d* means zero gap, called strong duality;
+%> then solving the dual gives the primal optimal value. Step 4: p* > d* -- a positive duality gap, strong duality
+%> fails. Weak duality, d* ≤ p*, always holds (standard terminology, Boyd and Vandenberghe).
 \begin{frame}
   \frametitle{The Lagrange Dual Problem \cont}
   
@@ -230,16 +374,94 @@
       \item The difference $p^*-d^*$ is the \structure{\emph{optimal duality gap}}. \\[.3cm] \pause
       \item If $p^*=d^*$, the duality gap is zero. \\
         In this case we talk about \structure{\emph{strong duality}}. \\[.3cm] \pause
-      \item If $p^*> d^*$, we have \structure{\emph{weak duality}}.
+      \item If $p^*> d^*$, the duality gap is positive: strong duality fails. \\
+        (\structure{\emph{Weak duality}} $d^*\leq p^*$ always holds.)
      \end{itemize}
   \end{citeblock}
 \end{frame}
 
 
+%> Key point: the example minimize x² subject to 1 - x ≤ 0 has zero duality gap: d* = g(2) = 1 = p*.
+%>
+%> Top line: set the derivative of L with respect to x to zero: 2x - λ = 0, so x = λ/2, and inserting gives g(λ) = λ -
+%> λ²/4. Left plot (primal view): f_0 = x² (blue) and L(x, λ) for λ = 1, 2, 3 (increasingly dark), hatched region x <
+%> 1 infeasible. The dots mark the minima of L(·, λ) at x = λ/2, with heights 0, 0.75, 1, 0.75 for λ = 0, 1, 2, 3.
+%> Right plot (dual view): these heights are exactly g(λ). The best lower bound is at λ* = 2 with d* = 1, which equals
+%> p* = 1 (dashed line): zero duality gap. For λ* = 2 the minimizer of L is x = 1 = x*, the primal optimum (orange dot
+%> in both plots).
+%>
+%> This problem is convex and has a strictly feasible point (e.g. x = 2), so strong duality is expected -- Slater's
+%> condition, next slide.
+\begin{frame}
+  \frametitle{The Lagrange Dual Problem \cont}
+
+  Example: minimize $x^2$ s.\,t.\ $1 - x \leq 0$ \quad ($p^* = 1$ at $x^* = 1$):
+  \quad $\frac{\partial L}{\partial x} = 2x - \lambda = 0 \Rightarrow x = \frac{\lambda}{2}
+  \Rightarrow g(\lambda) = \lambda - \frac{\lambda^2}{4}$ \\[.2cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.6cm, height=4.9cm, xmin=-.5, xmax=2.5, ymin=-.3, ymax=3.5,
+            axis lines=left, xtick={0,1,2}, ytick={0,1,2,3}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, title={\scriptsize primal: $L(x,\lambda)$ for $\lambda = 0,1,2,3$},
+            title style={yshift=-4pt},
+            samples=50, domain=-.5:2.5, clip=true]
+          \fill[pattern=north east lines, pattern color=gray!60] (axis cs:-.5,-.3) rectangle (axis cs:1,3.5);
+          \addplot[BaseColor!35, thick] {x^2 + 1*(1-x)};
+          \addplot[BaseColor!65, thick] {x^2 + 2*(1-x)};
+          \addplot[BaseColor!100, thick] {x^2 + 3*(1-x)};
+          \addplot[FAUBlue, very thick] {x^2};
+          \addplot[only marks, mark=*, mark size=1.6pt, BaseColor] coordinates {(0,0) (.5,.75) (1,1) (1.5,.75)};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1,1)};
+          \node[font=\tiny, gray, fill=white, inner sep=1pt] at (axis cs:.25,3.2) {infeasible};
+          \node[font=\tiny, FAUBlue, anchor=west] at (axis cs:1.8,3.3) {$f_0 = x^2$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=4.9cm, xmin=0, xmax=4, ymin=-.3, ymax=1.5,
+            axis lines=left, xtick={0,1,2,3,4}, ytick={0,.75,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize $\lambda$}, title={\scriptsize dual: $g(\lambda)$},
+            title style={yshift=-4pt},
+            samples=60, domain=0:4, clip=true]
+          \addplot[gray, dashed, thick] {1};
+          \addplot[FAUBlue, very thick] {x - x^2/4};
+          \addplot[only marks, mark=*, mark size=1.6pt, BaseColor] coordinates {(0,0) (1,.75) (2,1) (3,.75)};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(2,1)};
+          \node[font=\tiny, gray, anchor=south] at (axis cs:3.4,1) {$p^* = 1$};
+          \node[font=\tiny, PhilOrange, anchor=north] at (axis cs:2,.95) {$d^* = g(2) = 1$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \vspace{.1cm}
+  \small The minima of $L(\cdot,\lambda)$ at $x = \lambda/2$ have heights $g(\lambda) = 0,\ 0.75,\ 1,\ 0.75$;
+  the best lower bound $d^* = 1$ at $\lambda^* = 2$ equals $p^*$: \structure{zero duality gap}.
+\end{frame}
+
+
 \subsection{Slater's condition}
 
+%> Key point: Slater's condition -- for a convex problem, if there is a strictly feasible point, then strong duality
+%> holds (p* = d*).
+%>
+%> Walk through: the problem must be convex: f_0, ..., f_m convex and the equality constraints affine (Ax = b). The
+%> condition asks for one point x in the relative interior of the common domain D of all functions that satisfies all
+%> inequality constraints strictly (f_i(x) < 0) and the equality constraints exactly. Relative interior is a technical
+%> detail: it means "interior" within the affine hull of D; for functions defined on all of R^d it is simply R^d, so
+%> students can ignore it.
+%>
+%> Pitfall: Slater is a sufficient condition, not a necessary one. It does not say the optimum is strictly feasible --
+%> only that some point with room to every constraint exists. Example: minimize x² s.t. 1 - x ≤ 0 has the strictly
+%> feasible point x = 2, so p* = d* (as computed before).
 \begin{frame}
   \frametitle{Slater's Condition}
+  \demolink{13_optimization_2}{slater}
 
   \begin{citeblock}{Theorem}
 
@@ -264,6 +486,17 @@
 \end{frame}
 
 
+%> Key point: refined Slater -- affine inequality constraints do not need to be strictly satisfied; only the
+%> non-affine convex ones do.
+%>
+%> Walk through: if the first k inequality constraints are affine, it suffices to find a point in relint D with f_i(x)
+%> ≤ 0 for the affine ones, f_i(x) < 0 for the other convex ones, and Ax = b. Step 2 (note): if all constraints are
+%> linear (equalities and inequalities) and dom f_0 is open, the refined condition reduces to plain feasibility:
+%> whenever the problem has a feasible point, strong duality holds.
+%>
+%> Why this matters: the SVM constraints y_i (α^T x_i + α_0) ≥ 1 and ξ_i ≥ 0 are affine in the unknowns. So for the
+%> SVM strong duality holds as soon as the problem is feasible, and we may solve its dual. The Geek Breaks after this
+%> slide illustrate this (optional).
 \begin{frame}
   \frametitle{Refinement of Slater's Condition}
 
@@ -291,14 +524,177 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for all three "When Slater fails" slides). If time is short, skip all three and
+%> only say: convexity alone does not guarantee zero gap; one needs a strictly feasible point, or affine constraints
+%> as in SVMs.
+%>
+%> Key point of this slide: Slater asks for a strictly feasible point, i.e. a point with a little room to every
+%> constraint ("wall").
+%>
+%> Walk through: strong duality lets us solve the dual instead of the primal, exactly what the SVM does next. The
+%> setting is the standard convex problem; note that m counts constraints here, not samples. 1-D picture: the
+%> constraint x² - 1 ≤ 0 (blue curve) allows the interval [-1, 1] (thick blue segment), and x = 0 gives f_1(0) = -1 <
+%> 0 (green dot): Slater holds. The constraint x² ≤ 0 (orange dashed) allows only the single point x = 0, where f_1 =
+%> 0: no strictly feasible point, Slater fails.
+\begin{frame}[t,geekbreak]{\geekbreak}{When Slater fails (1/3) What the condition asks for}
+
+  % f_1(x) = x^2 - 1 <= 0: feasible [-1, 1], strictly feasible e.g. x = 0 (f_1 = -1 < 0);
+  % f_1(x) = x^2 <= 0: feasible {0}, f_1(0) = 0 -- no strictly feasible point
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} strong duality $d^* = p^*$ lets us solve the dual instead of the primal --
+              exactly what the SVM will do next chapter. When can we rely on it?
+        \item Variable $\vec x\in\real^d$, objective $f_0$, inequality constraints $f_i(\vec x)\leq 0$,
+              $i = 1,\dots,m$ (here $m$ counts constraints, not samples), all convex.
+        \item \structure{Slater:} there is one \structure{strictly feasible} point, $f_i(\vec x) < 0$ for all $i$
+              -- a point with a little room to every wall.
+        \item 1-D picture: $x^2-1\leq 0$ allows $[-1,1]$, and $x = 0$ has room. $x^2\leq 0$ allows only
+              $x = 0$, sitting \emph{on} the wall: no room anywhere.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=-1.8, xmax=1.8, ymin=-1.3, ymax=2, axis lines=middle,
+            xtick={-1,1}, ytick={-1,1}, tick label style={font=\tiny}, xlabel={\scriptsize $x$},
+            xlabel style={anchor=north west}, samples=60, domain=-1.8:1.8, clip=false]
+          \addplot[thick, BaseColor] {x^2-1};
+          \addplot[thick, PhilOrange, dashed] {x^2};
+          \draw[line width=3pt, BaseColor, opacity=.5] (axis cs:-1,0) -- (axis cs:1,0);
+          \addplot[only marks, mark=*, mark size=2.2pt, PhilOrange] coordinates {(0,0)};
+          \addplot[only marks, mark=*, mark size=1.5pt, NatGreen!70!black] coordinates {(0,-1)};
+          \node[font=\tiny, BaseColor, anchor=west] at (axis cs:1.15,0.5) {$x^2-1$};
+          \node[font=\tiny, PhilOrange, anchor=east] at (axis cs:-0.5,1.5) {$x^2$};
+          \node[font=\tiny, NatGreen!70!black, anchor=west] at (axis cs:0.05,-1.1) {$f_1(0) = -1 < 0$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize feasible set = where the curve is $\leq 0$: \textcolor{BaseColor}{an interval} vs.\
+        \textcolor{PhilOrange}{a single point}}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} Slater asks for a little room inside the feasible set -- not for the optimum to lie there.}
+\end{frame}
+
+%> Optional Geek Break, part 2: a convex problem with a duality gap (Boyd and Vandenberghe, Exercise 5.21).
+%>
+%> Key point: without a strictly feasible point, even a convex problem can have p* > d*.
+%>
+%> Walk through the four steps: variables x ∈ R and y > 0. Minimize e^(-x) subject to x²/y ≤ 0; both functions are
+%> convex on this domain. (1) Primal: x²/y ≤ 0 forces x = 0, so p* = e^0 = 1. (2) Slater fails: x²/y < 0 is
+%> impossible. (3) Dual: g(λ) is the infimum of e^(-x) + λx²/y over x and y > 0. Walking along the path y = x³ the
+%> Lagrangian becomes e^(-x) + λ/x, which goes to 0 as x → ∞; it is never negative, so g(λ) = 0 for every λ ≥ 0 and d*
+%> = 0. (4) Gap p* - d* = 1.
+%>
+%> Plot: the Lagrangian along the path for λ = 1 (blue) and λ = 10 (orange) creeps down to 0, far below p* = 1
+%> (dashed).
+\begin{frame}[t,geekbreak]{\geekbreak}{When Slater fails (2/3) A convex problem with a gap}
+
+  % L(x, y, lambda) = e^{-x} + lambda x^2/y along the path y = x^3: e^{-x} + lambda/x
+  % lambda = 1: 1.37, 0.64, 0.38, 0.21, 0.13, 0.08, 0.05, 0.03 at x = 1, 2, 3, 5, 8, 12, 20, 30; lambda = 10: 10.4, 5.1, ..., 0.33
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      Variables $x\in\real$, $y > 0$ (domain): \
+      minimize $e^{-x}$ s.\,t.\ $x^2/y\leq 0$ -- convex
+      \begin{enumerate}
+        \item \structure{Primal:} $x^2/y\leq 0$ forces $x = 0$, so $p^* = e^0 = 1$.
+        \item \structure{Slater:} $x^2/y < 0$ is impossible -- fails.
+        \item \structure{Dual:} $g(\lambda) = \inf_{x,\,y>0}\bigl(e^{-x}+\lambda x^2/y\bigr)$. Walk along $y = x^3$:
+              the Lagrangian is $e^{-x}+\lambda/x\to 0$ for $x\to\infty$, and it is never negative, so $g(\lambda) = 0$
+              for every $\lambda\geq 0$: $d^* = 0$.
+        \item \structure{Gap} $p^*-d^* = 1$, although the problem is convex.
+      \end{enumerate}
+      {\scriptsize (S.~Boyd, L.~Vandenberghe: Convex Optimization, 2004, Exercise 5.21)}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=0, xmax=30, ymin=0, ymax=2.2, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$ (with $y = x^3$)}, ylabel={\scriptsize $L$},
+            ylabel style={yshift=-4pt}, samples=80, domain=0.5:30, ytick={0,1,2}, clip=true,
+            legend style={font=\tiny, draw=none, fill=none, at={(0.98,0.98)}, anchor=north east}, legend cell align=left]
+          \addplot[very thick, BaseColor] {exp(-x)+1/x}; \addlegendentry{$\lambda = 1$}
+          \addplot[very thick, PhilOrange, domain=5:30] {exp(-x)+10/x}; \addlegendentry{$\lambda = 10$}
+          \addplot[gray, dashed, domain=0:30] {1}; \addlegendentry{$p^* = 1$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the Lagrangian creeps down to $0$ for every $\lambda$: the best lower bound is $0$, not $1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} without room inside, the dual can lose sight of the primal -- even for convex problems.}
+\end{frame}
+
+%> Optional Geek Break, part 3: affine ("flat") constraints are safe, curved ones need room.
+%>
+%> Key point: the same feasible set {0} written with affine constraints gives zero gap and KKT multipliers; written
+%> with a curved constraint the multiplier does not exist.
+%>
+%> Walk through: minimize x with feasible set {0}, p* = 0. Affine version: x ≤ 0 and -x ≤ 0. The stationarity
+%> condition 1 + λ_1 - λ_2 = 0 holds with λ_1 = 0, λ_2 = 1, and d* = 0: strong duality without any room. Curved
+%> version: x² ≤ 0. At x = 0 the gradient condition reads 1 + 2λ·0 = 1 ≠ 0, so no multiplier exists. The dual is g(λ)
+%> = inf_x (x + λx²) = -1/(4λ) (orange curve), which approaches 0 for λ → ∞ but never reaches it: d* = 0 is not
+%> attained. Refined Slater says affine constraints need only feasibility. For SVMs the constraints are affine in (α,
+%> α_0), so strong duality holds whenever the problem is feasible; the soft margin is always feasible, e.g. with α =
+%> 0, α_0 = 0, ξ_i = 1.
+\begin{frame}[t,geekbreak]{\geekbreak}{When Slater fails (3/3) Flat walls are safe}
+
+  % minimize x: (a) s.t. x <= 0, -x <= 0 (affine, feasible {0}): lambda = (0, 1), g = 0 = p^*;
+  % (b) s.t. x^2 <= 0: g(lambda) = inf_x (x + lambda x^2) = -1/(4 lambda) -> 0 for lambda -> infinity, never attained
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      Minimize $x$ with feasible set $\{0\}$ ($p^* = 0$), written in two ways:
+      \begin{itemize}
+        \item \structure{Affine:} $x\leq 0$ and $-x\leq 0$. KKT: $1+\lambda_1-\lambda_2 = 0$ holds with
+              $\lambda_1 = 0$, $\lambda_2 = 1$; $d^* = 0$ -- fine without room.
+        \item \structure{Curved:} $x^2\leq 0$. KKT at $x = 0$: $1+2\lambda\cdot 0 = 1\neq 0$ -- no multiplier
+              exists. Dual: $g(\lambda) = -\frac{1}{4\lambda}$ only approaches $0$.
+        \item \structure{Refined Slater:} affine constraints need no room -- \structure{feasibility} suffices.
+        \item SVMs: $y_i(\vec\alpha^T\vec x_i+\alpha_0)\geq 1$ is affine in $(\vec\alpha,\alpha_0)$ $\Rightarrow$
+              strong duality whenever the problem is feasible; the soft margin always is
+              ($\vec\alpha = \vec 0$, $\alpha_0 = 0$, $\xi_i = 1$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=0, xmax=5, ymin=-1.3, ymax=0.3, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $\lambda$}, ylabel={\scriptsize $g(\lambda)$},
+            ylabel style={yshift=-4pt}, samples=80, domain=0.2:5, ytick={-1,-0.5,0}, clip=true]
+          \addplot[gray, dashed, domain=0:5] {0};
+          \addplot[very thick, PhilOrange] {-1/(4*x)};
+          \node[font=\tiny, gray, anchor=south east] at (axis cs:5,0.02) {$p^* = 0$};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:0.6,-0.5) {curved: $-\frac{1}{4\lambda}$, never $0$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize curved wall: the bound $d^* = 0$ is approached but not attained}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} convexity alone is not enough; you also need a little room inside the feasible set
+    -- or flat walls, as in SVMs.}
+\end{frame}
+
+
 \subsection{KKT Optimality Conditions}
 
+%> Key point: if strong duality holds, the primal optimal x* minimizes the Lagrangian L(x, λ*, ν*), so its gradient
+%> with respect to x vanishes at x*.
+%>
+%> Explain where this comes from (it is proven on the complementary slackness slide later): with zero gap, f_0(x*) =
+%> g(λ*, ν*) = inf_x L(x, λ*, ν*) ≤ L(x*, λ*, ν*) ≤ f_0(x*), so x* attains the infimum of L. For differentiable
+%> functions a minimizer has zero gradient: ∇f_0(x*) + Σ λ_i* ∇f_i(x*) + Σ ν_i* ∇h_i(x*) = 0. Geometric reading: the
+%> negative gradient of the objective is a non-negative combination of the constraint gradients (picture follows).
 \begin{frame}
   \frametitle{Karush-Kuhn-Tucker Optimality Conditions}
 
   Let $\vec x^*$ be a primal and $(\vec \lambda^*, \vec \nu^*)$ dual optimal points with zero duality gap. \\[.3cm]
 
-  For the primal optimal point $\vec x^*$, the gradient with respect to $\vec x$ of $L(\vec x, \vec \lambda^*, \vec \nu^*)$ is \vec{0}:
+  For the primal optimal point $\vec x^*$, the gradient with respect to $\vec x$ of $L(\vec x, \vec \lambda^*, \vec \nu^*)$ is $\vec{0}$:
  
   \begin{displaymath}
     \nabla L(\vec x^*, \vec \lambda^*, \vec \nu^*) = 
@@ -310,19 +706,29 @@
 \end{frame}
 
 
+%> Key point: the four KKT conditions: primal feasibility, dual feasibility, complementary slackness, stationarity.
+%>
+%> Steps: step 1 shows only the heading. Step 2 reveals (1) primal constraints: f_i(x) ≤ 0 and h_i(x) = 0. Step 3: (2)
+%> dual constraints λ ⪰ 0. Step 4: (3) complementary slackness λ_i f_i(x) = 0 for every i: for each constraint either
+%> the multiplier is zero or the constraint is active (f_i = 0). Step 5: (4) the gradient of the Lagrangian with
+%> respect to x is zero. Step 6: if strong duality holds and x*, (λ*, ν*) are optimal, then they satisfy the KKT
+%> conditions (necessary conditions).
+%>
+%> Likely question: "Are KKT conditions also sufficient?" Answer: for convex problems yes -- see the conclusions slide
+%> later in this chapter.
 \begin{frame}
   \frametitle{Karush-Kuhn-Tucker Optimality Conditions}
   
-  The following four conditions are called KKT conditions: \\[3mm] \pause
+  The following four conditions are called KKT conditions: \\[1.5mm] \pause
   
   \begin{enumerate}
     \item \structure{Primal constraints:} 
       \begin{itemize}
         \item $f_i(\vec{x}) \leq 0, \quad i = 1, 2, \dots, m$
-        \item $h_i(\vec{x}) =    0, \quad i = 1, 2, \dots, p$ \\[3mm] \pause
+        \item $h_i(\vec{x}) =    0, \quad i = 1, 2, \dots, p$ \\[1.5mm] \pause
       \end{itemize}
-    \item \structure{Dual constraints:} $\vec \lambda \succeq 0$ \\[3mm] \pause
-    \item \structure{Complementary slackness:} $ \lambda_i \, f_i(\vec{x})= 0$ \\[3mm] \pause
+    \item \structure{Dual constraints:} $\vec \lambda \succeq 0$ \\[1.5mm] \pause
+    \item \structure{Complementary slackness:} $ \lambda_i \, f_i(\vec{x})= 0$ \\[1.5mm] \pause
     \item \structure{Gradient of the Lagrangian $L$ is zero:}
       \begin{displaymath}
         \nabla L(\vec x, \vec \lambda, \vec \nu) = 
@@ -339,6 +745,96 @@
 \end{frame}
 
 
+%> Key point: geometric meaning of KKT -- at the optimum the pull of the objective (-∇f_0) is balanced by a
+%> non-negative combination of the gradients of the active constraints.
+%>
+%> Setup: minimize the squared distance to a point c, ‖x - c‖₂², over the triangle x_1 + x_2 ≤ 1, x_1 ≥ 0, x_2 ≥ 0
+%> (shaded), i.e. f_1 = x_1 + x_2 - 1, f_2 = -x_1, f_3 = -x_2. Gray circles are level sets of f_0.
+%>
+%> Step 1: c = (2, 1.5)^T. The optimum is the projection onto the hypotenuse, x* = (0.75, 0.25)^T. -∇f_0(x*) = 2(c -
+%> x*) = (2.5, 2.5)^T = 2.5 · ∇f_1 with ∇f_1 = (1,1)^T. So λ_1* = 2.5; constraints 2 and 3 are inactive, λ_2* = λ_3* =
+%> 0 by complementary slackness.
+%>
+%> Step 2: c = (2, -0.5)^T. Now the optimum is the vertex x* = (1, 0)^T, where f_1 and f_3 are active. -∇f_0(x*) = 2(c
+%> - x*) = (2, -1)^T = 2·(1,1)^T + 3·(0,-1)^T, so λ_1* = 2, λ_3* = 3, λ_2* = 0. The green region is the cone spanned
+%> by the two active constraint gradients; -∇f_0 lies inside it.
+%>
+%> History line: Karush 1939 (master's thesis), Kuhn and Tucker 1951 -- hence the name KKT.
+\begin{frame}
+  \frametitle{Karush-Kuhn-Tucker Optimality Conditions \cont}
+  \demolink{13_optimization_2}{kkt}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.45\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.3]
+        \begin{scope}
+          \clip (-.5,-.5) rectangle (2.5,2.5);
+          \fill[BaseColor!20] (0,0) -- (1,0) -- (0,1) -- cycle;
+          \only<1>{
+            \foreach \r in {.6,1.2,1.768,2.4} { \draw[gray!60] (2,1.5) circle (\r); }
+          }
+          \only<2>{
+            \foreach \r in {.5,1.118,1.7,2.3} { \draw[gray!60] (2,-.5) circle (\r); }
+            \fill[NatGreen!30] (1,0) -- (1.6,.6) -- (1.6,-.5) -- (1,-.5) -- cycle;
+          }
+        \end{scope}
+        \draw[->, gray] (-.5,0) -- (2.5,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.5) -- (0,2.5) node[left] {\scriptsize $x_2$};
+        \draw[BaseColor, thick] (0,0) -- (1,0) -- (0,1) -- cycle;
+        \node[BaseColor, font=\tiny] at (.3,.3) {feasible};
+        \only<1>{
+          \fill[gray] (2,1.5) circle (1.2pt) node[above right] {\scriptsize $\vec c$};
+          \draw[->, very thick, FAUBlue] (.75,.25) -- (1.375,.875) node[right, font=\scriptsize] {$-\nabla f_0$};
+          \draw[->, thick, PhilOrange] (.75,.25) -- (1.05,.55) node[above left, font=\scriptsize, inner sep=1pt] {$\nabla f_1$};
+          \fill[black] (.75,.25) circle (1.5pt) node[below, font=\scriptsize] {$\vec x^*$};
+        }
+        \only<2>{
+          \fill[gray] (2,-.5) circle (1.2pt) node[right] {\scriptsize $\vec c$};
+          \draw[->, very thick, FAUBlue] (1,0) -- (1.6,-.3) node[above right, font=\scriptsize, inner sep=1pt] {$-\nabla f_0$};
+          \draw[->, thick, PhilOrange] (1,0) -- (1.4,.4) node[above, font=\scriptsize] {$\nabla f_1$};
+          \draw[->, thick, PhilOrange] (1,0) -- (1,-.4) node[left, font=\scriptsize] {$\nabla f_3$};
+          \fill[black] (1,0) circle (1.5pt) node[above left, font=\scriptsize] {$\vec x^*$};
+        }
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.53\textwidth}
+      \small
+      minimize $f_0(\vec x) = \|\vec x - \vec c\|_2^2$ \\
+      s.\,t.\ $f_1 = x_1 + x_2 - 1 \leq 0$, $f_2 = -x_1 \leq 0$, $f_3 = -x_2 \leq 0$ \\[.2cm]
+      KKT: $-\nabla f_0(\vec x^*) = \sum_i \lambda_i^* \nabla f_i(\vec x^*)$, $\lambda_i^* \geq 0$ \\[.2cm]
+      \only<1>{
+        $\vec c = (2, 1.5)^T$: $\vec x^* = (0.75, 0.25)^T$ \\
+        $-\nabla f_0(\vec x^*) = (2.5, 2.5)^T = 2.5\,\nabla f_1$ \\
+        $\Rightarrow \lambda_1^* = 2.5$, $\lambda_2^* = \lambda_3^* = 0$ (inactive)
+      }
+      \only<2>{
+        $\vec c = (2, -0.5)^T$: $\vec x^* = (1, 0)^T$ (vertex) \\
+        $-\nabla f_0(\vec x^*) = (2, -1)^T = 2 \binom{1}{1} + 3 \binom{0}{-1}$ \\
+        $\Rightarrow \lambda_1^* = 2$, $\lambda_3^* = 3$, $\lambda_2^* = 0$: \\
+        $-\nabla f_0$ lies in the \textcolor{NatGreen}{cone} of the active constraint gradients
+      }
+      \\[.25cm]
+      \structure{At the optimum, the pull of the objective is balanced by the push of the active walls.} \\[.15cm]
+      {\scriptsize W.~Karush (1939, M.Sc.\ thesis); H.\,W.~Kuhn \& A.\,W.~Tucker (1951).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: proof of complementary slackness: under strong duality the chain f_0(x*) = g(λ*, ν*) ≤ ... ≤ f_0(x*)
+%> starts and ends with the same value, so all inequalities are equalities and every term λ_i* f_i(x*) must be 0.
+%>
+%> This slide has 15 overlay steps; go slowly. Steps 1 to 4 build the chain: f_0(x*) = g(λ*, ν*) (zero duality gap), =
+%> the infimum over x of the Lagrangian (definition of g), ≤ the Lagrangian evaluated at x* (an infimum is at most any
+%> particular value). Steps 5 and 6 highlight the equality-constraint sum: it is 0 because h_i(x*) = 0. Steps 7 and 8
+%> highlight the inequality sum: it is ≤ 0 because λ_i* ≥ 0 and f_i(x*) ≤ 0. Step 9 adds the last line: so the whole
+%> expression is ≤ f_0(x*). Step 10 highlights that the chain starts and ends with f_0(x*). Steps 11 and 12: therefore
+%> both "≤" must be "=" (shown in red). Step 13: so the sum Σ λ_i* f_i(x*) equals 0. Steps 14 and 15: a sum of
+%> non-positive terms that equals 0 must have every term equal to 0: λ_i* f_i(x*) = 0 for every i -- complementary
+%> slackness, shown in the title.
+%>
+%> Bonus remark: the first "=" also says that x* minimizes L(x, λ*, ν*), which gives the zero-gradient KKT condition.
 \begin{frame}
   \frametitle{Karush-Kuhn-Tucker Optimality Conditions}
 
@@ -495,6 +991,75 @@
 \end{frame}
 
 
+%> Key point: complementary slackness in a picture -- a constraint either pushes (active, λ* > 0) or is idle
+%> (inactive, λ* = 0).
+%>
+%> Both panels use the constraint 1 - x ≤ 0, i.e. x ≥ 1 (hatched region x < 1 infeasible). (a) f_0 = x²: the
+%> unconstrained minimum x = 0 is infeasible, so the optimum is on the wall, x* = 1, f_1(x*) = 0; from stationarity
+%> 2x* - λ* = 0 we get λ_1* = 2 > 0 (as in the dual example: λ* = 2). (b) f_0 = (x - 2)²: the unconstrained minimum x
+%> = 2 is feasible, so the constraint plays no role: f_1(x*) = -1 < 0 and λ_1* = 0.
+%>
+%> Preview: in the SVM each training sample gives one constraint. Samples strictly outside the margin have idle
+%> constraints, λ_i = 0 -- they are not support vectors and do not influence the solution (Support Vector Machines
+%> II).
+\begin{frame}
+  \frametitle{Active vs.\ Idle Constraints}
+  \demolink{13_optimization_2}{active-idle}
+
+  Constraint $f_1(x) = 1 - x \leq 0$ (hatched: infeasible), $\lambda_1^* f_1(x^*) = 0$ \\[.2cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=3.9cm, xmin=-.5, xmax=3, ymin=-.3, ymax=3,
+            axis lines=left, xtick={0,1,2,3}, ytick={0,1,2}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, title={\scriptsize (a) $f_0 = x^2$}, title style={yshift=-4pt},
+            samples=50, domain=-.5:3, clip=true]
+          \fill[pattern=north east lines, pattern color=gray!60] (axis cs:-.5,-.3) rectangle (axis cs:1,3);
+          \addplot[FAUBlue, very thick] {x^2};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1,1)};
+          \node[font=\tiny, gray, fill=white, inner sep=1pt] at (axis cs:.25,2.7) {$x < 1$};
+          \node[font=\scriptsize, PhilOrange, anchor=south] at (axis cs:1,1) {$x^*$};
+        \end{axis}
+      \end{tikzpicture} \\
+      \small $x^* = 1$ on the wall: $f_1(x^*) = 0$, \\
+      $\lambda_1^* = 2 > 0$ -- the constraint \structure{pushes}
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=3.9cm, xmin=-.5, xmax=3, ymin=-.3, ymax=3,
+            axis lines=left, xtick={0,1,2,3}, ytick={0,1,2}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, title={\scriptsize (b) $f_0 = (x-2)^2$}, title style={yshift=-4pt},
+            samples=50, domain=-.5:3, clip=true]
+          \fill[pattern=north east lines, pattern color=gray!60] (axis cs:-.5,-.3) rectangle (axis cs:1,3);
+          \addplot[FAUBlue, very thick] {(x-2)^2};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(2,0)};
+          \node[font=\tiny, gray, fill=white, inner sep=1pt] at (axis cs:.25,2.7) {$x < 1$};
+          \node[font=\scriptsize, PhilOrange, anchor=south] at (axis cs:2,0) {$x^*$};
+        \end{axis}
+      \end{tikzpicture} \\
+      \small $x^* = 2$ inside: $f_1(x^*) = -1 < 0$, \\
+      $\lambda_1^* = 0$ -- the constraint is \structure{idle}
+    \end{column}
+  \end{columns}
+
+  \vspace{.2cm}
+  \small Preview: in SVMs, idle constraints belong to the non-support vectors
+  (see \emph{Support Vector Machines II}).
+\end{frame}
+
+
+%> Key point: when KKT conditions are necessary, sufficient, or both (Boyd and Vandenberghe, Section 5.5.3).
+%>
+%> Steps: (1) For any problem with differentiable functions and strong duality, optimal primal and dual points satisfy
+%> KKT -- necessary. (2) For convex problems, any points that satisfy KKT are optimal with zero gap -- sufficient. (3)
+%> For convex problems that satisfy Slater's condition, KKT is necessary and sufficient: x is optimal if and only if
+%> there are multipliers such that KKT holds.
+%>
+%> Connect to the SVM: the SVM problem is convex with affine constraints (refined Slater holds whenever the problem is
+%> feasible), so we can characterize and compute its solution entirely via the KKT conditions.
 \begin{frame}
   \frametitle{Karush-Kuhn-Tucker Optimality Conditions \cont}
 
@@ -502,14 +1067,173 @@
 
   \begin{itemize}
     \item For \structure{\emph{any} optimization problem} with differentiable objective and constraint functions for which strong duality obtains, any pair of primal and dual optimal points must satisfy the KKT conditions. \\[.2cm] \pause
-    \item For \structure{any \emph{convex} optimization problem} with differentiable objective and and constraint functions, any points that satisfy the KKT conditions are primal and dual optimal, and have zero duality gap. \\[.2cm] \pause
+    \item For \structure{any \emph{convex} optimization problem} with differentiable objective and constraint functions, any points that satisfy the KKT conditions are primal and dual optimal, and have zero duality gap. \\[.2cm] \pause
     \item If a \structure{\emph{convex} optimization problem} with differentiable objective and constraint functions satisfies Slater's condition, then the KKT conditions provide necessary and sufficient conditions for optimality.
   \end{itemize}
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for all three "Worth of a multiplier" slides). If time is short, skip all three
+%> and only say: λ_i* is the price of constraint i -- how much the optimal value improves per unit of extra room.
+%>
+%> Key point of this slide: we set up an experiment -- loosen constraint 1 by u and watch the optimal value p*(u).
+%>
+%> Walk through: we saw values like λ_1* = 2.5 (KKT picture) and λ_1* = 2 (Active vs. Idle Constraints); what do they
+%> mean? Replace f_1(x) ≤ 0 by f_1(x) ≤ u: u > 0 gives more room, u < 0 less. Example: minimize x² s.t. 1 - x ≤ u, so
+%> x ≥ 1 - u. The wall moves (vertical lines for u = 0.3 green, u = 0 gray, u = -0.3 red) and the optimum slides along
+%> the parabola: x*(u) = 1 - u, p*(u) = (1 - u)², i.e. 0.49, 1 and 1.69.
+\begin{frame}[t,geekbreak]{\geekbreak}{Worth of a multiplier (1/3) Move the wall}
+
+  % minimize x^2 s.t. 1 - x <= u: x^*(u) = 1 - u, p^*(u) = (1-u)^2: u = -0.3: 1.69, u = 0: 1, u = 0.3: 0.49
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the KKT picture gave numbers like $\lambda_1^* = 2.5$, and in \emph{Active vs.\
+              Idle Constraints} $\lambda_1^* = 2$. What do these values \emph{mean}?
+        \item Experiment: loosen constraint $1$ by an amount $u\in\real$,
+              \begin{displaymath}
+                f_1(\vec x)\leq u \qquad (u > 0\text{: more room}, \; u < 0\text{: less})
+              \end{displaymath}
+              and call the new optimal value $p^*(u)$.
+        \item Example: minimize $x^2$ s.\,t.\ $1-x\leq u$. The wall moves to $x = 1-u$, the optimum stays on it:
+              $x^*(u) = 1-u$, $p^*(u) = (1-u)^2$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=-.3, xmax=2, ymin=-.2, ymax=2.4, axis lines=left,
+            xtick={0.7,1,1.3}, xticklabels={$0.7$,$1$,$1.3$}, ytick={0.49,1,1.69}, yticklabels={$0.49$,$1$,$1.69$},
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, samples=60, domain=-.3:2]
+          \addplot[very thick, FAUBlue] {x^2};
+          \draw[thick, NatGreen!70!black] (axis cs:0.7,-.2) -- (axis cs:0.7,2.4);
+          \draw[thick, gray] (axis cs:1,-.2) -- (axis cs:1,2.4);
+          \draw[thick, RWRed] (axis cs:1.3,-.2) -- (axis cs:1.3,2.4);
+          \addplot[only marks, mark=*, mark size=1.6pt, NatGreen!70!black] coordinates {(0.7,0.49)};
+          \addplot[only marks, mark=*, mark size=1.6pt, gray] coordinates {(1,1)};
+          \addplot[only marks, mark=*, mark size=1.6pt, RWRed] coordinates {(1.3,1.69)};
+          \node[font=\tiny, NatGreen!70!black, anchor=east, align=right] at (axis cs:0.68,2.1) {$u = 0.3$};
+          \node[font=\tiny, RWRed, anchor=west] at (axis cs:1.32,2.1) {$u = -0.3$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize walls $x\geq 1-u$; the optimum slides along $x^2$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Question:} how fast does $p^*(u)$ change when the wall moves?}
+\end{frame}
+
+%> Optional Geek Break, part 2: the derivative of p*(u) at u = 0 is -λ_1*.
+%>
+%> Walk through the three steps (assume strong duality): for any x with f_1(x) ≤ u, (1) f_0(x) ≥ f_0(x) + λ_1*(f_1(x)
+%> - u) because the bracket is ≤ 0 and λ_1* ≥ 0; (2) f_0(x) + λ_1* f_1(x) ≥ g(λ_1*) = p*(0) by the definition of g and
+%> zero gap; (3) together f_0(x) ≥ p*(0) - λ_1* u, and taking the best such x gives p*(u) ≥ p*(0) - λ_1* u. A line
+%> that stays below a curve and touches it at u = 0 is its tangent, so the slope of p* at 0 is -λ_1* (if p* is
+%> differentiable there).
+%>
+%> Plot: p*(u) = (1 - u)² (blue) and the dashed line 1 - 2u with slope -2 = -λ_1*, touching at u = 0. Punchline: λ_i*
+%> is the price of constraint i, the gain per unit of extra room -- economists call it the shadow price.
+\begin{frame}[t,geekbreak]{\geekbreak}{Worth of a multiplier (2/3) The slope is $-\lambda^*$}
+
+  % p^*(u) = (1-u)^2 and the line p^*(0) - lambda^* u = 1 - 2u, lambda^* = 2 (tangent at u = 0, below everywhere)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      Assume strong duality, optimal multiplier $\lambda_1^*\geq 0$. For any $\vec x$ with $f_1(\vec x)\leq u$:
+      \begin{enumerate}
+        \item $f_0(\vec x)\geq f_0(\vec x)+\lambda_1^*\bigl(f_1(\vec x)-u\bigr)$, since the bracket is $\leq 0$
+        \item $f_0(\vec x)+\lambda_1^* f_1(\vec x)\geq g(\lambda_1^*) = p^*(0)$ (definition of $g$, zero gap)
+        \item Together: $f_0(\vec x)\geq p^*(0)-\lambda_1^* u$; take the best such $\vec x$:
+              \begin{displaymath}
+                p^*(u)\;\geq\; p^*(0)-\lambda_1^*\,u
+              \end{displaymath}
+      \end{enumerate}
+      A line below the curve that touches it at $u = 0$ is its tangent: \
+      $\frac{d p^*}{d u}(0) = -\lambda_1^*$ (if differentiable). Example: slope $-2 = -\lambda_1^*$.
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, xmin=-.8, xmax=.9, ymin=0, ymax=3.3,
+            axis lines=left, xtick={-.5,0,.5}, ytick={0,1,2,3}, tick label style={font=\tiny},
+            xlabel={\scriptsize $u$}, ylabel={\scriptsize $p^*(u)$}, samples=50, domain=-.8:.9, clip=true]
+          \addplot[FAUBlue, very thick] {(1-x)^2};
+          \addplot[PhilOrange, thick, dashed, domain=-.8:.9] {1 - 2*x};
+          \addplot[only marks, mark=*, mark size=1.8pt, PhilOrange] coordinates {(0,1)};
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:.05,1.35) {slope $-\lambda_1^* = -2$};
+          \node[font=\tiny, FAUBlue, anchor=west] at (axis cs:-.4,2.6) {$(1-u)^2$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the dashed line $p^*(0)-\lambda_1^* u$ stays below}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} $\lambda_i^*$ is the price of constraint $i$ -- the gain per unit of extra room
+    (economists: \emph{shadow price}).}
+\end{frame}
+
+%> Optional Geek Break, part 3: which constraint is most expensive? Back to the KKT vertex example.
+%>
+%> Walk through: second KKT picture, c = (2, -0.5)^T, x* = (1, 0)^T, p* = 1.25, λ* = (2, 0, 3). Loosen each wall alone
+%> by u and re-solve: f_1 gives p*(u) = 1.25 - 2u + u², slope -2; f_2 gives 1.25 (no change), slope 0; f_3 gives 1.25
+%> - 3u + 2u², slope -3. The slopes are exactly the negative multipliers. In the plot the steepest curve (f_3, orange)
+%> is the most expensive wall; the flat dashed one (f_2) is idle.
+%>
+%> Transfer to SVMs: each training sample contributes one constraint; samples with λ_i* = 0 are idle walls -- removing
+%> or moving them a little changes nothing. Only samples with λ_i* > 0, the support vectors, matter.
+\begin{frame}[t,geekbreak]{\geekbreak}{Worth of a multiplier (3/3) Which wall costs most?}
+
+  % KKT example (2nd overlay): c = (2, -0.5), x^* = (1, 0), lambda^* = (2, 0, 3), p^* = 1.25;
+  % loosen one constraint by u (scipy SLSQP check): f_1: 1.25 - 2u + u^2, f_2: 1.25, f_3: 1.25 - 3u + 2u^2
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item KKT example, second picture, $\vec c = (2,-0.5)^T$: $\vec x^* = (1,0)^T$, $p^* = 1.25$,
+              $\lambda_1^* = 2$, $\lambda_2^* = 0$, $\lambda_3^* = 3$
+        \item Loosen one wall at a time by $u$ and re-solve:
+              \begin{center}
+                \begin{tabular}{lll}
+                  wall & $p^*(u)$ & slope at $0$ \\ \hline
+                  $f_1$: $x_1+x_2\leq 1+u$ & $1.25-2u+u^2$ & $-2$ \\
+                  $f_2$: $-x_1\leq u$ & $1.25$ & $0$ \\
+                  $f_3$: $-x_2\leq u$ & $1.25-3u+2u^2$ & $-3$
+                \end{tabular}
+              \end{center}
+        \item $\lambda_2^* = 0$: an idle wall -- moving it changes nothing. In SVMs every sample has a wall;
+              samples with $\lambda_i^* = 0$ do not matter (see \emph{Support Vector Machines II}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=-.3, xmax=.3, ymin=0.4, ymax=2.45, axis lines=left,
+            xtick={-.3,0,.3}, ytick={0.5,1.25,2}, tick label style={font=\tiny}, xlabel={\scriptsize $u$},
+            ylabel={\scriptsize $p^*(u)$}, ylabel style={yshift=-4pt}, samples=30, domain=-.3:.3,
+            legend style={font=\tiny, draw=none, fill=none, at={(0.02,0.02)}, anchor=south west}, legend cell align=left]
+          \addplot[very thick, PhilOrange] {1.25-3*x+2*x^2}; \addlegendentry{$f_3$, $\lambda_3^* = 3$}
+          \addplot[very thick, BaseColor] {1.25-2*x+x^2}; \addlegendentry{$f_1$, $\lambda_1^* = 2$}
+          \addplot[very thick, gray, dashed] {1.25}; \addlegendentry{$f_2$, $\lambda_2^* = 0$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize steepest curve = most expensive wall}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} $\lambda^*$ tells you how much each constraint costs -- for SVMs, which samples matter.}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Summarize: the Lagrangian combines objective and constraints with multipliers; the dual function g is always
+%> concave and a lower bound on p* (weak duality); the dual problem looks for the best lower bound; the duality gap p*
+%> - d* is zero under strong duality, e.g. for convex problems with Slater's condition; and the KKT conditions
+%> characterize the optimum (necessary and sufficient for convex problems with Slater).
+%>
+%> Transition: next we apply all of this to the SVM: Support Vector Machines II derives the dual SVM problem and shows
+%> that the solution depends only on the support vectors.
 \begin{frame}
   \frametitle{Lessons Learned}
   
@@ -525,6 +1249,8 @@
 
 \subsection{Further Readings}
 
+%> Point to Boyd and Vandenberghe (free PDF online), especially Chapter 5 on duality, which this chapter follows
+%> closely; Nocedal and Wright for numerical methods. No need to discuss in detail.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -542,6 +1268,8 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation. A good exercise: write down the Lagrangian and the dual function for
+%> "minimize x² s.t. 1 - x ≤ 0" without looking at the slides, and check the KKT conditions at x* = 1, λ* = 2.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

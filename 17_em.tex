@@ -2,10 +2,27 @@
 \def\hatp{\vec{\hat{\theta}}}
 \def\BiasField{\vec{\beta}}
 
+%> This chapter introduces the Expectation Maximization (EM) algorithm: maximum likelihood (or MAP) parameter
+%> estimation when part of the data is hidden. We start from ML and MAP estimation, use Gaussian mixture models
+%> (GMMs) as the motivating example, then derive EM in general from the missing information principle and the key
+%> equation, and close with its pros, cons and a small prior-estimation example.
+%>
+%> Why it matters: hidden variables are everywhere (mixture components, unknown labels, HMM states, latent codes of
+%> VAEs). The next chapter applies EM to MRI segmentation.
 \section{The Expectation Maximization Algorithm}
+%% footer title: The EM Algorithm
 
 \subsection{Parameter Estimation}
 
+%> Key point: we want an estimator that copes with many parameters and with latent (hidden, incomplete) data; first
+%> we recall the two classical estimators from statistics.
+%>
+%> Walk through: the goal at the top, then ML estimation: the observations are assumed independent, they are kept
+%> fixed, and the (log-)likelihood is optimized over the parameters. Step 2 reveals MAP estimation: in addition we
+%> know a prior density p(θ) of the parameters.
+%>
+%> Likely question: is the likelihood a density in θ? No, it is a density in x, viewed as a function of θ; it need
+%> not integrate to 1 over θ. Transition: the next slide writes both estimators as formulas.
 \begin{frame}
   \frametitle{Parameter Estimation Methods}
 
@@ -34,6 +51,18 @@
 \end{frame}
 
 
+%> Key point: ML maximizes p(x; θ); MAP maximizes the posterior p(θ|x), which amounts to adding log p(θ) to the
+%> log-likelihood.
+%>
+%> Walk through: notation first: X random variable, x an observed event, θ the parameters, θ-hat the estimate. Step
+%> 2 reveals ML: since log is monotonic, maximizing p or log p gives the same argmax. Step 3 reveals MAP: Bayes
+%> rule, then the denominator does not depend on θ and drops out, leaving log p(θ) + log p(x|θ).
+%>
+%> Notation hint: the semicolon in p(x; θ) means θ is a deterministic parameter (ML view); the bar in p(x|θ) means
+%> θ is itself a random variable (MAP view).
+%>
+%> Pitfall: the denominator is written as a sum over θ; for continuous θ it is an integral. Either way it is a
+%> constant normalizer and irrelevant for the argmax.
 \begin{frame}
   \frametitle{Parameter Estimation}
 
@@ -56,9 +85,68 @@
   \end{itemize}
 \end{frame}
 
+%> Key point: MAP is ML pulled towards the prior, and the pull fades as the amount of data grows.
+%>
+%> Walk through: estimate the mean μ of a 1-D Gaussian with known σ = 1 from m = 5 samples (black ticks), sample
+%> mean 2.1. Gray dashed: prior N(0, 0.5 squared). Blue: likelihood, peaking at the ML estimate 2.1. Orange:
+%> posterior, peaking at the MAP estimate 1.17. All curves are scaled to height 1, so only their positions and
+%> widths matter.
+%>
+%> Read out the formula at the bottom: posterior precision = m/σ² + 1/0.5² = 5 + 4 = 9; posterior mean = (5 times
+%> 2.1)/9 = 1.17 (the prior mean 0 adds nothing to the numerator). Step 2 adds the dotted curves for m = 50 with
+%> the same sample mean: precision 54, MAP = 105/54 = 1.94, already close to ML, and both curves are much narrower.
+%>
+%> Connection: ridge regression is exactly MAP with a Gaussian prior on the weights (Discriminant Analysis II).
+%> Likely question: what if the prior is wrong? With enough data the likelihood dominates and the error vanishes.
+\begin{frame}
+  \frametitle{Parameter Estimation \cont}
+  \demolink{17_em}{ml-map}
 
+  \structure{Example:} mean $\mu$ of a 1-D Gaussian with known $\sigma = 1$, $m = 5$ samples $x_i$ (ticks), $\bar x = 2.1$, \\
+  prior $p(\mu) = \mathcal{N}(\mu; 0, 0.5^2)$; all curves scaled to peak height 1:
+
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=.8\textwidth, height=.44\textheight,
+          xmin=-1, xmax=4, ymin=0, ymax=1.12, ytick=\empty,
+          axis lines=left, xlabel={$\mu$}, tick label style={font=\scriptsize},
+          samples=161, domain=-1:4,
+          legend style={font=\scriptsize, draw=none, fill=none, at={(1.02,1)}, anchor=north west},
+          legend cell align=left]
+        \addplot[gray, thick, dashed] {exp(-x^2/(2*0.25))};
+        \addlegendentry{prior $p(\mu)$}
+        \addplot[BaseColor, very thick] {exp(-(x-2.1)^2/(2*0.2))};
+        \addlegendentry{likelihood $p(x_1,\dots,x_m|\mu)$}
+        \addplot[PhilOrange, very thick] {exp(-(x-1.1667)^2/(2/9))};
+        \addlegendentry{posterior $p(\mu|x_1,\dots,x_m)$}
+        \only<2->{
+          \addplot[BaseColor, thick, dotted] {exp(-(x-2.1)^2/(2*0.02))};
+          \addlegendentry{likelihood, $m = 50$}
+          \addplot[PhilOrange, thick, dotted] {exp(-(x-1.9444)^2/(2/54))};
+          \addlegendentry{posterior, $m = 50$}
+        }
+        \addplot[only marks, mark=|, mark size=4pt, black] coordinates {(1.8,0) (2.6,0) (1.1,0) (2.9,0) (2.1,0)};
+        \draw[BaseColor, thick] (axis cs:2.1,0) -- (axis cs:2.1,1.05) node[above, font=\scriptsize] {$\hat\mu_{\mathrm{ML}} = 2.1$};
+        \draw[PhilOrange, thick] (axis cs:1.1667,0) -- (axis cs:1.1667,1.05) node[above, font=\scriptsize] {$\hat\mu_{\mathrm{MAP}} = 1.17$};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+
+  {\small Posterior precision $\frac{m}{\sigma^2} + \frac{1}{0.5^2} = 5 + 4 = 9$, mean $\frac{5\cdot 2.1}{9} = 1.17$:
+  MAP $=$ ML pulled towards the prior. \\
+  \onslide<2->{With $m = 50$ (same $\bar x$): $\hat\mu_{\mathrm{MAP}} = 1.94$ -- more data, the prior matters less.}
+  {\footnotesize (Ridge regression is exactly this with a Gaussian prior on the weights: see \emph{Discriminant Analysis II})}}
+\end{frame}
+
+
+%> Key point: the classic ML example: estimate mean vector and covariance matrix of a multivariate Gaussian.
+%>
+%> Walk through: the density with normalizer 1/sqrt(det(2πΣ)) and the quadratic form (x − μ)^T Σ^-1 (x − μ) in the
+%> exponent. Step 2 reveals the training data x_1, ..., x_m; step 3 states the task: estimate μ and Σ from them.
+%> Transition: next we write down the objective.
 \begin{frame}
   \frametitle{ML Estimation: Example}
+  \demolink{17_em}{ml-gaussian}
 
   \begin{ovalblock}{Example}
     Let us assume a Gaussian distributed random vector:
@@ -76,6 +164,15 @@
 \end{frame}
 
 
+%> Key point: independence turns the joint likelihood into a product, the logarithm turns the product into a sum:
+%> the log-likelihood L.
+%>
+%> Walk through the three lines: product of the densities of all samples; step 2: the log gives a sum of log
+%> densities (same argmax); step 3: this sum is named L, defined in the right column. The arg max over μ and Σ is
+%> unchanged at every step.
+%>
+%> Why the log: monotonic, numerically stable (products of many small numbers underflow), and sums are easier to
+%> differentiate.
 \begin{frame}
   \frametitle{ML Estimation: Example \cont}
 
@@ -84,6 +181,8 @@
     The ML estimator assumes \structure{mutually independent observations} and \\
     optimizes the pdf for the given set of training data:
 %
+    \begin{columns}[T]
+    \begin{column}{.55\textwidth}
     {\footnotesize
       \begin{eqnarray*}
         \{\hat{\vec{\mu}}, \hat{\mat{\Sigma}}\}
@@ -92,7 +191,9 @@
           &=& \argmax_{\vec{\mu},\mat{\Sigma}} L(\vec{x}_1, \vec{x}_2, \dots, \vec{x}_m; \vec{\mu}, \mat{\Sigma}) \pause
       \end{eqnarray*}
     }
-%
+    \end{column}
+    \begin{column}{.43\textwidth}
+    \vspace{.4cm}
     where the \structure{log-likelihood function} is defined by
 %
     {\footnotesize
@@ -101,11 +202,20 @@
         \sum_{i=1}^m \log p(\vec{x}_i;\vec{\mu}, \mat{\Sigma})
       \end{displaymath}
     }
-    \vspace{-.25cm}
+    \end{column}
+    \end{columns}
+    \vspace{-.1cm}
   \end{ovalblock}
 \end{frame}
 
 
+%> Key point: setting the gradient of L to zero gives, for the mean, the familiar sample mean.
+%>
+%> Walk through: the necessary conditions are zero partial derivatives w.r.t. μ and Σ. Step 2: the derivative of
+%> the quadratic form w.r.t. μ is Σ^-1 (x_i − μ), summed over all samples. Step 3: multiply by Σ (invertible),
+%> solve: μ-hat = (1/m) times the sum of the x_i.
+%>
+%> Pitfall: zero gradient is only necessary; here L is concave in μ, so it is indeed the maximum.
 \begin{frame}
   \frametitle{ML Estimation: Example \cont}
 
@@ -143,6 +253,13 @@
 \end{frame}
 
 
+%> Key point: the ML covariance estimate is the average outer product of the centered samples, with factor 1/m.
+%>
+%> The derivative w.r.t. Σ is not shown (matrix calculus; it is easiest w.r.t. Σ^-1). Likely question: why 1/m and
+%> not 1/(m − 1)? The ML estimate is biased; the unbiased version divides by m − 1; for large m the difference is
+%> negligible.
+%>
+%> Transition: one Gaussian per class is often not enough, so we move to mixtures.
 \begin{frame}
   \frametitle{ML Estimation: Example \cont}
 
@@ -161,6 +278,14 @@
 
 \subsection{Gaussian Mixture Models}
 
+%> Key point: instead of one Gaussian we now model a density as a weighted sum of K Gaussians: the Gaussian Mixture
+%> Model.
+%>
+%> Walk through: the steps reveal what we had so far: one distribution component per class, uni- or multivariate
+%> features, mostly Gaussian. Then the extension: K multivariate Gaussians represent the observations.
+%>
+%> Why: real densities are often multimodal or skewed; with enough components a GMM can approximate any smooth
+%> density.
 \begin{frame}
   \frametitle{Gaussian Mixture Models}
   
@@ -182,11 +307,13 @@
 
 
 \mode<handout>{
+  %> Handout-only slide (it is not shown in the lecture version): histogram of the body height of German citizens
+  %> (2006), women and men together. In the lecture the next slide shows the same figure with overlays.
   \begin{frame}
     \frametitle{Gaussian Mixture Models \cont}
 
     \begin{center}
-      \resizebox{.8\linewidth}{!}{
+      \resizebox{!}{.72\textheight}{
         \input{\texfigdir/koerpergroesse_gesamt.pstex_t}
       }
     \end{center}
@@ -194,11 +321,20 @@
 }
 
 
+%> Key point: a real-world density that is clearly a mixture: human body height.
+%>
+%> Walk through: step 1 shows the relative frequency of body heights of German citizens (2006), women and men
+%> combined: one broad, slightly lopsided hump. Step 2 shows only the female part. Step 3 overlays female and male:
+%> two roughly bell-shaped distributions, shifted against each other.
+%>
+%> Message: the combined histogram is a mixture of two components. If we did not know the gender (a hidden
+%> variable), we would have to recover both components from the combined data alone; that is exactly the GMM
+%> estimation problem solved by EM.
 \begin{frame}
   \frametitle{Gaussian Mixture Models \cont}
 
   \begin{center}
-    \resizebox{.8\linewidth}{!}{
+    \resizebox{!}{.72\textheight}{
      \alt<3->{
        \input{\texfigdir/koerpergroesse_weiblich+maennlich.pstex_t}
      }{\alt<2>{
@@ -211,11 +347,19 @@
 \end{frame}
 
 
+%> Key point: a few Gaussians can produce a complicated multimodal density.
+%>
+%> Walk through: step 1 shows only the mixture density p(x) (orange): peaks near 20 and 70, a shoulder around 40.
+%> Step 2 reveals the three components: 0.2 N(20, σ = 6), 0.5 N(40, σ = 15), 0.3 N(70, σ = 8). The weights sum to
+%> 1.
+%>
+%> Point out: the broad middle component carries half of the probability mass but produces no visible peak of its
+%> own. The same mixture returns on the slide GMM -- Expectation (cont.).
 \begin{frame}
   \frametitle{Gaussian Mixture Models \cont}
 
   \begin{center}
-    \resizebox{.8\linewidth}{!}{
+    \resizebox{!}{.72\textheight}{
      \alt<2->{
        \input{\texfigdir/gmm2.pstex_t}
      }{
@@ -226,12 +370,18 @@
 \end{frame}
 
 
+%> Key point: the GMM problem: given m feature vectors in d dimensions, find K Gaussians that best represent them;
+%> this is unsupervised learning (clustering).
+%>
+%> Step 2 reveals the difficulty: we do not know which vector was generated by which Gaussian. Step 3 reveals the
+%> desired output: for each vector a probability that it comes from component k, i.e. a soft assignment instead of
+%> a hard label.
 \begin{frame}
   \frametitle{Gaussian Mixture Models \cont}
 
   \structure{Problem description:} \\[.5cm]
   
-  Given $m$ feature vectors in an $d$ dimensional space, find a set of $K$ multivariate Gaussian distributions that best represent the observations. 
+  Given $m$ feature vectors in a $d$-dimensional space, find a set of $K$ multivariate Gaussian distributions that best represent the observations. 
   \pspread
   
   GMMs are an example of classification by \structure{\emph{unsupervised learning}}: \pause
@@ -243,6 +393,13 @@
 \end{frame}
 
 
+%> Key point: list of what is estimated: per component a mean μ_k, a d × d covariance Σ_k and a weight p_k
+%> (fraction of the data in component k, the p_k sum to 1); per sample and component the probability p_ik = p(k|i).
+%>
+%> The p_ik form an m × K table whose rows sum to 1. Additional quantities: the mixture density p(x) and the log-
+%> likelihood L, used to monitor convergence.
+%>
+%> Number of free parameters, if asked: K times (d + d(d+1)/2) plus K − 1 weights.
 \begin{frame}
   \frametitle{Gaussian Mixture Models \cont}
 
@@ -265,6 +422,15 @@
 \end{frame}
 
 
+%> Key point: the objective is the log-likelihood L = sum over i of log p(x_i), where p(x_i) is the mixture sum,
+%> and the responsibilities p_ik follow from Bayes rule.
+%>
+%> Walk through: step 1 the objective. Step 2 splits p(x_i) into the K weighted component densities. Step 3: the
+%> probability that sample i came from component k: prior p_k times component density, divided by the evidence
+%> p(x_i).
+%>
+%> Pitfall: L contains the log of a sum, so setting its gradient to zero gives no closed-form solution; this is why
+%> we need an iterative scheme (EM).
 \begin{frame}
   \frametitle{GMM -- Expectation}
   
@@ -285,7 +451,86 @@
   \end{displaymath}
 \end{frame}
 
+%> Key point: responsibilities are soft labels: each sample is shared among the components, and the shares sum to
+%> 1.
+%>
+%> Walk through the figure: top, the three weighted components (blue, orange, green) and their sum p(x) (dashed);
+%> gray verticals at x = 20, 30, 55. Bottom: the posteriors p(k|x) stacked, so they always fill the range 0 to 1.
+%>
+%> Read out the numbers: at x = 20 (center of blue) blue gets 0.71, orange still 0.29. At x = 30 orange already
+%> dominates with 0.76, although x is closer to the blue mean: the orange component has a larger weight and is much
+%> broader. At x = 55 orange 0.76, green 0.24.
+%>
+%> Likely question: why is the narrow blue component not responsible near its own mean? Because responsibility
+%> compares weighted densities, not distances to the means.
+\begin{frame}
+  \frametitle{GMM -- Expectation \cont}
+  \demolink{17_em}{gmm}
 
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.66\textwidth}
+      \centering
+      \begin{tikzpicture}[
+          declare function={
+            ga(\x) = 0.2*exp(-(\x-20)^2/72)/(6*sqrt(2*pi));
+            gb(\x) = 0.5*exp(-(\x-40)^2/450)/(15*sqrt(2*pi));
+            gc(\x) = 0.3*exp(-(\x-70)^2/128)/(8*sqrt(2*pi));
+            gs(\x) = ga(\x) + gb(\x) + gc(\x);}]
+        \begin{axis}[name=top, width=\linewidth, height=.38\textheight,
+            xmin=0, xmax=100, ymin=0, ymax=0.019, ytick=\empty, xticklabels={},
+            axis lines=left, samples=101, domain=0:100]
+          \addplot[BaseColor, thick] {ga(x)};
+          \addplot[PhilOrange, thick] {gb(x)};
+          \addplot[NatGreen, thick] {gc(x)};
+          \addplot[black, very thick, dashed] {gs(x)} node[pos=.6, above, font=\scriptsize] {$p(x)$};
+          \foreach \v in {20,30,55} {
+            \edef\tmp{\noexpand\draw[gray] (axis cs:\v,0) -- (axis cs:\v,0.019);}\tmp
+          }
+        \end{axis}
+        \begin{axis}[at={(top.south)}, anchor=north, yshift=-.15cm,
+            width=\linewidth, height=.27\textheight,
+            xmin=0, xmax=100, ymin=0, ymax=1, ytick={0,1},
+            axis lines=left, samples=101, domain=0:100, stack plots=y,
+            tick label style={font=\scriptsize}, xlabel={\scriptsize $x$},
+            ylabel={\scriptsize $p(k|x)$}]
+          \addplot[draw=none, fill=BaseColor!70] {ga(x)/gs(x)} \closedcycle;
+          \addplot[draw=none, fill=PhilOrange!70] {gb(x)/gs(x)} \closedcycle;
+          \addplot[draw=none, fill=NatGreen!70] {gc(x)/gs(x)} \closedcycle;
+        \end{axis}
+        \begin{axis}[at={(top.south)}, anchor=north, yshift=-.15cm,
+            width=\linewidth, height=.27\textheight,
+            xmin=0, xmax=100, ymin=0, ymax=1, axis lines=none]
+          \foreach \v in {20,30,55} {
+            \edef\tmp{\noexpand\draw[black, thick] (axis cs:\v,0) -- (axis cs:\v,1);}\tmp
+          }
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.32\textwidth}
+      \small
+      Mixture $0.2\,\mathcal{N}(20, 6^2)$, $0.5\,\mathcal{N}(40, 15^2)$, $0.3\,\mathcal{N}(70, 8^2)$ \\[.2cm]
+      \structure{Top:} weighted components $p_k\,\mathcal{N}(x|\mu_k,\sigma_k^2)$ and their sum $p(x)$ (dashed) \\
+      \structure{Bottom:} posteriors $p(k|x)$, stacked -- they always sum to 1 \\[.2cm]
+      Responsibilities $(p(1|x), p(2|x), p(3|x))$: \\[.1cm]
+      $x = 20$: $(0.71, 0.29, 0.00)$ \\
+      $x = 30$: $(0.24, 0.76, 0.00)$ \\
+      $x = 55$: $(0.00, 0.76, 0.24)$ \\[.2cm]
+      Each sample is \structure{shared} among the components: \structure{soft labels}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the M-step formulas are the single-Gaussian ML formulas with each sample weighted by its
+%> responsibility.
+%>
+%> Walk through: step 2: as for one Gaussian, differentiate the log-likelihood w.r.t. the unknowns. Step 3 reveals
+%> the results: weighted mean, weighted covariance around the new mean, and the weight p_k = average responsibility
+%> of component k.
+%>
+%> Pitfall: these are not closed-form solutions; p_ik itself depends on μ_k, Σ_k, p_k. They are fixed-point
+%> equations, which suggests iterating. The p_k formula needs the constraint that the weights sum to 1 (see
+%> Constrained Optimization later). With hard 0/1 responsibilities they reduce to per-class ML.
 \begin{frame}
   \frametitle{GMM -- Maximization}
   
@@ -305,7 +550,127 @@
   \end{itemize}
 \end{frame}
 
+%> Optional Geek Break (about 3 min): the GMM log-likelihood has no maximum; it is unbounded.
+%>
+%> Walk through: put component k exactly on a sample x_1 with covariance σ² I. Step 1: its density at its own
+%> center is (2πσ²)^(−d/2), which goes to infinity as σ goes to 0. Step 2: all other samples are still explained by
+%> some other component l with a fixed positive density. Step 3: L is at least log p_k − (d/2) log(2πσ²) + const,
+%> which goes to infinity.
+%>
+%> Figure: 7 samples (ticks), one broad component plus one shrinking onto x = 2.5: σ = 0.3, 0.1, and 0.03 with a
+%> peak of 6.6.
+%>
+%> If time is short: just state that L is unbounded when a component collapses onto one sample and jump to the
+%> remedy on the next slide.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinite likelihood (1/2) A component on one sample}
+  \demolink{17_em}{singularity}
 
+  % 7 samples of "EM Never Decreases the Likelihood"; 0.5 N(x; 1.771, 2.052^2) + 0.5 N(x; 2.5, s^2);
+  % peak height 0.5 / (sqrt(2 pi) s) = 0.66 (s = 0.3), 2.0 (s = 0.1), 6.6 (s = 0.03) (scipy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the M-step formulas maximize $L$ -- but does $L$ have a maximum at all?
+        \item Samples $\vec x_1, \dots, \vec x_m\in\real^d$, $K$ components. Put component $k$ (weight $p_k$) exactly on
+          a sample: $\vec\mu_k = \vec x_1$, $\mat\Sigma_k = \sigma^2\mat I$ (width $\sigma > 0$, identity
+          $\mat I\in\real^{d\times d}$).
+        \item \structure{Step 1:} at its own center
+          $\mathcal{N}(\vec x_1|\vec x_1, \sigma^2\mat I) = (2\pi\sigma^2)^{-d/2}\to\infty$ for $\sigma\to 0$.
+        \item \structure{Step 2:} every other sample keeps a fixed share of another component $l$:
+          $p(\vec x_i)\ge p_l\,\mathcal{N}(\vec x_i|\vec\mu_l, \mat\Sigma_l) > 0$.
+        \item \structure{Step 3:} $L = \log p(\vec x_1) + \sum_{i\ge 2}\log p(\vec x_i)
+          \ge \log p_k - \frac d2\log(2\pi\sigma^2) + \text{const}\to\infty$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=-2, xmax=5.5, ymin=0, ymax=2.3, axis lines=left,
+            tick label style={font=\tiny}, xtick={-1,0,1,2,2.5,3,4,5}, xticklabels={-1,0,1,,2.5,3,4,5},
+            ytick={0,1,2}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $p(x)$}]
+          \addplot[BaseColor!40, thick, samples=150, domain=-2:5.5]
+            {0.5*exp(-(x-1.771)^2/(2*2.052^2))/(2.052*sqrt(2*pi)) + 0.5*exp(-(x-2.5)^2/(2*0.09))/(0.3*sqrt(2*pi))};
+          \addplot[BaseColor!70, thick, samples=300, domain=-2:5.5]
+            {0.5*exp(-(x-1.771)^2/(2*2.052^2))/(2.052*sqrt(2*pi)) + 0.5*exp(-(x-2.5)^2/(2*0.01))/(0.1*sqrt(2*pi))};
+          \addplot[BaseColor, thick, samples=400, domain=2.3:2.7]
+            {0.5*exp(-(x-1.771)^2/(2*2.052^2))/(2.052*sqrt(2*pi)) + 0.5*exp(-(x-2.5)^2/(2*0.0009))/(0.03*sqrt(2*pi))};
+          \addplot[only marks, mark=|, mark size=4pt, black] coordinates {(-1.2,0) (-0.5,0) (0.3,0) (2.5,0) (3.1,0) (3.8,0) (4.4,0)};
+          \node[font=\tiny, BaseColor!60, anchor=west] at (axis cs:3,.62) {$\sigma = 0.3$};
+          \node[font=\tiny, BaseColor!80, anchor=west] at (axis cs:2.7,1.9) {$\sigma = 0.1$};
+          \node[font=\tiny, BaseColor, anchor=east] at (axis cs:2.4,2.15) {$\sigma = 0.03$: peak $6.6$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize 7 samples (ticks), a broad component plus one shrinking onto $x = 2.5$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} one sample can be explained ``infinitely well'' while the others are still explained somehow.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): what EM really finds, and the fix.
+%>
+%> Walk through the plot: L as a function of the width σ of component 2, log axis reversed (narrower to the right).
+%> L first drops (the spike wastes weight 1/2 on almost nothing), then grows like −log σ without bound. Green
+%> dashed: the sensible EM solution with free variances, L = −11.91 (means −0.47 and 3.45). The red dot: below σ of
+%> about 8 times 10^-4 the degenerate spike beats it.
+%>
+%> So the useful GMM solution is a local maximum inside the parameter space. Remedies: a variance floor, adding ε I
+%> to Σ_k, or MAP with a prior on Σ_k (Bishop, Sec. 9.2.1). Practical lesson: if EM suddenly reports a huge L, a
+%> component has collapsed. Can be shortened to the punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Infinite likelihood (2/2) What EM finds -- and the fix}
+
+  % same example: L(s) for s = 10^0.4 ... 10^-5 (scipy); EM with free variances from mu = (0, 3), s = (1, 1):
+  % p = (0.43, 0.57), mu = (-0.47, 3.45), s = (0.61, 0.72), L = -11.91; the spike beats it below s = 8.0e-4
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Example on the right: weights $\frac12, \frac12$; component 1 broad (mean $1.77$, std.\ $2.05$),
+          component 2 on the sample $2.5$ with width $\sigma$.
+        \item $L$ first drops, then grows like $-\log\sigma$ without bound; below $\sigma\approx 8\cdot 10^{-4}$ it beats
+          the sensible EM solution ($L = -11.91$, means $-0.47$, $3.45$).
+        \item So the ``ML solution'' of a GMM is a \structure{local} maximum inside the parameter space; the supremum
+          is a degenerate spike on one sample.
+        \item Remedies: a variance floor $\sigma_k^2\ge\epsilon$, $\mat\Sigma_k + \epsilon\mat I$, or MAP with a prior on
+          $\mat\Sigma_k$ (\emph{Parameter Estimation \cont}).
+          {\scriptsize (C.\,M.~Bishop: \emph{Pattern Recognition and Machine Learning}, Sec.~9.2.1)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=-5, xmax=.4, ymin=-18, ymax=-7, x dir=reverse,
+            axis lines=left, tick label style={font=\tiny}, xtick={0,-1,-2,-3,-4,-5},
+            xticklabels={$1$,$10^{-1}$,$10^{-2}$,$10^{-3}$,$10^{-4}$,$10^{-5}$}, ytick={-16,-12,-8},
+            xlabel={\scriptsize width $\sigma$ of component 2}, ylabel={\scriptsize $L$}]
+          \addplot[BaseColor, very thick, smooth] coordinates {(0.40,-15.19) (0.20,-15.18) (0.00,-15.80) (-0.20,-16.48)
+            (-0.40,-16.79) (-0.60,-17.09) (-0.80,-17.11) (-1.00,-16.69) (-1.20,-16.24) (-1.40,-15.79) (-1.60,-15.34)
+            (-1.80,-14.88) (-2.00,-14.42) (-2.20,-13.97) (-2.40,-13.51) (-2.60,-13.05) (-2.80,-12.59) (-3.00,-12.13)
+            (-3.20,-11.67) (-3.40,-11.21) (-3.60,-10.74) (-3.80,-10.28) (-4.00,-9.82) (-4.20,-9.36) (-4.40,-8.90)
+            (-4.60,-8.44) (-4.80,-7.98) (-5.00,-7.52)};
+          \draw[NatGreen!70!black, thick, dashed] (axis cs:.4,-11.91) -- (axis cs:-5,-11.91);
+          \node[NatGreen!70!black, font=\tiny, anchor=south west] at (axis cs:.3,-11.85) {EM solution $-11.91$};
+          \addplot[only marks, mark=*, mark size=1.4pt, RWRed] coordinates {(-3.095,-11.91)};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize the narrower the spike, the higher $L$ -- no maximum}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} when EM suddenly reports a huge $L$, one component has collapsed onto a single point --
+    regularize $\mat\Sigma_k$.}
+\end{frame}
+
+
+%> Key point: E- and M-step each need the result of the other, which leads to an iterative scheme.
+%>
+%> Walk through: step 1: given the parameters we can compute the expectations p_ik (E-step). Step 2: given the p_ik
+%> we can compute better parameters (M-step). Then: at the ML solution both relations hold simultaneously; step 3:
+%> the ML parameters are a fixed point of E- and M-step; step 4: iterating increases L.
+%>
+%> Precise reading: each iteration does not decrease L, and EM converges to a stationary point (usually a local
+%> maximum), not necessarily the global one; this is proven later in the chapter.
 \begin{frame}
   \frametitle{GMM Parameter Estimation}
 
@@ -327,12 +692,21 @@
 \end{frame}
 
 
+%> Key point: the EM algorithm for GMMs as a structogram.
+%>
+%> Walk through: initialize means, covariances and weights; repeat: E-step computes the p_ik and L, M-step updates
+%> the parameters, increment j; stop when L no longer changes (in practice: relative change below a tolerance);
+%> output the estimates.
+%>
+%> Practical tips if asked: initialize the means with random samples or with k-means, run several initializations
+%> and keep the one with the highest L.
 \begin{frame}
   \frametitle{GMM Parameter Estimation \cont}
   
   \structure{EM algorithm for GMM parameter estimation:}
 %
   \begin{centernss}
+    \vbox{\hsize=100mm % vbox drops the stray spaces struktex emits before the diagram
     \begin{struktogramm}(100,50)
       \assign{Initialization: $\vec \mu_k^{(0)}, \mat \Sigma_k^{(0)}, p_k^{(0)}$}
       \assign{$j \gets 0$}
@@ -344,7 +718,7 @@
         \assign{$j \gets j+1$}
       \untilend
       \assign{Output: estimates $\hat{\vec \mu}_k, \hat{\mat \Sigma}_k, \hat{p}_k$}
-    \end{struktogramm}
+    \end{struktogramm}}
   \end{centernss}
 %
 %   \begin{center}
@@ -364,11 +738,310 @@
 %   \end{center}
 \end{frame}
 
+% \emPt{x}{y}{a}{b}: sample colored by its responsibilities, a = 100 p_i1/(p_i1+p_i2), b = 100 (p_i1+p_i2)
+\def\emPt#1#2#3#4{\fill[BaseColor!#3!PhilOrange!#4!NatGreen] (#1,#2) circle (.13);}
+
+%> Key point: EM on real data: 150 2-D samples from 3 Gaussians, K = 3, poor initialization; L increases
+%> monotonically and flattens out.
+%>
+%> Walk through the four panels (top left, top right, bottom left, bottom right): init: all three means near the
+%> center, unit circles, colors are muddy mixes; iteration 1: the ellipses (1σ contours) stretch and move apart;
+%> iteration 5: each component has found a cluster; iteration 20: refined. The color of a sample mixes blue,
+%> orange, green according to p_i1, p_i2, p_i3.
+%>
+%> Right: L over the iterations, from −581.9 to −435.7; big gains in the first five iterations, then almost flat.
+%> Points between clusters keep mixed colors: soft assignments survive where the data are ambiguous.
+\begin{frame}
+  \frametitle{EM for GMM in Action}
+  \demolink{17_em}{em-gmm}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+      \begin{scope}[shift={(0,2.45)}, scale=.31]
+        \draw[gray!60] (-2,-2.4) rectangle (5.2,5.2);
+        \emPt{-0.62}{-2.19}{86}{93} \emPt{-0.11}{-0.46}{77}{84} \emPt{0.39}{0.19}{68}{78} \emPt{1.50}{1.12}{47}{70} \emPt{-0.45}{1.77}{72}{60} \emPt{-0.05}{-0.27}{75}{82}
+        \emPt{0.41}{-0.08}{69}{80} \emPt{0.87}{0.48}{60}{75} \emPt{-0.26}{-0.38}{78}{83} \emPt{-0.61}{-0.65}{82}{85} \emPt{-0.51}{0.57}{77}{75} \emPt{-0.22}{-0.52}{78}{84}
+        \emPt{-0.04}{0.31}{73}{77} \emPt{-1.28}{-1.26}{88}{90} \emPt{-0.15}{0.52}{73}{75} \emPt{0.72}{0.42}{62}{76} \emPt{-0.81}{-0.31}{83}{83} \emPt{-0.28}{0.20}{76}{78}
+        \emPt{1.67}{2.08}{40}{60} \emPt{1.21}{-0.06}{58}{80} \emPt{-0.42}{0.10}{78}{79} \emPt{0.66}{-0.14}{66}{81} \emPt{-0.00}{-0.04}{74}{80} \emPt{-1.23}{-0.56}{87}{86}
+        \emPt{-0.49}{0.30}{78}{77} \emPt{0.44}{-0.23}{69}{81} \emPt{-0.60}{-0.13}{80}{81} \emPt{0.40}{-0.17}{69}{81} \emPt{0.64}{-1.08}{70}{87} \emPt{-0.64}{-0.23}{81}{82}
+        \emPt{1.14}{1.00}{53}{70} \emPt{0.44}{0.86}{64}{71} \emPt{1.73}{0.87}{45}{73} \emPt{-0.87}{0.01}{82}{81} \emPt{1.68}{1.10}{45}{70} \emPt{-0.04}{-0.43}{76}{83}
+        \emPt{-0.74}{-1.40}{85}{90} \emPt{0.09}{-0.61}{75}{85} \emPt{-0.98}{-0.85}{86}{87} \emPt{0.81}{-0.43}{65}{83} \emPt{-1.43}{-0.72}{88}{87} \emPt{-0.90}{-0.02}{83}{81}
+        \emPt{-0.04}{-0.45}{76}{83} \emPt{0.82}{0.18}{62}{78} \emPt{-0.50}{-1.37}{83}{90} \emPt{0.52}{0.23}{66}{77} \emPt{-0.34}{0.08}{77}{79} \emPt{1.44}{0.09}{54}{79}
+        \emPt{-0.39}{0.46}{76}{76} \emPt{-0.60}{-0.37}{81}{83} \emPt{3.28}{0.97}{24}{78} \emPt{3.34}{1.19}{23}{76} \emPt{3.56}{0.72}{22}{81} \emPt{3.19}{1.15}{24}{76}
+        \emPt{3.41}{2.00}{19}{69} \emPt{2.32}{2.16}{31}{62} \emPt{4.29}{0.03}{17}{87} \emPt{3.53}{0.94}{22}{79} \emPt{4.79}{0.47}{12}{87} \emPt{2.00}{0.98}{41}{73}
+        \emPt{3.48}{0.31}{24}{83} \emPt{3.11}{1.25}{25}{75} \emPt{1.58}{1.78}{43}{63} \emPt{2.52}{1.37}{32}{71} \emPt{1.98}{2.00}{36}{62} \emPt{1.84}{1.18}{42}{70}
+        \emPt{2.95}{0.63}{29}{79} \emPt{2.13}{1.86}{35}{64} \emPt{3.11}{0.71}{27}{79} \emPt{2.52}{0.95}{34}{75} \emPt{3.73}{0.79}{20}{81} \emPt{1.29}{1.93}{46}{60}
+        \emPt{3.11}{0.35}{29}{81} \emPt{4.01}{0.63}{18}{83} \emPt{2.43}{1.36}{33}{70} \emPt{2.80}{1.18}{29}{74} \emPt{2.57}{0.51}{35}{78} \emPt{3.33}{0.85}{24}{79}
+        \emPt{3.42}{0.50}{24}{82} \emPt{3.48}{0.54}{24}{82} \emPt{2.34}{1.21}{35}{72} \emPt{3.28}{1.23}{23}{76} \emPt{2.94}{1.87}{25}{68} \emPt{4.59}{0.44}{14}{86}
+        \emPt{3.35}{0.85}{24}{79} \emPt{2.68}{1.73}{28}{68} \emPt{2.34}{1.49}{34}{69} \emPt{1.86}{1.57}{40}{66} \emPt{3.27}{1.23}{23}{75} \emPt{3.85}{1.54}{17}{76}
+        \emPt{2.80}{2.20}{25}{64} \emPt{2.93}{0.85}{29}{77} \emPt{3.05}{1.33}{25}{74} \emPt{3.48}{0.89}{22}{79} \emPt{3.37}{1.57}{21}{73} \emPt{3.68}{1.10}{20}{78}
+        \emPt{3.22}{0.39}{27}{82} \emPt{3.21}{0.28}{28}{82} \emPt{3.13}{1.43}{24}{73} \emPt{3.03}{1.29}{26}{74} \emPt{1.14}{4.37}{37}{31} \emPt{0.86}{3.16}{47}{44}
+        \emPt{1.38}{1.65}{47}{64} \emPt{1.33}{1.53}{48}{65} \emPt{1.56}{2.99}{37}{48} \emPt{0.59}{2.94}{52}{46} \emPt{0.72}{3.30}{48}{42} \emPt{1.02}{2.85}{46}{48}
+        \emPt{0.91}{2.89}{47}{47} \emPt{0.91}{2.30}{50}{55} \emPt{0.92}{1.21}{56}{68} \emPt{1.56}{2.00}{42}{60} \emPt{0.02}{4.06}{55}{31} \emPt{0.94}{3.12}{46}{45}
+        \emPt{1.27}{2.12}{46}{58} \emPt{0.12}{2.61}{61}{49} \emPt{0.93}{2.78}{48}{49} \emPt{0.38}{3.09}{54}{44} \emPt{1.37}{3.52}{38}{41} \emPt{0.67}{2.04}{55}{57}
+        \emPt{0.72}{2.93}{50}{46} \emPt{1.10}{4.46}{37}{30} \emPt{0.61}{2.15}{56}{56} \emPt{2.15}{2.95}{30}{52} \emPt{1.06}{2.85}{45}{48} \emPt{0.98}{3.43}{44}{41}
+        \emPt{0.73}{4.91}{40}{25} \emPt{1.08}{3.62}{41}{39} \emPt{0.41}{3.52}{52}{38} \emPt{0.94}{4.48}{39}{29} \emPt{0.53}{3.03}{52}{45} \emPt{1.28}{2.39}{44}{55}
+        \emPt{1.38}{3.83}{36}{38} \emPt{1.36}{4.01}{36}{36} \emPt{1.42}{3.02}{39}{47} \emPt{0.95}{3.50}{44}{40} \emPt{1.64}{3.61}{33}{42} \emPt{0.82}{3.20}{47}{43}
+        \emPt{1.95}{3.60}{30}{43} \emPt{0.95}{2.82}{47}{48} \emPt{1.61}{2.89}{37}{50} \emPt{1.18}{1.46}{50}{65} \emPt{0.59}{4.00}{47}{33} \emPt{1.27}{4.25}{36}{33}
+        \emPt{1.10}{2.54}{46}{52} \emPt{0.72}{1.72}{56}{61} \emPt{0.55}{4.53}{45}{28} \emPt{0.96}{4.54}{39}{29} \emPt{1.02}{3.83}{41}{36} \emPt{0.71}{1.12}{59}{68}
+        \draw[BaseColor, very thick, rotate around={90.0:(1.00,1.10)}] (1.00,1.10) ellipse (1.00 and 1.00);
+        \fill[BaseColor!60!black] (1.00,1.10) circle (.18);
+        \draw[PhilOrange, very thick, rotate around={90.0:(1.60,1.30)}] (1.60,1.30) ellipse (1.00 and 1.00);
+        \fill[PhilOrange!60!black] (1.60,1.30) circle (.18);
+        \draw[NatGreen, very thick, rotate around={90.0:(1.20,1.70)}] (1.20,1.70) ellipse (1.00 and 1.00);
+        \fill[NatGreen!60!black] (1.20,1.70) circle (.18);
+        \node[font=\scriptsize, anchor=north west] at (-2,5.2) {init};
+      \end{scope}
+      \begin{scope}[shift={(2.4,2.45)}, scale=.31]
+        \draw[gray!60] (-2,-2.4) rectangle (5.2,5.2);
+        \emPt{-0.62}{-2.19}{99}{98} \emPt{-0.11}{-0.46}{88}{89} \emPt{0.39}{0.19}{75}{81} \emPt{1.50}{1.12}{47}{69} \emPt{-0.45}{1.77}{59}{64} \emPt{-0.05}{-0.27}{86}{88}
+        \emPt{0.41}{-0.08}{78}{83} \emPt{0.87}{0.48}{64}{75} \emPt{-0.26}{-0.38}{89}{90} \emPt{-0.61}{-0.65}{93}{94} \emPt{-0.51}{0.57}{80}{84} \emPt{-0.22}{-0.52}{90}{91}
+        \emPt{-0.04}{0.31}{79}{83} \emPt{-1.28}{-1.26}{98}{98} \emPt{-0.15}{0.52}{78}{82} \emPt{0.72}{0.42}{67}{77} \emPt{-0.81}{-0.31}{92}{93} \emPt{-0.28}{0.20}{83}{86}
+        \emPt{1.67}{2.08}{42}{60} \emPt{1.21}{-0.06}{61}{77} \emPt{-0.42}{0.10}{86}{88} \emPt{0.66}{-0.14}{74}{81} \emPt{-0.00}{-0.04}{83}{86} \emPt{-1.23}{-0.56}{96}{96}
+        \emPt{-0.49}{0.30}{84}{87} \emPt{0.44}{-0.23}{79}{83} \emPt{-0.60}{-0.13}{89}{91} \emPt{0.40}{-0.17}{79}{83} \emPt{0.64}{-1.08}{83}{85} \emPt{-0.64}{-0.23}{90}{92}
+        \emPt{1.14}{1.00}{54}{70} \emPt{0.44}{0.86}{66}{74} \emPt{1.73}{0.87}{44}{71} \emPt{-0.87}{0.01}{90}{92} \emPt{1.68}{1.10}{44}{70} \emPt{-0.04}{-0.43}{87}{89}
+        \emPt{-0.74}{-1.40}{97}{97} \emPt{0.09}{-0.61}{87}{89} \emPt{-0.98}{-0.85}{96}{96} \emPt{0.81}{-0.43}{74}{81} \emPt{-1.43}{-0.72}{97}{98} \emPt{-0.90}{-0.02}{90}{92}
+        \emPt{-0.04}{-0.45}{87}{89} \emPt{0.82}{0.18}{68}{78} \emPt{-0.50}{-1.37}{96}{96} \emPt{0.52}{0.23}{72}{79} \emPt{-0.34}{0.08}{85}{88} \emPt{1.44}{0.09}{55}{75}
+        \emPt{-0.39}{0.46}{81}{84} \emPt{-0.60}{-0.37}{91}{92} \emPt{3.28}{0.97}{16}{82} \emPt{3.34}{1.19}{16}{82} \emPt{3.56}{0.72}{11}{86} \emPt{3.19}{1.15}{18}{81}
+        \emPt{3.41}{2.00}{21}{79} \emPt{2.32}{2.16}{35}{64} \emPt{4.29}{0.03}{3}{93} \emPt{3.53}{0.94}{13}{85} \emPt{4.79}{0.47}{2}{96} \emPt{2.00}{0.98}{39}{72}
+        \emPt{3.48}{0.31}{10}{85} \emPt{3.11}{1.25}{20}{79} \emPt{1.58}{1.78}{44}{63} \emPt{2.52}{1.37}{30}{73} \emPt{1.98}{2.00}{39}{63} \emPt{1.84}{1.18}{41}{70}
+        \emPt{2.95}{0.63}{20}{80} \emPt{2.13}{1.86}{37}{66} \emPt{3.11}{0.71}{17}{81} \emPt{2.52}{0.95}{29}{75} \emPt{3.73}{0.79}{10}{87} \emPt{1.29}{1.93}{46}{60}
+        \emPt{3.11}{0.35}{16}{82} \emPt{4.01}{0.63}{6}{90} \emPt{2.43}{1.36}{31}{72} \emPt{2.80}{1.18}{25}{77} \emPt{2.57}{0.51}{26}{77} \emPt{3.33}{0.85}{15}{83}
+        \emPt{3.42}{0.50}{12}{85} \emPt{3.48}{0.54}{11}{85} \emPt{2.34}{1.21}{33}{72} \emPt{3.28}{1.23}{18}{81} \emPt{2.94}{1.87}{26}{74} \emPt{4.59}{0.44}{3}{95}
+        \emPt{3.35}{0.85}{14}{83} \emPt{2.68}{1.73}{29}{72} \emPt{2.34}{1.49}{33}{71} \emPt{1.86}{1.57}{40}{67} \emPt{3.27}{1.23}{18}{81} \emPt{3.85}{1.54}{13}{86}
+        \emPt{2.80}{2.20}{30}{69} \emPt{2.93}{0.85}{21}{79} \emPt{3.05}{1.33}{21}{78} \emPt{3.48}{0.89}{13}{85} \emPt{3.37}{1.57}{19}{81} \emPt{3.68}{1.10}{12}{86}
+        \emPt{3.22}{0.39}{14}{83} \emPt{3.21}{0.28}{14}{83} \emPt{3.13}{1.43}{21}{79} \emPt{3.03}{1.29}{22}{78} \emPt{1.14}{4.37}{35}{15} \emPt{0.86}{3.16}{40}{35}
+        \emPt{1.38}{1.65}{46}{64} \emPt{1.33}{1.53}{48}{65} \emPt{1.56}{2.99}{41}{44} \emPt{0.59}{2.94}{41}{38} \emPt{0.72}{3.30}{38}{32} \emPt{1.02}{2.85}{42}{42}
+        \emPt{0.91}{2.89}{42}{41} \emPt{0.91}{2.30}{46}{52} \emPt{0.92}{1.21}{56}{68} \emPt{1.56}{2.00}{43}{60} \emPt{0.02}{4.06}{26}{16} \emPt{0.94}{3.12}{40}{36}
+        \emPt{1.27}{2.12}{45}{57} \emPt{0.12}{2.61}{44}{44} \emPt{0.93}{2.78}{42}{43} \emPt{0.38}{3.09}{39}{35} \emPt{1.37}{3.52}{39}{32} \emPt{0.67}{2.04}{50}{56}
+        \emPt{0.72}{2.93}{41}{39} \emPt{1.10}{4.46}{35}{13} \emPt{0.61}{2.15}{49}{54} \emPt{2.15}{2.95}{39}{51} \emPt{1.06}{2.85}{42}{43} \emPt{0.98}{3.43}{38}{30}
+        \emPt{0.73}{4.91}{28}{7} \emPt{1.08}{3.62}{38}{27} \emPt{0.41}{3.52}{34}{26} \emPt{0.94}{4.48}{33}{12} \emPt{0.53}{3.03}{40}{36} \emPt{1.28}{2.39}{44}{53}
+        \emPt{1.38}{3.83}{39}{26} \emPt{1.36}{4.01}{38}{22} \emPt{1.42}{3.02}{41}{42} \emPt{0.95}{3.50}{38}{29} \emPt{1.64}{3.61}{40}{32} \emPt{0.82}{3.20}{39}{34}
+        \emPt{1.95}{3.60}{41}{36} \emPt{0.95}{2.82}{42}{43} \emPt{1.61}{2.89}{41}{46} \emPt{1.18}{1.46}{50}{65} \emPt{0.59}{4.00}{32}{18} \emPt{1.27}{4.25}{37}{18}
+        \emPt{1.10}{2.54}{44}{49} \emPt{0.72}{1.72}{53}{62} \emPt{0.55}{4.53}{28}{11} \emPt{0.96}{4.54}{33}{12} \emPt{1.02}{3.83}{36}{23} \emPt{0.71}{1.12}{59}{70}
+        \draw[BaseColor, very thick, rotate around={46.9:(0.72,0.70)}] (0.72,0.70) ellipse (1.66 and 1.03);
+        \fill[BaseColor!60!black] (0.72,0.70) circle (.18);
+        \draw[PhilOrange, very thick, rotate around={166.9:(2.04,1.31)}] (2.04,1.31) ellipse (1.42 and 1.20);
+        \fill[PhilOrange!60!black] (2.04,1.31) circle (.18);
+        \draw[NatGreen, very thick, rotate around={95.8:(1.30,2.13)}] (1.30,2.13) ellipse (1.51 and 1.13);
+        \fill[NatGreen!60!black] (1.30,2.13) circle (.18);
+        \node[font=\scriptsize, anchor=north west] at (-2,5.2) {iteration 1};
+      \end{scope}
+      \begin{scope}[shift={(0,0)}, scale=.31]
+        \draw[gray!60] (-2,-2.4) rectangle (5.2,5.2);
+        \emPt{-0.62}{-2.19}{100}{100} \emPt{-0.11}{-0.46}{100}{100} \emPt{0.39}{0.19}{100}{100} \emPt{1.50}{1.12}{54}{71} \emPt{-0.45}{1.77}{97}{92} \emPt{-0.05}{-0.27}{100}{100}
+        \emPt{0.41}{-0.08}{100}{100} \emPt{0.87}{0.48}{100}{98} \emPt{-0.26}{-0.38}{100}{100} \emPt{-0.61}{-0.65}{100}{100} \emPt{-0.51}{0.57}{100}{100} \emPt{-0.22}{-0.52}{100}{100}
+        \emPt{-0.04}{0.31}{100}{100} \emPt{-1.28}{-1.26}{100}{100} \emPt{-0.15}{0.52}{100}{100} \emPt{0.72}{0.42}{100}{99} \emPt{-0.81}{-0.31}{100}{100} \emPt{-0.28}{0.20}{100}{100}
+        \emPt{1.67}{2.08}{6}{47} \emPt{1.21}{-0.06}{100}{98} \emPt{-0.42}{0.10}{100}{100} \emPt{0.66}{-0.14}{100}{100} \emPt{-0.00}{-0.04}{100}{100} \emPt{-1.23}{-0.56}{100}{100}
+        \emPt{-0.49}{0.30}{100}{100} \emPt{0.44}{-0.23}{100}{100} \emPt{-0.60}{-0.13}{100}{100} \emPt{0.40}{-0.17}{100}{100} \emPt{0.64}{-1.08}{100}{100} \emPt{-0.64}{-0.23}{100}{100}
+        \emPt{1.14}{1.00}{93}{81} \emPt{0.44}{0.86}{100}{99} \emPt{1.73}{0.87}{45}{79} \emPt{-0.87}{0.01}{100}{100} \emPt{1.68}{1.10}{33}{76} \emPt{-0.04}{-0.43}{100}{100}
+        \emPt{-0.74}{-1.40}{100}{100} \emPt{0.09}{-0.61}{100}{100} \emPt{-0.98}{-0.85}{100}{100} \emPt{0.81}{-0.43}{100}{100} \emPt{-1.43}{-0.72}{100}{100} \emPt{-0.90}{-0.02}{100}{100}
+        \emPt{-0.04}{-0.45}{100}{100} \emPt{0.82}{0.18}{100}{100} \emPt{-0.50}{-1.37}{100}{100} \emPt{0.52}{0.23}{100}{100} \emPt{-0.34}{0.08}{100}{100} \emPt{1.44}{0.09}{100}{95}
+        \emPt{-0.39}{0.46}{100}{100} \emPt{-0.60}{-0.37}{100}{100} \emPt{3.28}{0.97}{0}{100} \emPt{3.34}{1.19}{0}{100} \emPt{3.56}{0.72}{0}{100} \emPt{3.19}{1.15}{0}{100}
+        \emPt{3.41}{2.00}{0}{100} \emPt{2.32}{2.16}{2}{84} \emPt{4.29}{0.03}{0}{100} \emPt{3.53}{0.94}{0}{100} \emPt{4.79}{0.47}{0}{100} \emPt{2.00}{0.98}{11}{89}
+        \emPt{3.48}{0.31}{0}{100} \emPt{3.11}{1.25}{0}{100} \emPt{1.58}{1.78}{11}{58} \emPt{2.52}{1.37}{1}{99} \emPt{1.98}{2.00}{4}{73} \emPt{1.84}{1.18}{15}{83}
+        \emPt{2.95}{0.63}{0}{100} \emPt{2.13}{1.86}{2}{86} \emPt{3.11}{0.71}{0}{100} \emPt{2.52}{0.95}{1}{99} \emPt{3.73}{0.79}{0}{100} \emPt{1.29}{1.93}{16}{37}
+        \emPt{3.11}{0.35}{0}{100} \emPt{4.01}{0.63}{0}{100} \emPt{2.43}{1.36}{1}{98} \emPt{2.80}{1.18}{0}{100} \emPt{2.57}{0.51}{1}{99} \emPt{3.33}{0.85}{0}{100}
+        \emPt{3.42}{0.50}{0}{100} \emPt{3.48}{0.54}{0}{100} \emPt{2.34}{1.21}{1}{98} \emPt{3.28}{1.23}{0}{100} \emPt{2.94}{1.87}{0}{100} \emPt{4.59}{0.44}{0}{100}
+        \emPt{3.35}{0.85}{0}{100} \emPt{2.68}{1.73}{0}{99} \emPt{2.34}{1.49}{1}{97} \emPt{1.86}{1.57}{7}{80} \emPt{3.27}{1.23}{0}{100} \emPt{3.85}{1.54}{0}{100}
+        \emPt{2.80}{2.20}{1}{97} \emPt{2.93}{0.85}{0}{100} \emPt{3.05}{1.33}{0}{100} \emPt{3.48}{0.89}{0}{100} \emPt{3.37}{1.57}{0}{100} \emPt{3.68}{1.10}{0}{100}
+        \emPt{3.22}{0.39}{0}{100} \emPt{3.21}{0.28}{0}{100} \emPt{3.13}{1.43}{0}{100} \emPt{3.03}{1.29}{0}{100} \emPt{1.14}{4.37}{14}{0} \emPt{0.86}{3.16}{2}{1}
+        \emPt{1.38}{1.65}{24}{52} \emPt{1.33}{1.53}{36}{55} \emPt{1.56}{2.99}{6}{2} \emPt{0.59}{2.94}{2}{2} \emPt{0.72}{3.30}{1}{0} \emPt{1.02}{2.85}{4}{2}
+        \emPt{0.91}{2.89}{3}{2} \emPt{0.91}{2.30}{11}{14} \emPt{0.92}{1.21}{92}{77} \emPt{1.56}{2.00}{8}{46} \emPt{0.02}{4.06}{0}{0} \emPt{0.94}{3.12}{3}{1}
+        \emPt{1.27}{2.12}{11}{27} \emPt{0.12}{2.61}{5}{9} \emPt{0.93}{2.78}{4}{3} \emPt{0.38}{3.09}{1}{1} \emPt{1.37}{3.52}{7}{0} \emPt{0.67}{2.04}{32}{23}
+        \emPt{0.72}{2.93}{3}{2} \emPt{1.10}{4.46}{15}{0} \emPt{0.61}{2.15}{24}{18} \emPt{2.15}{2.95}{10}{6} \emPt{1.06}{2.85}{4}{2} \emPt{0.98}{3.43}{2}{0}
+        \emPt{0.73}{4.91}{4}{0} \emPt{1.08}{3.62}{3}{0} \emPt{0.41}{3.52}{0}{0} \emPt{0.94}{4.48}{6}{0} \emPt{0.53}{3.03}{2}{1} \emPt{1.28}{2.39}{7}{15}
+        \emPt{1.38}{3.83}{13}{0} \emPt{1.36}{4.01}{17}{0} \emPt{1.42}{3.02}{5}{1} \emPt{0.95}{3.50}{2}{0} \emPt{1.64}{3.61}{18}{0} \emPt{0.82}{3.20}{2}{0}
+        \emPt{1.95}{3.60}{37}{0} \emPt{0.95}{2.82}{4}{3} \emPt{1.61}{2.89}{6}{3} \emPt{1.18}{1.46}{55}{55} \emPt{0.59}{4.00}{1}{0} \emPt{1.27}{4.25}{20}{0}
+        \emPt{1.10}{2.54}{6}{8} \emPt{0.72}{1.72}{65}{43} \emPt{0.55}{4.53}{1}{0} \emPt{0.96}{4.54}{8}{0} \emPt{1.02}{3.83}{3}{0} \emPt{0.71}{1.12}{98}{89}
+        \draw[BaseColor, very thick, rotate around={45.5:(0.03,-0.02)}] (0.03,-0.02) ellipse (0.99 and 0.53);
+        \fill[BaseColor!60!black] (0.03,-0.02) circle (.18);
+        \draw[PhilOrange, very thick, rotate around={151.0:(2.90,1.17)}] (2.90,1.17) ellipse (0.99 and 0.42);
+        \fill[PhilOrange!60!black] (2.90,1.17) circle (.18);
+        \draw[NatGreen, very thick, rotate around={102.8:(1.09,3.09)}] (1.09,3.09) ellipse (0.97 and 0.48);
+        \fill[NatGreen!60!black] (1.09,3.09) circle (.18);
+        \node[font=\scriptsize, anchor=north west] at (-2,5.2) {iteration 5};
+      \end{scope}
+      \begin{scope}[shift={(2.4,0)}, scale=.31]
+        \draw[gray!60] (-2,-2.4) rectangle (5.2,5.2);
+        \emPt{-0.62}{-2.19}{100}{100} \emPt{-0.11}{-0.46}{100}{100} \emPt{0.39}{0.19}{100}{100} \emPt{1.50}{1.12}{54}{45} \emPt{-0.45}{1.77}{100}{91} \emPt{-0.05}{-0.27}{100}{100}
+        \emPt{0.41}{-0.08}{100}{100} \emPt{0.87}{0.48}{100}{94} \emPt{-0.26}{-0.38}{100}{100} \emPt{-0.61}{-0.65}{100}{100} \emPt{-0.51}{0.57}{100}{100} \emPt{-0.22}{-0.52}{100}{100}
+        \emPt{-0.04}{0.31}{100}{100} \emPt{-1.28}{-1.26}{100}{100} \emPt{-0.15}{0.52}{100}{100} \emPt{0.72}{0.42}{100}{98} \emPt{-0.81}{-0.31}{100}{100} \emPt{-0.28}{0.20}{100}{100}
+        \emPt{1.67}{2.08}{4}{28} \emPt{1.21}{-0.06}{100}{95} \emPt{-0.42}{0.10}{100}{100} \emPt{0.66}{-0.14}{100}{100} \emPt{-0.00}{-0.04}{100}{100} \emPt{-1.23}{-0.56}{100}{100}
+        \emPt{-0.49}{0.30}{100}{100} \emPt{0.44}{-0.23}{100}{100} \emPt{-0.60}{-0.13}{100}{100} \emPt{0.40}{-0.17}{100}{100} \emPt{0.64}{-1.08}{100}{100} \emPt{-0.64}{-0.23}{100}{100}
+        \emPt{1.14}{1.00}{96}{56} \emPt{0.44}{0.86}{100}{96} \emPt{1.73}{0.87}{40}{63} \emPt{-0.87}{0.01}{100}{100} \emPt{1.68}{1.10}{28}{59} \emPt{-0.04}{-0.43}{100}{100}
+        \emPt{-0.74}{-1.40}{100}{100} \emPt{0.09}{-0.61}{100}{100} \emPt{-0.98}{-0.85}{100}{100} \emPt{0.81}{-0.43}{100}{100} \emPt{-1.43}{-0.72}{100}{100} \emPt{-0.90}{-0.02}{100}{100}
+        \emPt{-0.04}{-0.45}{100}{100} \emPt{0.82}{0.18}{100}{98} \emPt{-0.50}{-1.37}{100}{100} \emPt{0.52}{0.23}{100}{99} \emPt{-0.34}{0.08}{100}{100} \emPt{1.44}{0.09}{100}{87}
+        \emPt{-0.39}{0.46}{100}{100} \emPt{-0.60}{-0.37}{100}{100} \emPt{3.28}{0.97}{0}{100} \emPt{3.34}{1.19}{0}{100} \emPt{3.56}{0.72}{0}{100} \emPt{3.19}{1.15}{0}{100}
+        \emPt{3.41}{2.00}{0}{100} \emPt{2.32}{2.16}{0}{90} \emPt{4.29}{0.03}{0}{100} \emPt{3.53}{0.94}{0}{100} \emPt{4.79}{0.47}{0}{100} \emPt{2.00}{0.98}{6}{88}
+        \emPt{3.48}{0.31}{0}{100} \emPt{3.11}{1.25}{0}{100} \emPt{1.58}{1.78}{8}{34} \emPt{2.52}{1.37}{0}{100} \emPt{1.98}{2.00}{1}{69} \emPt{1.84}{1.18}{9}{76}
+        \emPt{2.95}{0.63}{0}{100} \emPt{2.13}{1.86}{1}{88} \emPt{3.11}{0.71}{0}{100} \emPt{2.52}{0.95}{0}{100} \emPt{3.73}{0.79}{0}{100} \emPt{1.29}{1.93}{18}{12}
+        \emPt{3.11}{0.35}{0}{100} \emPt{4.01}{0.63}{0}{100} \emPt{2.43}{1.36}{0}{99} \emPt{2.80}{1.18}{0}{100} \emPt{2.57}{0.51}{0}{100} \emPt{3.33}{0.85}{0}{100}
+        \emPt{3.42}{0.50}{0}{100} \emPt{3.48}{0.54}{0}{100} \emPt{2.34}{1.21}{0}{99} \emPt{3.28}{1.23}{0}{100} \emPt{2.94}{1.87}{0}{100} \emPt{4.59}{0.44}{0}{100}
+        \emPt{3.35}{0.85}{0}{100} \emPt{2.68}{1.73}{0}{100} \emPt{2.34}{1.49}{0}{98} \emPt{1.86}{1.57}{4}{73} \emPt{3.27}{1.23}{0}{100} \emPt{3.85}{1.54}{0}{100}
+        \emPt{2.80}{2.20}{0}{99} \emPt{2.93}{0.85}{0}{100} \emPt{3.05}{1.33}{0}{100} \emPt{3.48}{0.89}{0}{100} \emPt{3.37}{1.57}{0}{100} \emPt{3.68}{1.10}{0}{100}
+        \emPt{3.22}{0.39}{0}{100} \emPt{3.21}{0.28}{0}{100} \emPt{3.13}{1.43}{0}{100} \emPt{3.03}{1.29}{0}{100} \emPt{1.14}{4.37}{21}{0} \emPt{0.86}{3.16}{6}{0}
+        \emPt{1.38}{1.65}{25}{23} \emPt{1.33}{1.53}{40}{24} \emPt{1.56}{2.99}{4}{0} \emPt{0.59}{2.94}{10}{0} \emPt{0.72}{3.30}{5}{0} \emPt{1.02}{2.85}{7}{0}
+        \emPt{0.91}{2.89}{8}{0} \emPt{0.91}{2.30}{24}{2} \emPt{0.92}{1.21}{97}{49} \emPt{1.56}{2.00}{6}{23} \emPt{0.02}{4.06}{1}{0} \emPt{0.94}{3.12}{6}{0}
+        \emPt{1.27}{2.12}{13}{7} \emPt{0.12}{2.61}{47}{1} \emPt{0.93}{2.78}{9}{0} \emPt{0.38}{3.09}{9}{0} \emPt{1.37}{3.52}{6}{0} \emPt{0.67}{2.04}{65}{4}
+        \emPt{0.72}{2.93}{9}{0} \emPt{1.10}{4.46}{24}{0} \emPt{0.61}{2.15}{60}{3} \emPt{2.15}{2.95}{2}{5} \emPt{1.06}{2.85}{7}{0} \emPt{0.98}{3.43}{5}{0}
+        \emPt{0.73}{4.91}{50}{0} \emPt{1.08}{3.62}{6}{0} \emPt{0.41}{3.52}{4}{0} \emPt{0.94}{4.48}{16}{0} \emPt{0.53}{3.03}{9}{0} \emPt{1.28}{2.39}{8}{3}
+        \emPt{1.38}{3.83}{11}{0} \emPt{1.36}{4.01}{16}{0} \emPt{1.42}{3.02}{4}{0} \emPt{0.95}{3.50}{5}{0} \emPt{1.64}{3.61}{9}{0} \emPt{0.82}{3.20}{6}{0}
+        \emPt{1.95}{3.60}{12}{0} \emPt{0.95}{2.82}{8}{0} \emPt{1.61}{2.89}{3}{1} \emPt{1.18}{1.46}{66}{23} \emPt{0.59}{4.00}{4}{0} \emPt{1.27}{4.25}{22}{0}
+        \emPt{1.10}{2.54}{9}{1} \emPt{0.72}{1.72}{88}{15} \emPt{0.55}{4.53}{5}{0} \emPt{0.96}{4.54}{20}{0} \emPt{1.02}{3.83}{7}{0} \emPt{0.71}{1.12}{100}{72}
+        \draw[BaseColor, very thick, rotate around={45.1:(-0.05,-0.10)}] (-0.05,-0.10) ellipse (0.87 and 0.53);
+        \fill[BaseColor!60!black] (-0.05,-0.10) circle (.18);
+        \draw[PhilOrange, very thick, rotate around={149.7:(3.04,1.10)}] (3.04,1.10) ellipse (0.79 and 0.41);
+        \fill[PhilOrange!60!black] (3.04,1.10) circle (.18);
+        \draw[NatGreen, very thick, rotate around={97.6:(1.06,2.99)}] (1.06,2.99) ellipse (0.98 and 0.44);
+        \fill[NatGreen!60!black] (1.06,2.99) circle (.18);
+        \node[font=\scriptsize, anchor=north west] at (-2,5.2) {iteration 20};
+      \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \small
+      $m = 150$ samples from 3 Gaussians, $K = 3$, poor initialization: \\
+      all means near the center, $\mat\Sigma_k = \mat I$, $p_k = \frac{1}{3}$ \\[.15cm]
+      Color of $\vec x_i$ $=$ mix of \textcolor{BaseColor}{$p_{i1}$}, \textcolor{PhilOrange}{$p_{i2}$}, \textcolor{NatGreen}{$p_{i3}$};
+      ellipses: $1\sigma$ contours of $\mat\Sigma_k$ at $\vec\mu_k$ \\[.1cm]
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=.36\textheight,
+            xmin=0, xmax=20, ymin=-600, ymax=-420,
+            tick label style={font=\scriptsize},
+            xlabel={\scriptsize iteration $j$}, ylabel={\scriptsize $L$}]
+          \addplot[FAUBlue, thick, mark=*, mark size=1pt] coordinates {(0,-581.9) (1,-520.2) (2,-501.6) (3,-471.5) (4,-446.6) (5,-438.5) (6,-436.5) (7,-436.1) (8,-436.0) (9,-436.0) (10,-435.9) (11,-435.9) (12,-435.9) (13,-435.9) (14,-435.8) (15,-435.8) (16,-435.8) (17,-435.8) (18,-435.8) (19,-435.7) (20,-435.7)};
+        \end{axis}
+      \end{tikzpicture} \\
+      {\scriptsize $L$ increases monotonically and flattens out}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%> Optional Geek Break (about 3 min; both parts about 5 min): k-means is a special case of GMM-EM.
+%>
+%> Walk through: restrict the GMM to round, equal clusters: Σ_k = σ² I, p_k = 1/K. Step 1: the Gaussian density
+%> depends only on the squared distance to the mean. Step 2: the factors 1/K and the normalizer cancel in the
+%> responsibility, which becomes a softmax of −‖x_i − μ_k‖² / (2σ²).
+%>
+%> Example: 1-D, means −1 and 1, sample at 0.3: p_i1 = 1/(1 + exp(2 x_i / σ²)) = 0.35 for σ = 1, 0.08 for σ = 0.5,
+%> about 10^-26 for σ = 0.1. The plot shows p_i1 as a function of x_i: a sigmoid that gets steeper as σ shrinks;
+%> orange dots at x = 0.3.
+%>
+%> If time is short, skip both parts and keep only the punchline of part 2.
+\begin{frame}[t,geekbreak]{\geekbreak}{k-means and EM (1/2) Equal round clusters}
+  \demolink{17_em}{kmeans}
+
+  % 1-D, mu_1 = -1, mu_2 = 1: p_i1 = 1 / (1 + exp(2 x_i / s^2)); x_i = 0.3: 0.354 (s = 1), 0.083 (s = 0.5), 9e-27 (s = 0.1) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} \emph{EM for GMM in Action} looks like k-means with soft colors. Simplify the GMM:
+          all clusters round, equally large and equally likely: $\mat\Sigma_k = \sigma^2\mat I$, $p_k = \frac1K$.
+        \item \structure{Step 1:} $\mathcal{N}(\vec x_i|\vec\mu_k, \sigma^2\mat I) = (2\pi\sigma^2)^{-d/2}\,
+          e^{-\|\vec x_i - \vec\mu_k\|_2^2/(2\sigma^2)}$
+        \item \structure{Step 2:} in $p_{ik} = p_k\mathcal{N}_k / \sum_l p_l\mathcal{N}_l$ the factors $\frac1K$ and
+          $(2\pi\sigma^2)^{-d/2}$ are the same in every term and cancel:
+          \begin{displaymath}
+            p_{ik} = \frac{e^{-\|\vec x_i - \vec\mu_k\|_2^2 / (2\sigma^2)}}{\sum_{l=1}^K e^{-\|\vec x_i - \vec\mu_l\|_2^2 / (2\sigma^2)}}
+          \end{displaymath}
+        \item 1-D, $\mu_1 = -1$, $\mu_2 = 1$, $x_i = 0.3$: \;$p_{i1} = 0.35$ ($\sigma = 1$), $0.08$ ($\sigma = 0.5$),
+          $10^{-26}$ ($\sigma = 0.1$)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.6cm,
+            xmin=-2, xmax=2, ymin=0, ymax=1, ytick={0,0.5,1},
+            tick label style={font=\tiny}, samples=161, domain=-2:2,
+            xlabel={\scriptsize sample $x_i$}, ylabel={\scriptsize $p_{i1}$},
+            legend style={font=\tiny, at={(.03,.03)}, anchor=south west}]
+          \addplot[BaseColor!35, thick] {1/(1+exp(2*x/1))};
+          \addlegendentry{$\sigma = 1$}
+          \addplot[BaseColor!65, thick] {1/(1+exp(2*x/0.25))};
+          \addlegendentry{$\sigma = 0.5$}
+          \addplot[BaseColor, thick] {1/(1+exp(2*x/0.01))};
+          \addlegendentry{$\sigma = 0.1$}
+          \draw[gray, dashed] (axis cs:.3,0) -- (axis cs:.3,1);
+          \addplot[only marks, mark=*, mark size=1.3pt, PhilOrange] coordinates {(0.3,0.354) (0.3,0.083) (0.3,0)};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize responsibility of mean $\mu_1 = -1$ (vs.\ $\mu_2 = 1$); dots: $x_i = 0.3$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} with equal round clusters only the distances to the means decide -- $\sigma$ sets how sharply.}
+\end{frame}
+
+%> Optional Geek Break (continued): for σ going to 0 the responsibilities become hard 0/1 decisions, and the M-step
+%> becomes the mean of the assigned samples: that is k-means.
+%>
+%> Walk through the example: six samples −2, −1.4, −0.6, 0.3, 1.1, 2.0, start means (−1, 1). One EM step gives
+%> (−1.10, 1.02) for σ = 1, (−1.29, 1.15) for σ = 0.5, and (−1.33, 1.13) for σ going to 0 (the plain averages of
+%> the three left and three right samples). Figure: top row σ = 1 with soft colors, bottom row hard colors;
+%> triangles are the new means.
+%>
+%> k-means ignores covariances and weights; use GMM-EM for overlapping or elongated clusters. History on the slide:
+%> Lloyd (memo 1957, published 1982), the name k-means by MacQueen (1967).
+\begin{frame}[t,geekbreak]{\geekbreak}{k-means and EM (2/2) Turning the volume down}
+
+  % samples -2, -1.4, -0.6, 0.3, 1.1, 2.0, start mu = (-1, 1), one EM step (numpy):
+  % s = 1: p_i1 = (0.98, 0.94, 0.77, 0.35, 0.10, 0.02), mu = (-1.10, 1.02); s = 0.5: mu = (-1.29, 1.15); s -> 0: mu = (-1.33, 1.13)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item $\sigma\to 0$: the smallest distance wins, $p_{ik}\to 1$ for the nearest mean and $0$ for all others --
+          a \structure{hard E-step}.
+        \item The M-step $\hat{\vec\mu}_k = \sum_i p_{ik}\vec x_i / \sum_i p_{ik}$ becomes the mean of the samples
+          assigned to $k$: this is \structure{k-means}.
+        \item Six samples (right), one step from $(\mu_1, \mu_2) = (-1, 1)$ gives $(-1.10, 1.02)$ for $\sigma = 1$, $(-1.29, 1.15)$ for
+          $\sigma = 0.5$, and $(-1.33, 1.13)$ for $\sigma\to 0$.
+        \item k-means ignores $\mat\Sigma_k$ and $p_k$: use GMM-EM for overlapping or elongated clusters.
+          {\scriptsize (S.~Lloyd, Bell Labs memo 1957, published 1982; the name ``k-means'': J.~MacQueen, 1967)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize]
+        \foreach \yy/\lab in {1.4/{$\sigma = 1$}, 0/{$\sigma\to 0$}} {
+          \draw[gray] (-2.3,\yy) -- (2.3,\yy);
+          \node[anchor=south west] at (-2.3,\yy+.3) {\lab};
+        }
+        \foreach \xx/\r in {-2/98, -1.4/94, -0.6/77, 0.3/35, 1.1/10, 2.0/2}
+          \fill[BaseColor!\r!PhilOrange] (\xx,1.4) circle (3pt);
+        \foreach \xx/\r in {-2/100, -1.4/100, -0.6/100, 0.3/0, 1.1/0, 2.0/0}
+          \fill[BaseColor!\r!PhilOrange] (\xx,0) circle (3pt);
+        \foreach \xx/\yy/\col in {-1.10/1.4/BaseColor, 1.02/1.4/PhilOrange, -1.33/0/BaseColor, 1.13/0/PhilOrange} {
+          \draw[\col, very thick] (\xx,\yy-.12) -- (\xx-.12,\yy-.35) -- (\xx+.12,\yy-.35) -- cycle;
+        }
+        \node[anchor=north] at (-1.33,-.4) {$-1.33$};
+        \node[anchor=north] at (1.13,-.4) {$1.13$};
+      \end{tikzpicture}\\[.15cm]
+      {\scriptsize dot color = responsibility (blue: $\mu_1$, orange: $\mu_2$); triangles: new means after one step}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} k-means $=$ EM with hard decisions and spherical, equal clusters --
+    use GMM-EM when clusters overlap or are elongated.}
+\end{frame}
+
 
 \input{nextTime.tex}
 
 \subsection{Missing Information Principle}
 
+%> Key point: the missing information principle in words: observable information = complete information − hidden
+%> information.
+%>
+%> This is the idea behind EM: the likelihood of the observed data alone is hard to optimize, the complete-data
+%> likelihood (as if the hidden variables were known) is easy; the principle tells us how the two are related.
+%> Transition: next slide formalizes it.
 \begin{frame}
   \frametitle{Missing Information Principle}
 
@@ -386,6 +1059,14 @@
 \end{frame}
 
 
+%> Key point: from the factorization of the joint density we obtain the MIP as an identity of negative log
+%> probabilities.
+%>
+%> Walk through: X observable, Y hidden, θ parameters. The joint density factors as p(x; θ) times p(y|x; θ). Step
+%> 2: solve for p(x; θ). Step 3: take −log: the information of the observation equals the information of the
+%> complete data minus that of the hidden part given the observation.
+%>
+%> Note for the next slide: the identity holds for every value of y, which allows us to average over y.
 \begin{frame}
   \frametitle{Missing Information Principle \cont}
 
@@ -417,6 +1098,14 @@
 \end{frame}
 
 
+%> Key point: we write the identity for the new parameters θ-hat^(i+1), weight it with the posterior of the hidden
+%> variable under the old parameters θ-hat^(i), and integrate over y.
+%>
+%> Walk through: step 2: i is the iteration counter. Step 3: the key equation at iteration i+1 (log form of the
+%> MIP). Steps 4 and 5: multiply both sides by p(y|x; θ-hat^(i)) and integrate over the hidden y.
+%>
+%> Why this weighting: we do not know y, so we average over our current belief about it. That average is the
+%> expectation in Expectation Maximization.
 \begin{frame}
   \frametitle{Key Equation}
 
@@ -445,6 +1134,11 @@
 \end{frame}
 
 
+%> Key point: the left side of the averaged key equation is simply the log-likelihood of the observations.
+%>
+%> Walk through: log p(x; θ-hat^(i+1)) does not depend on y, so it moves out of the integral (step 2); the
+%> posterior density integrates to 1 (step 3). Step 4 observation: the left side is the log-likelihood. Step 5
+%> conclusion: maximizing the right-hand side is ML estimation.
 \begin{frame}
   \frametitle{Key Equation \cont}
   
@@ -463,6 +1157,16 @@
 \end{frame}
 
 
+%> Key point: we give the two terms on the right-hand side names: Q (here called Kullback-Leibler statistics) and H
+%> (entropy term, with a minus sign).
+%>
+%> Walk through: Q is the posterior-weighted complete-data log-likelihood; step 2 reveals H, the negative
+%> posterior-weighted log posterior. The remark about formal incorrectness refers to the two different iteration
+%> indices inside one term; the footnote adds that H is strictly a cross-entropy between the posteriors of two
+%> iterations.
+%>
+%> Pitfall: the name Kullback-Leibler statistics is the lecture's name; most textbooks call Q the Q-function or
+%> expected complete-data log-likelihood. It is not a KL divergence.
 \begin{frame}
   \frametitle{Kullback-Leibler Statistics and Entropy}
   
@@ -481,9 +1185,18 @@
        - \int p(y|x; \hatp^{(i)}) \log p(y|x; \hatp^{(i+1)})\ \mathsf{d}y
       \end{displaymath}
   \end{itemize}
+  \vfill
+  {\footnotesize (Entropy, cross-entropy and Kullback-Leibler divergence are introduced in \emph{Logistic Regression II};
+  strictly, $H$ here is a cross-entropy between the posteriors of two iterations.
+  Fisher information as the curvature of the Kullback-Leibler divergence: see \emph{Kernels})}
 \end{frame}
 
 
+%> Key point: Q(θ, θ') is the conditional expectation of the complete-data log-likelihood log p(x, y; θ') given the
+%> observation x and the current parameters θ.
+%>
+%> Walk through: θ (old, fixed) only enters through the posterior over the hidden y; θ' (new) is the variable we
+%> optimize. This conditional expectation is what the E-step computes.
 \begin{frame}
   \frametitle{Kullback-Leibler Statistics}
 
@@ -501,6 +1214,7 @@
 
 
 \iffalse
+%> Disabled frame (inside an iffalse block): it does not appear in the slides; no presentation needed.
 \begin{frame}
  \frametitle{Kullback-Leibler Statistics}
  Using the argument that the position of a maximum of a function does
@@ -521,6 +1235,11 @@
 \fi
 
 
+%> Key point: the key equation of EM: log-likelihood at the new parameters = Q + H.
+%>
+%> Plan for the next slides: instead of the log-likelihood we maximize Q. Ignoring H is safe because H can only
+%> grow when the parameters change, as we show next. The full proof is in the literature (Dempster, Laird and
+%> Rubin, see Further Readings).
 \begin{frame}
   \frametitle{Key Equation}
   
@@ -545,6 +1264,11 @@
 \end{frame}
 
 
+%> Key point: the entropy term can only increase: H(θ; θ') ≥ H(θ; θ) for any new θ'.
+%>
+%> Walk through: step 2 states the inequality. Steps 3 to 5: write out the difference, combine the two integrals
+%> into one log of a ratio, and flip the ratio to remove the minus sign. The result is recognized on the next
+%> slide.
 \begin{frame}
   \frametitle{Entropy Changes with Iterations}
  
@@ -565,6 +1289,11 @@
 \end{frame}
 
 
+%> Key point: the difference of the entropies is the KL divergence between the posteriors p(y|x; θ) and p(y|x; θ'),
+%> and the KL divergence is non-negative.
+%>
+%> Consequence worth saying aloud: log p(x; θ') − log p(x; θ) = [Q(θ; θ') − Q(θ; θ)] + [H(θ; θ') − H(θ; θ)], and
+%> the second bracket is ≥ 0. So any θ' that increases Q increases the log-likelihood at least by the same amount.
 \begin{frame}
   \frametitle{Entropy Changes with Iterations \cont}
   
@@ -580,6 +1309,14 @@
 \end{frame}
 
 
+%> Key point: proof that the KL divergence is non-negative, using log(u) ≤ u − 1.
+%>
+%> Walk through: rewrite with a minus sign and the inverted ratio q/p. Step 2: apply −log(u) ≥ 1 − u with u = q/p.
+%> Step 3: both densities integrate to 1, so the bound is 1 − 1 = 0. Equality holds only if p = q (almost
+%> everywhere).
+%>
+%> Pitfall: here x is a generic integration variable and p, q are any two densities, not the observation x and
+%> model of the previous slides.
 \begin{frame}
   \frametitle{Entropy Changes with Iterations \cont}
 
@@ -597,9 +1334,228 @@
   \end{eqnarray*}
 \end{frame}
 
+%> Key point: geometric picture of EM: the E-step builds a lower bound on the log-likelihood that touches it at the
+%> current parameter; the M-step maximizes the bound. Hence the likelihood never decreases.
+%>
+%> Walk through: data are 7 points, model 0.5 N(0, 1) + 0.5 N(θ, 1), only θ unknown. Black: log p(x; θ). Blue
+%> parabola: the bound built at θ^(0) = 0.5 (blue dot, where it touches). Its maximum gives θ^(1) = 2.44; the arrow
+%> shows that the true log-likelihood there (−15.06) lies above the bound's maximum (it started at −28.21). Step 2
+%> adds the orange bound built at θ^(1); its maximum gives θ^(2) = 3.37 with −13.13; θ^(3) = 3.46 is already at the
+%> maximum (about −13.12).
+%>
+%> Formula on the right: since H(θ; θ') ≥ H(θ; θ), log p(x; θ') ≥ Q(θ; θ') + H(θ; θ), with equality at θ' = θ. The
+%> bound is a parabola here because Q is quadratic in θ for Gaussians with fixed variances. Note the shrinking
+%> steps near the optimum: a first hint of slow convergence.
+\begin{frame}
+  \frametitle{EM Never Decreases the Likelihood}
+  \demolink{17_em}{monotonic}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=.6\textheight,
+            xmin=-1, xmax=5, ymin=-36, ymax=-10,
+            tick label style={font=\scriptsize}, xlabel={\scriptsize $\theta$},
+            xtick={0,1,2,3,4,5}, samples=121, domain=-1:5, clip=true]
+          \addplot[black, very thick] coordinates {(-1.0,-34.741) (-0.9,-34.648) (-0.8,-34.547) (-0.7,-34.430) (-0.6,-34.288) (-0.5,-34.109) (-0.4,-33.878) (-0.3,-33.580) (-0.2,-33.199) (-0.1,-32.725) (0.0,-32.153) (0.1,-31.488) (0.2,-30.743) (0.3,-29.935) (0.4,-29.085) (0.5,-28.209) (0.6,-27.323) (0.7,-26.439) (0.8,-25.565) (0.9,-24.707) (1.0,-23.871) (1.1,-23.058) (1.2,-22.272) (1.3,-21.513) (1.4,-20.784) (1.5,-20.085) (1.6,-19.416) (1.7,-18.778) (1.8,-18.172) (1.9,-17.597) (2.0,-17.055) (2.1,-16.546) (2.2,-16.070) (2.3,-15.628) (2.4,-15.220) (2.5,-14.846) (2.6,-14.508) (2.7,-14.205) (2.8,-13.939) (2.9,-13.710) (3.0,-13.517) (3.1,-13.362) (3.2,-13.244) (3.3,-13.164) (3.4,-13.122) (3.5,-13.118) (3.6,-13.152) (3.7,-13.224) (3.8,-13.334) (3.9,-13.480) (4.0,-13.663) (4.1,-13.883) (4.2,-14.137) (4.3,-14.426) (4.4,-14.748) (4.5,-15.101) (4.6,-15.483) (4.7,-15.893) (4.8,-16.327) (4.9,-16.784) (5.0,-17.261)};
+          \node[font=\scriptsize, anchor=south] at (axis cs:4.3,-13.4) {$\log p(x;\theta)$};
+          % bound at theta^(0) = 0.5: Q(theta^(0); theta) + H(theta^(0); theta^(0))
+          \addplot[BaseColor, thick] {-19.632 - 0.5*4.5444*(x-2.4429)^2};
+          \addplot[only marks, mark=*, mark size=1.8pt, BaseColor] coordinates {(0.5,-28.209)};
+          \draw[->, BaseColor, thick] (axis cs:2.443,-19.632) -- (axis cs:2.443,-15.25);
+          \node[BaseColor, font=\scriptsize, anchor=west, align=left] at (axis cs:-0.95,-17)
+            {E: build bound at $\theta^{(0)}$ \\ M: maximize bound};
+          \only<2->{
+            \addplot[PhilOrange, thick] {-13.314 - 0.5*4.0582*(x-3.3691)^2};
+            \addplot[only marks, mark=*, mark size=1.8pt, PhilOrange] coordinates {(2.443,-15.055)};
+            \draw[->, PhilOrange, thick] (axis cs:3.369,-13.314) -- (axis cs:3.369,-13.2);
+          }
+          \draw[gray, dashed] (axis cs:0.5,-36) -- (axis cs:0.5,-28.209);
+          \draw[gray, dashed] (axis cs:2.443,-36) -- (axis cs:2.443,-15.055);
+          \node[font=\scriptsize, anchor=south] at (axis cs:0.5,-36) {$\theta^{(0)}$};
+          \node[font=\scriptsize, anchor=south west] at (axis cs:2.443,-36) {$\theta^{(1)}$};
+          \only<2->{
+            \draw[gray, dashed] (axis cs:3.369,-36) -- (axis cs:3.369,-13.131);
+            \node[font=\scriptsize, anchor=south west] at (axis cs:3.369,-36) {$\theta^{(2)}$};
+          }
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \small
+      Data $x = \{-1.2, -0.5, 0.3, 2.5, 3.1, 3.8, 4.4\}$, \\
+      model $\frac12\mathcal{N}(x; 0, 1) + \frac12\mathcal{N}(x; \theta, 1)$ \\[.2cm]
+      Since $H(\p;\p') \ge H(\p;\p)$:
+      \begin{displaymath}
+        \log p(x;\p') \ge Q(\p;\p') + H(\p;\p)
+      \end{displaymath}
+      with equality at $\p' = \p$: a lower bound that \structure{touches} the log-likelihood. \\[.2cm]
+      $\theta^{(0)} = 0.5$: $\log p = -28.21$ \\
+      $\theta^{(1)} = 2.44$: $\log p = -15.06$ \\
+      \onslide<2->{$\theta^{(2)} = 3.37$: $\log p = -13.13$ \\
+      $\theta^{(3)} = 3.46$: $\log p \approx -13.12$ (max.)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%> Optional Geek Break (about 2 min; all three parts about 6 min): the lower bound comes from Jensen's inequality
+%> for the concave log.
+%>
+%> Walk through: for positive numbers a_y and weights q_y summing to 1, log of the weighted average ≥ weighted
+%> average of the logs; equality only if all a_y are equal. Example: a = 1 and 4 with weights 1/2: log 2.5 = 0.92 ≥
+%> (0 + 1.39)/2 = 0.69. In the figure the orange chord (average of the logs) lies below the curve, the blue dot
+%> (log of the average) on it.
+%>
+%> If time is short: skip all three parts and say only the punchline of part 3: EM = Jensen + coordinate ascent.
+\begin{frame}[t,geekbreak]{\geekbreak}{EM's guarantee (1/3) Jensen's inequality}
+
+  % a = 1, 4 with weights 1/2: log 2.5 = 0.916 >= (log 1 + log 4) / 2 = 0.693 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} \emph{EM Never Decreases the Likelihood} used a lower bound that touches
+          $\log p$. It comes from one fact: $\log$ is \structure{concave} -- every chord lies below the curve.
+        \item \structure{Jensen's inequality} (J.\,L.~Jensen 1906): numbers $a_1, \dots, a_K > 0$, weights
+          $q_y\ge 0$ with $\sum_y q_y = 1$: \;$\log\big(\sum_y q_y\,a_y\big)\ge\sum_y q_y\log a_y$ --
+          ``log of the average $\ge$ average of the logs''; equality if all $a_y$ are equal.
+        \item Example $a = 1, 4$, $q = \frac12, \frac12$: \;$\log 2.5 = 0.92\;\ge\;\frac12(0 + 1.39) = 0.69$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=0.3, xmax=5, ymin=-.6, ymax=1.8, axis lines=left,
+            tick label style={font=\tiny}, xtick={1,2.5,4}, ytick={0,0.693,0.916,1.386},
+            yticklabels={0,0.69,0.92,1.39}, xlabel={\scriptsize $a$}, samples=80, domain=.55:5]
+          \addplot[black, very thick] {ln(x)};
+          \addplot[PhilOrange, thick] coordinates {(1,0) (4,1.386)};
+          \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(1,0) (4,1.386) (2.5,0.693)};
+          \addplot[only marks, mark=*, mark size=1.4pt, BaseColor] coordinates {(2.5,0.916)};
+          \draw[gray, dashed] (axis cs:2.5,-.6) -- (axis cs:2.5,0.916);
+          \node[BaseColor, font=\tiny, anchor=south east] at (axis cs:2.45,.95) {$\log 2.5$};
+          \node[PhilOrange, font=\tiny, anchor=north west] at (axis cs:2.55,.65) {$\frac12\log 1 + \frac12\log 4$};
+          \node[font=\tiny, anchor=west] at (axis cs:4.1,1.25) {$\log a$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize the chord (average of the logs) lies below the curve (log of the average)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} averaging first and taking the $\log$ afterwards can only give more.}
+\end{frame}
+
+%> Optional Geek Break (continued): any distribution q over the hidden variable gives a lower bound F(q, θ'); the
+%> gap is KL(q ‖ posterior).
+%>
+%> Walk through: step 1: Jensen with a_y = p(x, y; θ')/q(y); the weighted sum of the a_y is p(x; θ'), so log p ≥ F.
+%> Step 2: inserting p(x, y) = p(x) p(y|x) shows that log p − F is exactly the KL divergence between q and the
+%> posterior. Step 3: the gap vanishes only for q = posterior; with the posterior of iteration i, F equals Q +
+%> H(θ^(i); θ^(i)), the bound of the main slides.
+%>
+%> Figure: one sample x = 2.5 with θ' = 0.5; F as a function of q(y = 2) touches log p(x) = −3.33 exactly at the
+%> posterior 0.755; the red arrow at q = 0.3 shows the KL gap.
+\begin{frame}[t,geekbreak]{\geekbreak}{EM's guarantee (2/3) A lower bound with a KL gap}
+
+  % one sample x = 2.5 of "EM Never Decreases the Likelihood", theta' = 0.5: p(x, y=1) = 0.008764, p(x, y=2) = 0.026995,
+  % log p(x) = -3.331, posterior p(y=2|x) = 0.755; F(q) = (1-q) log(0.008764/(1-q)) + q log(0.026995/q) (scipy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      Observation $x$, hidden $y\in\{1, \dots, K\}$ (e.\,g.\ the component; sums instead of integrals),
+      parameters $\p'$, \emph{any} distribution $q(y)$ over $y$:
+      \begin{enumerate}
+        \item \structure{Jensen} with $a_y = p(x, y;\p')/q(y)$:
+          \begin{displaymath}
+            \log p(x;\p') = \log\sum_y q(y)\,a_y\;\ge\;\sum_y q(y)\log a_y =: F(q, \p')
+          \end{displaymath}
+        \item \structure{Gap}, with $p(x, y;\p') = p(x;\p')\,p(y|x;\p')$: \\
+          $\log p(x;\p') - F = \sum_y q(y)\log\frac{q(y)}{p(y|x;\p')} = \mathrm{KL}\big(q\,\|\,p(y|x;\p')\big)$
+        \item Gap $= 0$ only for $q(y) = p(y|x;\p')$. With $q = p(y|x;\hatp^{(i)})$:
+          $F = Q(\hatp^{(i)};\p') + H(\hatp^{(i)};\hatp^{(i)})$, the bound of the main slides.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.6cm, xmin=0, xmax=1, ymin=-4.8, ymax=-3.1, axis lines=left,
+            tick label style={font=\tiny}, xtick={0,0.5,0.755,1}, xticklabels={0,0.5,0.755,1},
+            ytick={-4.5,-4,-3.5,-3.331}, yticklabels={-4.5,-4,-3.5,-3.33},
+            xlabel={\scriptsize $q(y = 2)$}, samples=100, domain=0.005:0.995]
+          \addplot[gray, thick, dashed, domain=0:1, samples=2] {-3.331};
+          \addplot[PhilOrange, very thick] {(1-x)*ln(0.008764/(1-x)) + x*ln(0.026995/x)};
+          \addplot[only marks, mark=*, mark size=1.4pt, BaseColor] coordinates {(0.755,-3.331)};
+          \draw[<->, RWRed, thick] (axis cs:0.3,-3.331) -- (axis cs:0.3,-3.789) node[midway, right, font=\tiny] {KL gap};
+          \node[gray, font=\tiny, anchor=south] at (axis cs:.25,-3.32) {$\log p(x)$};
+          \node[PhilOrange, font=\tiny, anchor=west] at (axis cs:.05,-4.6) {$F(q)$};
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize one sample ($x = 2.5$, $\theta' = 0.5$): $F$ touches $\log p(x)$ exactly at the posterior $0.755$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} any $q$ gives a lower bound; the posterior is the one $q$ that makes it tight.}
+\end{frame}
+
+%> Optional Geek Break (continued): EM is coordinate ascent on F(q, θ').
+%>
+%> Walk through: E-step: best q for fixed θ' is the posterior, which closes the gap (F = log p). M-step: best θ'
+%> for fixed q; only Q depends on θ', so maximize Q. Each step can only raise F, and log p ≥ F with equality after
+%> each E-step, so log p never decreases (this view is due to Neal and Hinton, 1998). The same bound is the ELBO
+%> used to train variational autoencoders (Kingma and Welling, 2013).
+%>
+%> Figure: staircase of F for the example of EM Never Decreases the Likelihood: M-steps raise F (−19.63, −13.31,
+%> −13.116), E-steps lift F up to log p (black dots −28.21, −15.06, −13.13, −13.115). The punchline: the growth of
+%> the entropy term is exactly the KL gap that the next E-step closes.
+\begin{frame}[t,geekbreak]{\geekbreak}{EM's guarantee (3/3) Coordinate ascent}
+
+  % 7 samples, model 0.5 N(0,1) + 0.5 N(theta,1), theta^(0) = 0.5 (scipy):
+  % log p: -28.21, -15.06, -13.13, -13.115; F after the M-steps: -19.63, -13.31, -13.116
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item $F(q, \p')$ has two arguments -- improve them in turns (\structure{coordinate ascent}):
+        \item \structure{E-step:} best $q$ for fixed $\p'$: $q = p(y|x;\p')$, gap closed, $F = \log p$.
+        \item \structure{M-step:} best $\p'$ for fixed $q$: only $Q$ depends on $\p'$, so maximize $Q$.
+        \item Each step can only raise $F$, and $\log p\ge F$ with equality after every E-step:
+          $\log p$ never decreases. {\scriptsize (Neal \& Hinton, 1998)}
+        \item Same bound: the \structure{ELBO} of variational autoencoders, with a neural network as $q$
+          {\scriptsize (Kingma \& Welling, 2013)}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=-.3, xmax=6.3, ymin=-30, ymax=-11, axis lines=left,
+            tick label style={font=\tiny}, xtick={0,1,2,3,4,5,6}, xticklabels={E,M,E,M,E,M,},
+            ytick={-28.21,-19.63,-15.06,-13.13}, yticklabels={-28.2,-19.6,-15.1,-13.1},
+            legend style={font=\tiny, at={(.98,.03)}, anchor=south east, draw=none, fill=white},
+            legend cell align=left]
+          \addplot[PhilOrange, very thick, const plot] coordinates {(0,-28.21) (1,-19.63) (2,-15.06) (3,-13.31)
+            (4,-13.13) (5,-13.116) (6,-13.116)};
+          \addlegendentry{bound $F$}
+          \addplot[only marks, mark=*, mark size=1.6pt, black] coordinates {(0,-28.21) (2,-15.06) (4,-13.13) (6,-13.115)};
+          \addlegendentry{$\log p(x;\theta^{(i)})$}
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize example of \emph{EM Never Decreases the Likelihood}: M raises $F$, E lifts $F$ up to $\log p$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} EM $=$ Jensen $+$ coordinate ascent; the growth $H(\p;\p') - H(\p;\p)$ of the entropy term
+    is exactly the KL gap the next E-step closes.}
+\end{frame}
+
 
 \subsection{Expectation Maximization Algorithm}
 
+%> Key point: the basic idea of EM: maximize the Kullback-Leibler statistics Q iteratively instead of the log-
+%> likelihood, and ignore the entropy term.
+%>
+%> Justification in one sentence: H can only increase, so every increase of Q gives at least the same increase of
+%> the log-likelihood.
 \begin{frame}
   \frametitle{Expectation Maximization Algorithm}
 
@@ -611,11 +1567,20 @@
 \end{frame}
 
 
+%> Key point: the general EM algorithm as a structogram.
+%>
+%> Walk through: initialize θ-hat^(0) and set i = −1; repeat: increment i; E-step: form Q(θ-hat^(i); θ) as a
+%> function of θ, by averaging the complete-data log-likelihood over the posterior of the hidden variables; M-step:
+%> θ-hat^(i+1) = argmax of Q over θ; until the parameters stop changing. Output the estimate.
+%>
+%> Practical remark: the E-step computes a function, but in practice you only compute the posteriors or expected
+%> statistics it needs (for the GMM: the p_ik). If asked: it is enough to increase Q instead of maximizing it
+%> (generalized EM).
 \begin{frame}
   \frametitle{Expectation Maximization Algorithm \cont}
 
   \begin{centernss}
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{.62\linewidth}{!}{\vbox{\hsize=100mm % vbox drops the stray spaces struktex emits before the diagram
       \begin{struktogramm}(100,50)
         \assign{Initialization: $\hatp^{(0)}$}
         \assign{$i \gets -1$}
@@ -627,7 +1592,7 @@
             \centerline{$\displaystyle {\hatp}^{(i+1)} \gets \argmax_{{\p}} Q\left( \hatp^{(i)}\,;\, \p \right)$} }
         \untilend
         \assign {Output: estimate $\hatp \gets \hatp^{(i)}$}
-      \end{struktogramm}
+      \end{struktogramm}}%
     }
   \end{centernss}
 %
@@ -648,9 +1613,65 @@
 %   \end{center}
 \end{frame}
 
+%> Key point: for the GMM, Q splits into a part for the weights and K independent weighted ML problems, one per
+%> component.
+%>
+%> Walk through: hidden y = component index of each sample, E-step = responsibilities p_ik. Q = double sum of p_ik
+%> times (log p_k + log of the Gaussian). Regrouped: sum of a_k log p_k with soft counts a_k = sum over i of p_ik,
+%> plus for each k the weighted log-likelihood of component k.
+%>
+%> Step 2 reveals the boxes: the gray box (weights with the constraint that they sum to 1) is solved in the next
+%> section, Constrained Optimization; each colored box is a weighted ML problem for μ_k and Σ_k. Step 3: K + 1
+%> independent, low-dimensional problems (decomposition of the parameter space), and the component boxes give
+%> exactly the formulas of GMM -- Maximization. This closes the loop between the general theory and the GMM.
+\begin{frame}
+  \frametitle{Back to the GMM: What Is $Q$?}
+
+  {\small Hidden $y$ $=$ component index $k$ of each sample, observation $x$ $=$ samples $\vec x_i$, E-step $=$ responsibilities $p_{ik}$:}
+
+  \begin{center}
+    \begin{tikzpicture}[>=stealth,
+        box/.style={draw, thick, rounded corners=2pt, inner sep=3pt, font=\footnotesize, align=center}]
+      \node[box, draw=FAUBlue, fill=BaseColor!8] (q) at (5.5,2.3)
+        {$\displaystyle Q = \sum_{i=1}^m \sum_{k=1}^K p_{ik} \big(\log p_k + \log \mathcal{N}(\vec x_i | \vec\mu_k, \mat\Sigma_k)\big)
+          = \underbrace{\sum_{k=1}^K a_k \log p_k}_{\mbox{\scriptsize priors}}
+          + \sum_{k=1}^K \underbrace{\sum_{i=1}^m p_{ik} \log \mathcal{N}(\vec x_i | \vec\mu_k, \mat\Sigma_k)}_{\mbox{\scriptsize component } k}$};
+      \pause
+      \node[box, draw=gray, fill=gray!10] (p) at (0.6,0)
+        {$\sum_k a_k \log p_k$ s.\,t.\ $\sum_k p_k = 1$ \\ $a_k = \sum_i p_{ik}$ \\[1mm]
+         {\scriptsize $\to$ next section: \emph{Constrained Optimization}}};
+      \node[box, draw=BaseColor, fill=BaseColor!10] (c1) at (4.4,0)
+        {weighted ML \\ for $\vec\mu_1, \mat\Sigma_1$};
+      \node[box, draw=PhilOrange, fill=PhilOrange!10] (c2) at (7.0,0)
+        {weighted ML \\ for $\vec\mu_2, \mat\Sigma_2$};
+      \node[font=\large] at (8.5,0) {$\cdots$};
+      \node[box, draw=NatGreen, fill=NatGreen!10] (cK) at (10.0,0)
+        {weighted ML \\ for $\vec\mu_K, \mat\Sigma_K$};
+      \draw[->, thick, gray] (q.south) ++(-3.5,0) -- (p.north);
+      \draw[->, thick, BaseColor] (q.south) ++(-1.1,0) -- (c1.north);
+      \draw[->, thick, PhilOrange] (q.south) ++(1.5,0) -- (c2.north);
+      \draw[->, thick, NatGreen] (q.south) ++(4.0,0) -- (cK.north);
+    \end{tikzpicture}
+  \end{center}
+  \pause
+
+  {\small
+  \begin{itemize}
+    \item $K + 1$ \structure{independent}, low-dimensional problems (``decomposition of the parameter space'')
+    \item Each component box gives the formulas of \emph{GMM -- Maximization} (weights $p_{ik}$ instead of hard labels)
+  \end{itemize}}
+\end{frame}
+
 
 \subsection{Advantages of the EM Algorithm}
 
+%> Key point: EM has several practical advantages.
+%>
+%> Walk through, one bullet per step: the maximum of Q is found via zeros of the gradient; we mostly get closed-
+%> form iteration formulas; these are easy to implement; the scheme is numerically robust (no step size, and
+%> parameters stay valid, e.g. weights sum to 1 and covariances stay positive semidefinite); constant memory; and
+%> if the argument of the log factorizes, the parameter space decomposes into independent lower-dimensional
+%> subspaces (as for the GMM: K + 1 subproblems).
 \begin{frame}
   \frametitle{Advantages of the EM Algorithm}
 
@@ -671,8 +1692,18 @@
 
 \subsection{Drawbacks of EM}
 
+%> Key point: the two major drawbacks: slow convergence and only local optimization.
+%>
+%> Walk through: step 2: slow, slow, slow convergence (linear), so avoid it in run-time critical applications. Step
+%> 3: it is a local method; the initialization must lie in the basin of attraction of the global maximum. Figure:
+%> starting at θ^(0) on the left, the iterates θ^(1), θ^(2), ... climb to the EM result at the local maximum; the
+%> global maximum on the right is never reached.
+%>
+%> Likely question: what to do? Several random restarts or a good initialization (e.g. k-means), keep the run with
+%> the highest likelihood.
 \begin{frame}
   \frametitle{Drawbacks of EM}
+  \demolink{17_em}{drawbacks}
 
   The EM algorithm has a few \structure{major drawbacks}: \pause
 
@@ -683,20 +1714,128 @@
   \end{itemize}
 
   \begin{center}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.45\textheight}{
       \input{\texfigdir/em_local.pstex_t}
     }
   \end{center}
 \end{frame}
 
+%> Optional Geek Break (about 2 min): who proved that EM converges?
+%>
+%> Walk through: Dempster, Laird and Rubin (1977) gave EM its name and general form and unified older special
+%> cases, but their convergence proof had a gap. C. F. J. Wu (Annals of Statistics, 1983) closed it: L increases
+%> monotonically and converges to a stationary point (zero gradient), which may be a local maximum or even a saddle
+%> point, not necessarily the global maximum. Timeline on the right: Baum-Welch for HMMs (1970) as an early EM,
+%> 1977, 1983, Neal and Hinton (1998), Kingma and Welling (2013).
+%>
+%> Can be skipped; if so, just mention that EM provably converges to a stationary point, not to the global optimum.
+\begin{frame}[t,geekbreak]{\geekbreak}{EM's convergence (1/2) Who proved it?}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} \emph{Drawbacks of EM} -- slow and local. But does it converge at all?
+        \item Dempster, Laird \& Rubin (1977) named EM and unified older special cases. Their convergence proof
+          had a gap.
+        \item C.\,F.\,J.~Wu (\emph{Annals of Statistics}, 1983) closed it: $L$ increases monotonically and converges
+          to a \structure{stationary point} (gradient zero) -- a local maximum, maybe even a saddle, not
+          necessarily the global maximum.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize]
+        \draw[->, thick, gray] (0,0) -- (0,-4.3);
+        \foreach \yy/\yr/\txt in {0/1970/{Baum et al.: Baum--Welch for hidden\\Markov models (an early EM)},
+            -.9/1977/{Dempster, Laird \& Rubin:\\the name ``EM'', general form},
+            -1.8/1983/{Wu: convergence to a\\stationary point, proof fixed},
+            -2.7/1998/{Neal \& Hinton: EM as coordinate\\ascent (\emph{EM's guarantee (3/3)})},
+            -3.6/2013/{Kingma \& Welling: the same bound\\trains variational autoencoders}} {
+          \fill[PhilOrange] (0,\yy) circle (2.5pt);
+          \node[anchor=east, BaseColor] at (-.15,\yy) {\textbf{\yr}};
+          \node[anchor=west, align=left] at (.15,\yy) {\txt};
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} ``never decreases'' was easy -- ``converges, and to what'' took six more years.}
+\end{frame}
+
+%> Optional Geek Break (about 3 min): why EM is slow.
+%>
+%> Walk through: EM converges linearly: the error shrinks by a fixed factor r per iteration, a straight line on a
+%> log axis. The rate r is the fraction of missing information, 1 − I_obs/I_complete (Fisher information about θ
+%> from x alone versus with the hidden y known).
+%>
+%> Read the plot: 200 samples of 0.5 N(0, 1) + 0.5 N(θ, 1), only θ unknown. Well separated (θ = 4): r = 0.11, about
+%> one decimal digit per iteration. Overlapping (θ = 1): r = 0.35, 17 iterations to reach about 10^-8. Newton
+%> (green dashed) converges quadratically for the separated case in 3 steps, but from the same start it runs away
+%> in the overlapping case (L drops from −319 to −365), and in general it may violate the constraint that the
+%> weights sum to 1.
+%>
+%> Lesson: EM trades speed for robustness. Skip if short on time, keep only the punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{EM's convergence (2/2) Why is it so slow?}
+
+  % m = 200 samples of 0.5 N(0,1) + 0.5 N(theta,1) (numpy seed 1), only theta estimated, start theta* + ~1 (scipy):
+  % theta = 4: theta* = 3.98, rate 0.108 = 1 - 89.45/100.32; theta = 1: theta* = 0.88, rate 0.351 = 1 - 66.97/103.26;
+  % Newton from the same start: theta = 4 -> errors 1.02, 0.052, 1.0e-5, 2.6e-10; theta = 1 -> diverges (L -319 -> -365 -> -445)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Linear convergence:} the error $e_j = |\theta^{(j)} - \theta^*|$ shrinks by a fixed factor $r$ per
+          iteration, $e_{j+1}\approx r\,e_j$ -- a straight line on a log axis.
+        \item Rate $r$ = \structure{fraction of missing information}: $r = 1 - I_\text{obs}/I_\text{complete}$
+          (Fisher information about $\theta$ from $x$ alone vs.\ with the hidden $y$ known).
+        \item Example: 200 samples of $\frac12\mathcal{N}(0, 1) + \frac12\mathcal{N}(\theta, 1)$, only $\theta$ unknown:
+          separated ($\theta = 4$) $r = 0.11$; overlapping ($\theta = 1$) $r = 0.35$.
+        \item Newton (\emph{Newton's Method}) is quadratic near $\theta^*$, but from the same start it runs away
+          when overlapping ($L$: $-319\to -365$) and may leave $\sum_k p_k = 1$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.8cm, xmin=0, xmax=18, ymin=1e-9, ymax=5, ymode=log, axis lines=left,
+            tick label style={font=\tiny}, xtick={0,5,10,15}, ytick={1,1e-3,1e-6,1e-9},
+            xlabel={\scriptsize iteration $j$}, ylabel={\scriptsize error $e_j$},
+            legend style={font=\tiny, at={(.98,.98)}, anchor=north east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[BaseColor, thick, mark=*, mark size=1pt] coordinates {(0,1.02) (1,0.0855) (2,0.00895) (3,0.000966)
+            (4,0.000105) (5,1.13e-05) (6,1.23e-06) (7,1.33e-07) (8,1.44e-08)};
+          \addlegendentry{EM, separated}
+          \addplot[PhilOrange, thick, mark=*, mark size=1pt] coordinates {(0,1.12) (1,0.411) (2,0.144) (3,0.0503)
+            (4,0.0176) (5,0.00619) (6,0.00217) (7,0.000764) (8,0.000269) (9,9.44e-05) (10,3.32e-05) (11,1.17e-05)
+            (12,4.1e-06) (13,1.44e-06) (14,5.06e-07) (15,1.78e-07) (16,6.25e-08) (17,2.2e-08)};
+          \addlegendentry{EM, overlapping}
+          \addplot[NatGreen!70!black, thick, dashed, mark=square*, mark size=1pt] coordinates {(0,1.02) (1,0.0519)
+            (2,1.05e-05) (3,2.6e-10)};
+          \addlegendentry{Newton, separated}
+        \end{axis}
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize more hidden information $\Rightarrow$ flatter line $\Rightarrow$ more iterations}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} EM trades speed for robustness: every step is closed-form, feasible and uphill.}
+\end{frame}
+
 
 \subsection{Constrained Optimization}
 
+%> Key point: a recurring subproblem in EM: maximize the sum of a_k log p_k subject to the p_k summing to 1 and
+%> being non-negative.
+%>
+%> The a_k are non-negative soft counts from the E-step. This problem appears for mixture weights, class priors,
+%> and HMM transition probabilities. Equality-constrained Lagrange multipliers were introduced in Discriminant
+%> Analysis II.
 \begin{frame}
   \frametitle{Constrained Optimization}
 
   Many optimization problems in the context of the EM algorithm are \\
-  of the following form: \\[.25cm]
+  of the following form {\footnotesize (equality-constrained Lagrange multipliers: see \emph{Discriminant Analysis II})}: \\[.25cm]
 
   \begin{ovalblock}{Example}
     \small
@@ -719,37 +1858,80 @@
 \end{frame}
 
 
+%> Key point: the Lagrangian adds ν times the constraint; its partial derivatives give a_k/p_k + ν = 0.
+%>
+%> Walk through: the Lagrange function (note: here L denotes the Lagrangian, not the log-likelihood); step 2 the
+%> partial derivative set to zero. Non-negativity need not be enforced: the log keeps the optimum away from p_k =
+%> 0.
+%>
+%> Figure: K = 2, a = (2, 1). Gray lines: level curves of f_0; dark orange: the level curve touching the blue
+%> constraint line p_1 + p_2 = 1 at (2/3, 1/3). There the gradient (a_1/p_1, a_2/p_2) = (3, 3) is parallel to (1,
+%> 1), i.e. normal to the constraint: the geometric meaning of the Lagrange condition.
 \begin{frame}
   \frametitle{Constrained Optimization \cont}
+  \demolink{17_em}{constrained}
   
-  \begin{ovalblock}{Example}
-    \small
-    Application of the \structure{Lagrange multiplier} method:
-    {\footnotesize
-      \begin{displaymath}
-        L(p_1,p_2,\dots,p_K) = 
-        \sum_{k=1}^K a_k\ \log p_k + \nu \left( \sum_{k=1}^K p_k-1 \right) \pause
-      \end{displaymath}
-    }
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \begin{ovalblock}{Example}
+        \small
+        Application of the \structure{Lagrange multiplier} method:
+        {\footnotesize
+          \begin{displaymath}
+            L(p_1,p_2,\dots,p_K) = 
+            \sum_{k=1}^K a_k\ \log p_k + \nu \left( \sum_{k=1}^K p_k-1 \right) \pause
+          \end{displaymath}
+        }
     
-    The optimization can be done using the \structure{partial derivative}:
-    {\footnotesize
-      \begin{displaymath}
-        \frac{\partial L(p_1,p_2,\dots,p_K)}{\partial p_k} =
-        \frac{a_k}{p_k} + \nu \stackrel{!}{=} 0 \quad .
-      \end{displaymath}
-    }
-    \vspace{-.25cm}
-  \end{ovalblock}
+        The optimization can be done using the \structure{partial derivative}:
+        {\footnotesize
+          \begin{displaymath}
+            \frac{\partial L(p_1,p_2,\dots,p_K)}{\partial p_k} =
+            \frac{a_k}{p_k} + \nu \stackrel{!}{=} 0 \quad .
+          \end{displaymath}
+        }
+        \vspace{-.25cm}
+      \end{ovalblock}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=.78\linewidth, height=.78\linewidth, axis equal image,
+            xmin=0, xmax=1.1, ymin=0, ymax=1.1, restrict y to domain=0:1.1,
+            axis lines=left, tick label style={font=\scriptsize},
+            xtick={0,1}, ytick={0,1},
+            xlabel={\scriptsize $p_1$}, ylabel={\scriptsize $p_2$}, samples=120, domain=0.05:1.1]
+          \foreach \c in {-1.2,-2.6,-3.3} {
+            \addplot[gray, thin] {exp(\c)/x^2};
+          }
+          \addplot[PhilOrange!60!black, thick] {exp(-1.9095)/x^2};
+          \addplot[BaseColor, very thick, domain=0:1] {1 - x};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(0.6667,0.3333)};
+          \draw[->, thick, PhilOrange] (axis cs:0.6667,0.3333) -- (axis cs:0.8667,0.5333)
+            node[above, font=\scriptsize] {$\nabla f_0 \parallel (1,1)^T$};
+        \end{axis}
+      \end{tikzpicture} \\
+      {\scriptsize $K = 2$, $\vec a = (2, 1)^T$: level curves of $f_0$, constraint $p_1 + p_2 = 1$; at $\hat p = (\frac23, \frac13)$:
+        $\nabla f_0 = (\frac{a_1}{p_1}, \frac{a_2}{p_2}) = (3, 3)$, normal to the constraint}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the solution is p_k = a_k / sum of all a_l: normalized counts.
+%>
+%> Walk through: from the stationarity condition a_k = −ν p_k, which determines the Lagrange multiplier ν. Step 2:
+%> sum over k; since the p_k sum to
+%> 1, ν = −sum of the a_k. Step 3: substitute back. Check with the figure: (2, 1)/3 = (2/3, 1/3).
+%>
+%> For the GMM: a_k = sum over i of p_ik, and the a_k add up to m, so p_k = (1/m) sum over i of p_ik, the formula
+%> from GMM -- Maximization.
 \begin{frame}
   \frametitle{Constrained Optimization \cont}
   
   \begin{ovalblock}{Example \cont}
     \small
-    The \structure{Lagrange multiplier} is:
+    Setting the derivative to zero (\structure{stationarity}):
     {\footnotesize
     \begin{displaymath}
       a_k= -\nu p_k~. \pause
@@ -774,6 +1956,13 @@
 \end{frame}
 
 
+%> Key point: the simplest EM example: estimate only the class priors p_k when the class-conditional densities are
+%> known.
+%>
+%> Walk through: the density of x is the marginal over the classes: sum of p_k times p(x|k; β). Here β stands for
+%> the fixed, known parameters of the class-conditional densities (the symbol is the bias field of the MRI
+%> application in the next chapter); it is not estimated here. Step 2 maps the problem onto EM: observable x,
+%> hidden class k, parameters = the priors.
 \begin{frame}
   \frametitle{EM Algorithm: Example}
 
@@ -797,6 +1986,10 @@
 \end{frame}
 
 
+%> Key point: if the samples are labeled, the priors are just relative frequencies.
+%>
+%> Walk through: 2-D points of three classes, colored by class; count the points of each color and divide by the
+%> total.
 \begin{frame}
   \frametitle{EM Algorithm: Example \cont}
 
@@ -806,7 +1999,7 @@
     If events, in this case 2-D points, are labeled by colors representing different classes, the priors are easily estimated by relative frequencies.
 
     \begin{center}
-      \resizebox{.45\linewidth}{!}{
+      \resizebox{!}{.42\textheight}{
         \input{\texfigdir/gauss_em1.pstex_t}
       }
     \end{center}
@@ -814,6 +2007,10 @@
 \end{frame}
 
 
+%> Key point: without the labels the same task is hard: the same points, all in one color.
+%>
+%> Ask the audience to guess the three priors; nobody can, without a model of the classes. This is where EM comes
+%> in.
 \begin{frame}
   \frametitle{EM Algorithm: Example \cont}
 
@@ -822,7 +2019,7 @@
     The problem appears quite difficult, if the class (color) labels are missing.
 
     \begin{center}
-      \resizebox{.45\linewidth}{!}{
+      \resizebox{!}{.42\textheight}{
         \input{\texfigdir/gauss_em2.pstex_t}
       }
     \end{center}
@@ -830,12 +2027,24 @@
 \end{frame}
 
 
+%> Key point: Q for the prior estimation problem splits into a part depending on the new priors and a part that
+%> does not.
+%>
+%> Walk through: Q = sum over k of a_k log(p_k^(i+1) p(x|k; β)), where a_k (right) is the posterior of class k
+%> under the old priors: the E-step. Step 2: log of the product is a sum of logs. Step 3: the second sum does not
+%> depend on the new priors, so we only maximize sum of a_k log p_k^(i+1): exactly the constrained problem just
+%> solved.
+%>
+%> Note: written for a single observation x; with m observations a_k becomes a sum of posteriors over all samples
+%> (see the numerical example two slides later).
 \begin{frame}
   \frametitle{EM Algorithm: Example \cont}
 
   \begin{ovalblock}{Example}
     \small
     The \structure{Kullback-Leibler statistics} results in:
+    \begin{columns}[T]
+    \begin{column}{.62\textwidth}
     {\footnotesize
       \begin{eqnarray*}
         Q\left( \hatp^{(i)}; \hatp^{(i+1)} \right) 
@@ -845,18 +2054,28 @@
               \sum_{k=1}^{K} a_k \log p(x|k;\BiasField)
       \end{eqnarray*}
     }
+    \end{column}
+    \begin{column}{.36\textwidth}
+    \vspace{.3cm}
     where
     {\footnotesize
       \begin{eqnarray*}
         a_k
           &=& \frac{\hat{p}_k^{(i)} \, p(x|k; \BiasField)}
                    {\sum_{j}\hat{p}_j^{(i)} \, p(x|j; \BiasField)}
-      \end{eqnarray*} \vspace{-.2cm}
+      \end{eqnarray*}
     }
+    \end{column}
+    \end{columns}
   \end{ovalblock}
 \end{frame}
 
 
+%> Key point: the result is a closed-form fixed-point iteration for the priors.
+%>
+%> Walk through: by the constrained optimization result, the new prior is a_k divided by the sum of the a_l. Step
+%> 2: for a single observation the posteriors sum to 1, so the new prior equals the posterior of class k under the
+%> old priors.
 \begin{frame}
   \frametitle{EM Algorithm: Example \cont}
 
@@ -869,7 +2088,7 @@
      \hat{p}_k^{(i+1)} = 
      \frac{
        \frac{\hat{p}_k^{(i)} \, p(x|k; \BiasField)}
-            {\sum_{j}\hat{p}_j^{(i)} \, p(x|j, \BiasField)}
+            {\sum_{j}\hat{p}_j^{(i)} \, p(x|j; \BiasField)}
      }{
        \sum_l \frac{\hat{p}_l^{(i)} \, p(x|l; \BiasField)}
                    {\sum_j \hat{p}_j^{(i)} \, p(x|j; \BiasField)}
@@ -880,7 +2099,60 @@
   \end{ovalblock}
 \end{frame}
 
+%> Key point: numerical demonstration: the prior iteration converges within a few iterations.
+%>
+%> Walk through: K = 3 known 2-D Gaussians, m = 300 unlabeled samples drawn with true priors (0.5, 0.3, 0.2)
+%> (dashed lines). Start from 1/3 each. The update (formula on the right) is the average responsibility over all
+%> samples. The curves settle after about five iterations at the ML estimate (0.487, 0.317, 0.196).
+%>
+%> Likely question: why not exactly the true priors? The ML estimate comes from a finite sample: even the
+%> frequencies of the true labels in this sample are (0.467, 0.320, 0.213). And the ML estimate differs from these
+%> frequencies because the classes overlap and the labels are unknown.
+\begin{frame}
+  \frametitle{EM Algorithm: Example \cont}
+  \demolink{17_em}{priors}
 
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=\linewidth, height=.55\textheight,
+            xmin=0, xmax=20, ymin=0.1, ymax=0.55,
+            tick label style={font=\scriptsize},
+            xlabel={\scriptsize iteration $i$}, ylabel={\scriptsize $\hat p_k^{(i)}$}]
+          \addplot[BaseColor, dashed, domain=0:20, samples=2] {0.5};
+          \addplot[PhilOrange, dashed, domain=0:20, samples=2] {0.3};
+          \addplot[NatGreen, dashed, domain=0:20, samples=2] {0.2};
+          \addplot[BaseColor, thick, mark=*, mark size=1pt] coordinates {(0,0.333) (1,0.451) (2,0.478) (3,0.485) (4,0.486) (5,0.487) (6,0.487) (7,0.487) (8,0.487) (9,0.487) (10,0.487) (11,0.487) (12,0.487) (13,0.487) (14,0.487) (15,0.487) (16,0.487) (17,0.487) (18,0.487) (19,0.487) (20,0.487)};
+          \addplot[PhilOrange, thick, mark=*, mark size=1pt] coordinates {(0,0.333) (1,0.321) (2,0.317) (3,0.317) (4,0.317) (5,0.317) (6,0.317) (7,0.317) (8,0.317) (9,0.317) (10,0.317) (11,0.317) (12,0.317) (13,0.317) (14,0.317) (15,0.317) (16,0.317) (17,0.317) (18,0.317) (19,0.317) (20,0.317)};
+          \addplot[NatGreen, thick, mark=*, mark size=1pt] coordinates {(0,0.333) (1,0.228) (2,0.205) (3,0.199) (4,0.197) (5,0.197) (6,0.197) (7,0.196) (8,0.196) (9,0.196) (10,0.196) (11,0.196) (12,0.196) (13,0.196) (14,0.196) (15,0.196) (16,0.196) (17,0.196) (18,0.196) (19,0.196) (20,0.196)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \small
+      $K = 3$ known 2-D Gaussians $p(\vec x|k)$, \\
+      $m = 300$ unlabeled samples drawn with \\
+      true priors $(0.5, 0.3, 0.2)$ (dashed) \\[.2cm]
+      Fixed-point iteration from $\hat p_k^{(0)} = \frac{1}{3}$:
+      {\footnotesize
+      \begin{displaymath}
+        \hat p_k^{(i+1)} = \frac{1}{m} \sum_{j=1}^m
+          \frac{\hat p_k^{(i)}\, p(\vec x_j|k)}{\sum_l \hat p_l^{(i)}\, p(\vec x_j|l)}
+      \end{displaymath}}
+      With $m$ observations $a_k = \sum_j p_{jk}$, so $\hat p_k = a_k / \sum_l a_l$ is the average responsibility. \\[.2cm]
+      Converges to the ML estimate $(0.487, 0.317, 0.196)$; sample frequencies $(0.467, 0.320, 0.213)$.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: how to initialize the priors: from prior knowledge (here: medical knowledge about the frequency of
+%> tissue classes, which anticipates the MRI application) or uniformly if nothing is known.
+%>
+%> Remark if asked: for the priors-only problem the initialization is not critical: with fixed component densities
+%> the log-likelihood is concave in the priors (log of a linear function), so EM reaches the global maximum from
+%> any interior start.
 \begin{frame}
   \frametitle{Initialization of Priors:}
 
@@ -928,6 +2200,9 @@
 
 \subsection{Lessons Learned}
 
+%> Summarize in one breath: ML is the standard estimator; MAP if a prior on the parameters is known; EM if latent
+%> variables are present; EM decomposes the search space and gives closed-form iterations, but converges slowly and
+%> only locally.
 \begin{frame}
   \frametitle{Lessons Learned}
 
@@ -944,6 +2219,8 @@
 
 \subsection{Further Readings}
 
+%> Point to the readings: Myung's tutorial is an easy introduction to ML estimation; Dempster, Laird and Rubin
+%> (1977) is the classic EM paper; Numerical Recipes for the numerical side.
 \begin{frame}
   \frametitle{Further Readings}
    
@@ -966,6 +2243,9 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation. Short answers if asked: a GMM is a weighted sum of Gaussians with
+%> weights summing to 1; MIP: observable = complete − hidden information; key equation: log p(x; θ^(i+1)) = Q + H;
+%> EM is a local method.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

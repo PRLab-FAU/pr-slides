@@ -1,7 +1,19 @@
+%> This chapter applies EM to a real problem: adaptive segmentation of MRI brain images after Wells et al. (1996).
+%> Tissue classes and the smooth intensity bias field of the scanner are estimated simultaneously.
+%>
+%> Why it matters: it shows the full recipe in practice: a GMM for the intensities, a Gaussian MAP prior for the
+%> bias, EM to break the chicken-and-egg loop, and an M-step that turns out to be a smoothing (low-pass) filter.
 \section{Adaptive Segmentation of MRI Data}
+%% footer title: Adaptive MRI Segmentation
 
 \subsection{Introduction}
 
+%> Key point: MRI is an important imaging modality, and many applications need its images segmented into tissue
+%> types.
+%>
+%> Walk through: high spatial resolution, good soft-tissue contrast, and no ionizing radiation, unlike computed
+%> tomography (the parenthesis on the slide means: CT does use it). Step 2: segmentation, i.e. classification of
+%> each voxel into a tissue type, is the task of this chapter.
 \begin{frame}
   \frametitle{Introduction}
 
@@ -20,6 +32,12 @@
 \end{frame}
 
 
+%> Key point: two difficulties: MRI intensities are not normalized, and they suffer from smooth intensity
+%> inhomogeneities, the bias field.
+%>
+%> Walk through: unlike Hounsfield units in CT, the same tissue can have different gray values in different scans.
+%> Step 2: the bias field is caused by the RF coils and the acquisition sequence. Figure: left, image with bias
+%> field (brightness varies smoothly across the image); right, corrected (courtesy F. Jäger).
 \begin{frame}
   \frametitle{Introduction \cont}
 
@@ -35,19 +53,26 @@
   \begin{figure}
     \centering
     \subfloat[with bias field]{
-      \includegraphics[width=.23\linewidth]{\pngdir/MRI_bias.\png}
+      \includegraphics[width=.23\linewidth,height=.34\textheight,keepaspectratio]{\pngdir/MRI_bias.\png}
     }
     \qquad
     \subfloat[corrected]{
-      \includegraphics[width=.23\linewidth]{\pngdir/MRI_nobias.\png}
+      \includegraphics[width=.23\linewidth,height=.34\textheight,keepaspectratio]{\pngdir/MRI_nobias.\png}
     }
     \caption{MRI intensity inhomogeneity (Courtesy of F. J{\"a}ger)}
   \end{figure}
 \end{frame}
 
 
+%> Key point: a bias field breaks simple intensity-based ML segmentation; modeling it fixes the result.
+%>
+%> Walk through the overlays: step 1 (a) the synthetic image; step 2 (b) the image overlaid with an artificial bias
+%> field; step 3 (c) ML segmentation of the biased image: regions are mislabeled where the bias is strong; step 4
+%> (d) segmentation when the bias field is modeled within the segmentation: the checkerboard is recovered (courtesy
+%> W. Wells).
 \begin{frame}
   \frametitle{Introduction \cont}
+  \demolink{18_em_applications}{results}
   
   Effect of the bias field on ML segmentation:
 
@@ -78,6 +103,12 @@
 \end{frame}
 
 
+%> Key point: Wells et al. (1996) combine intensity-based statistical segmentation with a statistical, smooth bias
+%> field model and solve both with EM.
+%>
+%> Walk through the three bullets of the approach, then the typical EM structure (one per step): the missing data
+%> are the tissue labels per voxel; if the labels were known, the bias field would be easy to compute; if the bias
+%> field were known, classification would be much easier.
 \begin{frame}
   \frametitle{Introduction \cont}
 
@@ -95,13 +126,52 @@
   \begin{itemize}
     \item The missing data is the tissue class assignment for each pixel. \pause 
     \item If the tissue was classified, the bias field could easily be computed. \pause
-    \item If the bias field was known, the tissue classification would be much easier. 
+    \item If the bias field was known, the tissue classification would be much easier.
   \end{itemize}
+\end{frame}
+
+
+%> Key point: each half of the problem is easy once the other half is known; EM breaks the loop by alternating.
+%>
+%> Walk through the figure: upper arrow: labels known, then the bias is a smooth fit to the residuals. Lower arrow:
+%> bias known, then classify the corrected intensities Y_i − β_i. In the middle: EM alternates, using soft labels
+%> W_iΓ. Step 2 reveals the summary text.
+%>
+%> Point to stress: soft labels keep the uncertainty, so early mistakes are not locked in, unlike a hard
+%> alternation. This is the same E/M structure as for the GMM.
+\begin{frame}
+  \frametitle{The Chicken-and-Egg Loop}
+
+  \begin{center}
+    \begin{tikzpicture}[>=stealth, box/.style={draw, very thick, rounded corners=3pt, align=center,
+        minimum width=3.4cm, minimum height=1.1cm, font=\small}]
+      \node[box, draw=BaseColor, fill=BaseColor!8] (L) at (0,0) {tissue labels $\Gamma_i$ \\ (hidden)};
+      \node[box, draw=PhilOrange, fill=PhilOrange!8] (B) at (8,0) {bias field $\vec\beta$ \\ (smooth)};
+      \draw[->, very thick, gray] (L.north) to[out=25, in=155]
+        node[above, font=\footnotesize, text=black, align=center]
+        {labels known $\Rightarrow$ bias $=$ smooth fit of the residuals \textcolor{NatGreen}{(easy)}} (B.north);
+      \draw[->, very thick, gray] (B.south) to[out=-155, in=-25]
+        node[below, font=\footnotesize, text=black, align=center]
+        {bias known $\Rightarrow$ classify the corrected intensities $Y_i - \beta_i$ \textcolor{NatGreen}{(easy)}} (L.south);
+      \node[font=\small, align=center] at (4,0) {\structure{EM:} alternate, \\ using \emph{soft} labels $W_{i\Gamma}$};
+    \end{tikzpicture}
+  \end{center}
+  \pause
+
+  Each half is easy once the other half is known -- but both are unknown. \\
+  EM breaks the loop by iterating, and it keeps the label uncertainty (probabilities instead of hard decisions).
 \end{frame}
 
 
 \subsection{Bias Field Model}
 
+%> Key point: the bias acts multiplicatively; after a log transform it becomes additive.
+%>
+%> Walk through: step 1: X-tilde_i is the unknown true intensity of voxel i, B_i the bias. Step 2: observed X_i =
+%> X-tilde_i times B_i. Step 3: Y_i = log X_i = log X-tilde_i + β_i with β_i = log B_i. Step 4: the bias field is
+%> the vector β of all n voxels.
+%>
+%> Note: n is the number of voxels, i.e. millions in a 3-D scan, which matters for the covariance matrix later.
 \begin{frame}
   \frametitle{Bias Field Model}
 
@@ -113,23 +183,208 @@
         X_i = \tilde{X}_i \cdot B_i
       \end{displaymath}
       \pause
+    \vspace{-.3cm}
     \item Using a log-transform on the intensities yields an additive bias field model:
       \begin{displaymath}
         Y_i = \log X_i = \log \tilde{X}_i + \beta_i ~,~\mbox{with}~ \beta_i = \log B_i
       \end{displaymath}
       \pause
+    \vspace{-.3cm}
     \item The bias field is then:
       \begin{displaymath}
         \vec \beta = \left(\beta_0, \beta_1, \ldots, \beta_{n-1}\right)^T
+        \quad \mbox{with $n$ being the number of voxels.}
       \end{displaymath}
-      with $n$ being the number of voxels.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: a 1-D toy scanline that is used throughout the chapter.
+%>
+%> Walk through (a): gray is the true piecewise constant profile CSF, GM, WM, GM, CSF with values 1.0, 1.8, 3.0;
+%> orange is the smooth bias B(s) = exp(0.3 sin(π (s − 30)/100)); blue is the observed X. The same tissue CSF reads
+%> 0.8 on the left but 1.3 on the right, close to GM on the left (1.8 times 0.8 = 1.44).
+%>
+%> Walk through (b): in the log domain the observation Y is a smooth additive offset β on top of the piecewise
+%> constant log X-tilde. These numbers come back in the Geek Break and the EM toy run.
+\begin{frame}
+  \frametitle{Bias Field Model: A 1-D Scanline}
+  \demolink{18_em_applications}{bias-model}
+
+  Toy scanline $s = 0,\ldots,100$ through CSF\,/\,GM\,/\,WM\,/\,GM\,/\,CSF ($\tilde X = 1.0,\ 1.8,\ 3.0$) with the smooth bias
+  $B(s) = e^{\beta(s)}$, $\beta(s) = 0.3 \sin\big(\pi (s-30)/100\big)$:
+
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=7.4cm, height=4.2cm, axis lines=left, xmin=0, xmax=100, ymin=0, ymax=4.4,
+          xtick={0,50,100}, ytick={0,1,2,3,4}, tick label style={font=\tiny}, xlabel={$s$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, title={\scriptsize (a) linear domain: $X = \tilde X \cdot B$},
+          title style={yshift=-4pt}, clip=false, samples=40]
+        \addplot[thick, gray] coordinates {(0,1) (12,1) (12,1.8) (32,1.8) (32,3) (68,3) (68,1.8) (88,1.8) (88,1) (100,1)};
+        \addplot[thick, PhilOrange, domain=0:100] {exp(0.3*sin(1.8*(x-30)))};
+        \addplot[very thick, BaseColor, domain=0:12]   {1.0*exp(0.3*sin(1.8*(x-30)))};
+        \addplot[very thick, BaseColor, domain=12:32]  {1.8*exp(0.3*sin(1.8*(x-30)))};
+        \addplot[very thick, BaseColor, domain=32:68]  {3.0*exp(0.3*sin(1.8*(x-30)))};
+        \addplot[very thick, BaseColor, domain=68:88]  {1.8*exp(0.3*sin(1.8*(x-30)))};
+        \addplot[very thick, BaseColor, domain=88:100] {1.0*exp(0.3*sin(1.8*(x-30)))};
+        \node[font=\tiny, gray, anchor=south] at (axis cs:50,3.0) {$\tilde X$};
+        \node[font=\tiny, BaseColor, anchor=south] at (axis cs:50,3.9) {$X$};
+        \node[font=\tiny, PhilOrange, anchor=north] at (axis cs:50,1.0) {$B$};
+        \node[font=\tiny, align=center] at (axis cs:6,1.45) {CSF \\ $0.8$};
+        \node[font=\tiny, align=center] at (axis cs:94,1.85) {CSF \\ $1.3$};
+      \end{axis}
+    \end{tikzpicture}
+    \hspace{.4cm}
+    \begin{tikzpicture}
+      \begin{axis}[width=7.4cm, height=4.2cm, axis lines=left, xmin=0, xmax=100, ymin=-0.4, ymax=1.6,
+          xtick={0,50,100}, ytick={0,0.5,1,1.5}, tick label style={font=\tiny}, xlabel={$s$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, title={\scriptsize (b) log domain: $Y = \log \tilde X + \beta$},
+          title style={yshift=-4pt}, clip=false, samples=40]
+        \addplot[thick, gray] coordinates {(0,0) (12,0) (12,0.588) (32,0.588) (32,1.099) (68,1.099) (68,0.588) (88,0.588) (88,0) (100,0)};
+        \addplot[thick, PhilOrange, domain=0:100] {0.3*sin(1.8*(x-30))};
+        \addplot[very thick, BaseColor, domain=0:12]   {0.3*sin(1.8*(x-30))};
+        \addplot[very thick, BaseColor, domain=12:32]  {0.588+0.3*sin(1.8*(x-30))};
+        \addplot[very thick, BaseColor, domain=32:68]  {1.099+0.3*sin(1.8*(x-30))};
+        \addplot[very thick, BaseColor, domain=68:88]  {0.588+0.3*sin(1.8*(x-30))};
+        \addplot[very thick, BaseColor, domain=88:100] {0.3*sin(1.8*(x-30))};
+        \node[font=\tiny, gray, anchor=north] at (axis cs:50,1.09) {$\log\tilde X$};
+        \node[font=\tiny, BaseColor, anchor=south] at (axis cs:50,1.33) {$Y$};
+        \node[font=\tiny, PhilOrange, anchor=north] at (axis cs:44,0.14) {$\beta$};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{-.2cm}
+  {\small (a) the same tissue has different values (CSF: $0.8$ left, $1.3$ right -- close to GM); \\
+  (b) after the log the bias is a smooth \structure{additive} offset on top of a piecewise constant signal.}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min; both parts about 4 min): why the logarithm?
+%>
+%> Walk through: the scanner multiplies, but Gaussian noise models and linear filters expect an added disturbance.
+%> log(ab) = log a + log b. Example from the scanline: CSF 1.0 and GM 1.8 have a gap of 0.64 under B = 0.8 but 1.04
+%> under B = 1.3; after the log the gap is log 1.8 = 0.588 under every bias. The figure shows the dots for both
+%> bias values, in the linear and in the log domain.
+%>
+%> If time is short: say only the punchline: a multiplicative disturbance becomes an additive shift in the log
+%> domain.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why take the logarithm? (1/2) Products become sums}
+
+  % scanline of "Bias Field Model: A 1-D Scanline": CSF 1.0, GM 1.8; bias B = 0.8 (left), 1.3 (right)
+  % linear: 0.80/1.44 (gap 0.64), 1.30/2.34 (gap 1.04); log: -0.223/0.365, 0.262/0.850 (gap log 1.8 = 0.588)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the scanner \emph{multiplies}: $X_i = \tilde X_i\cdot B_i$ (voxel $i$, true intensity
+          $\tilde X_i > 0$, bias $B_i > 0$). Gaussians and linear filters want an \emph{added} disturbance.
+        \item $\log(a\,b) = \log a + \log b$ turns the product into a sum:
+          \begin{displaymath}
+            Y_i = \log X_i = \log\tilde X_i + \beta_i, \qquad \beta_i = \log B_i
+          \end{displaymath}
+        \item Example: CSF $\tilde X = 1.0$, GM $\tilde X = 1.8$. Their gap is $0.64$ under $B = 0.8$, but $1.04$ under $B = 1.3$.
+        \item After the log the gap is $\log 1.8 = 0.588$ under every bias.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1.5cm, y=.42cm, font=\scriptsize, >=stealth]
+        \node[anchor=west] at (0,1) {linear: $X = \tilde X\cdot B$};
+        \draw[->, gray] (0,0) -- (2.6,0);
+        \foreach \t in {0,1,2} \draw[gray] (\t,.15) -- (\t,-.15) node[below=-1pt, font=\tiny] {\t};
+        \foreach \y/\b/\c/\g/\gap in {-1.6/0.8/0.80/1.44/0.64, -3.0/1.3/1.30/2.34/1.04} {
+          \node[anchor=east, gray] at (0,\y) {$B = \b$};
+          \fill[BaseColor] (\c,\y) circle (2pt);
+          \fill[PhilOrange] (\g,\y) circle (2pt);
+          \draw[<->] (\c,\y+.4) -- node[above=-2pt] {$\gap$} (\g,\y+.4);
+        }
+        \begin{scope}[yshift=-2.3cm, x=3cm, xshift=.9cm]
+          \node[anchor=west] at (-0.3,1) {log: $Y = \log\tilde X + \beta$};
+          \draw[->, gray] (-0.3,0) -- (0.98,0);
+          \foreach \t in {0,0.5} \draw[gray] (\t,.15) -- (\t,-.15) node[below=-1pt, font=\tiny] {\t};
+          \foreach \y/\b/\c/\g in {-1.6/0.8/-0.223/0.365, -3.0/1.3/0.262/0.850} {
+            \node[anchor=east, gray] at (-0.3,\y) {$B = \b$};
+            \fill[BaseColor] (\c,\y) circle (2pt);
+            \fill[PhilOrange] (\g,\y) circle (2pt);
+            \draw[<->] (\c,\y+.4) -- node[above=-2pt] {$0.588$} (\g,\y+.4);
+          }
+        \end{scope}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize \textcolor{BaseColor}{CSF} and \textcolor{PhilOrange}{GM} of \emph{Bias Field Model: A 1-D Scanline}\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a multiplicative disturbance becomes an additive shift in the log domain.}
+\end{frame}
+
+%> Optional Geek Break (continued): the price of the log.
+%>
+%> Walk through: a Gaussian on Y is a log-normal density on the raw intensity X = e^Y; the factor 1/x comes from dy
+%> = dx/x. It is skewed: median e^μ, mean e^(μ + ψ/2); for GM with standard deviation 0.4 in the log domain: median
+%> 1.80, mean 1.95. Figure: two log-normals with long right tails, the wider one (orange) more skewed.
+%>
+%> Further price: log 0 does not exist, so background voxels must be masked. The idea is old: homomorphic filtering
+%> (Oppenheim, Schafer and Stockham, 1968).
+\begin{frame}[t,geekbreak]{\geekbreak}{Why take the logarithm? (2/2) The price}
+
+  % log-normal: Y ~ N(mu, psi), mu = log 1.8; sqrt(psi) = 0.2: median 1.80, mean 1.84, mode 1.73;
+  % sqrt(psi) = 0.4: median 1.80, mean 1.95, mode 1.53; p(x) = N(log x; mu, psi) / x (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item A Gaussian on $Y_i$ (mean $\mu_\Gamma$, variance $\psi_\Gamma$) is a \structure{log-normal} density for the
+          raw intensity $X_i = e^{Y_i}$ ($\frac1x$ from $\mathsf{d}y = \mathsf{d}x/x$):
+          \begin{displaymath}
+            p(x) = \tfrac{1}{x}\,\mathcal N(\log x;\, \mu_\Gamma, \psi_\Gamma), \qquad x > 0
+          \end{displaymath}
+        \item Skewed: median $e^{\mu_\Gamma}$, mean $e^{\mu_\Gamma + \psi_\Gamma/2}$ (GM, $\sqrt{\psi_\Gamma} = 0.4$: $1.80$ vs.\ $1.95$).
+        \item $\log 0$ does not exist: background voxels ($X_i = 0$) must be masked.
+        \item An old trick: \structure{homomorphic filtering} (Oppenheim, Schafer \& Stockham, 1968).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.1cm, axis lines=left, xmin=0, xmax=4, ymin=0, ymax=1.25,
+            xtick={0,1,1.8,3,4}, ytick={0,0.5,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize intensity $x$}, ylabel={\scriptsize $p(x)$},
+            legend style={font=\tiny, draw=none, fill=none, at={(1,1)}, anchor=north east}, legend cell align=left]
+          \addplot[very thick, BaseColor, smooth] coordinates {(0.6,0.000) (0.7,0.000) (0.8,0.001) (0.9,0.005) (1.0,0.027) (1.1,0.087) (1.2,0.213) (1.3,0.408) (1.4,0.647) (1.5,0.878) (1.6,1.048) (1.7,1.126) (1.8,1.108) (1.9,1.012) (2.0,0.868) (2.1,0.706) (2.2,0.548) (2.3,0.409) (2.4,0.295) (2.5,0.207) (2.6,0.142) (2.7,0.095) (2.8,0.062) (2.9,0.040) (3.0,0.025) (3.1,0.016) (3.2,0.010) (3.3,0.006) (3.4,0.004) (3.5,0.002) (3.6,0.001) (3.7,0.001) (3.8,0.000) (3.9,0.000) (4.0,0.000)};
+          \addlegendentry{$\sqrt{\psi_\Gamma} = 0.2$}
+          \addplot[very thick, PhilOrange, smooth] coordinates {(0.3,0.000) (0.4,0.002) (0.5,0.012) (0.6,0.038) (0.7,0.088) (0.8,0.160) (0.9,0.247) (1.0,0.339) (1.1,0.425) (1.2,0.497) (1.3,0.551) (1.4,0.585) (1.5,0.599) (1.6,0.597) (1.7,0.581) (1.8,0.554) (1.9,0.520) (2.0,0.482) (2.1,0.441) (2.2,0.400) (2.3,0.359) (2.4,0.321) (2.5,0.285) (2.6,0.251) (2.7,0.221) (2.8,0.194) (2.9,0.169) (3.0,0.147) (3.1,0.128) (3.2,0.111) (3.3,0.096) (3.4,0.083) (3.5,0.072) (3.6,0.062) (3.7,0.053) (3.8,0.046) (3.9,0.039) (4.0,0.034)};
+          \addlegendentry{$\sqrt{\psi_\Gamma} = 0.4$}
+          \draw[gray, dashed] (axis cs:1.8,0) -- (axis cs:1.8,1.15);
+          \draw[PhilOrange, dashed] (axis cs:1.95,0) -- (axis cs:1.95,0.5);
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:2.6,0.5) {mean $1.95$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize GM ($\mu_\Gamma = \log 1.8$, dashed: median $1.8$): long right tail\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} choose the domain in which your disturbance is additive and smooth -- then the
+    problem becomes linear.}
+\end{frame}
+
+
+%> Key point: smoothness of the bias is modeled by a zero-mean Gaussian prior whose covariance correlates
+%> neighboring voxels.
+%>
+%> Walk through: p(β) = N(β; 0, Ψ_β). Steps reveal the notes: Ψ_β is n × n; for millions of voxels it is far too
+%> large to store or invert; in practice a banded estimate is used.
+%>
+%> Figure top: a 20 × 20 example covariance with entries exp(−(i − j)²/(2 l²)), l = 3, set to zero beyond |i − j| >
+%> 3l: a band along the diagonal (same form as the Gaussian kernel matrix, see Kernels). Bottom: three random draws
+%> from such a prior with n = 100, l = 15 (blue, orange, green), all smooth, compared to white noise (gray).
+%> Message: this prior prefers smooth bias fields.
 \begin{frame}
   \frametitle{Bias Field Model \cont}
+  \demolink{18_em_applications}{smooth-prior}
 
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.52\textwidth}
   \begin{itemize}
     \item The bias field is assumed to change smoothly over the entire image domain.
     \item It is modeled by an $n$-dimensional zero mean Gaussian prior:
@@ -137,8 +392,8 @@
         p(\vec \beta) = {\mathcal N}(\vec{\beta} ; \vec{0}, \mat{\Psi}_{\vec{\beta}})
       \end{displaymath}
   \end{itemize}
-  \pspread 
-  
+  \pspread
+
   \structure{Notes:}
 
   \begin{itemize}
@@ -146,11 +401,43 @@
     \item $\mat{\Psi}_{\vec{\beta}}$ is too large to compute directly in practice \pause
     \item Instead of the full covariance matrix, a banded estimate is chosen in practice.
   \end{itemize}
+  \end{column}
+  \begin{column}{.46\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \foreach \i in {0,...,19} {
+        \foreach \j in {0,...,19} {
+          \pgfmathtruncatemacro{\v}{(abs(\i-\j)<=9)*100*exp(-((\i-\j)^2)/18)}
+          \fill[BaseColor!\v] (\j*0.1, -\i*0.1) rectangle ++(0.1,-0.1);
+        }
+      }
+      \draw[gray] (0,0) rectangle (2,-2);
+      \node[font=\scriptsize, align=left, anchor=west] at (2.1,-1) {$[\mat\Psi_{\vec\beta}]_{ij} = e^{-\frac{(i-j)^2}{2 l^2}}$ \\
+        $l = 3$, banded: $|i-j| \le 3l$ \\[2pt] (same form as the Gaussian \\ kernel matrix: see \emph{Kernels})};
+    \end{tikzpicture} \\[.1cm]
+    \begin{tikzpicture}
+      \begin{axis}[width=6.4cm, height=3.6cm, axis lines=left, xmin=0, xmax=100, ymin=-2.7, ymax=2.7,
+          xtick={0,50,100}, ytick={-2,0,2}, tick label style={font=\tiny}, xlabel={voxel $i$},
+          xlabel style={font=\tiny, at={(1,0)}, anchor=north east}, title={\tiny samples $\vec\beta \sim \mathcal N(\vec 0, \mat\Psi_{\vec\beta})$, $n=100$, $l=15$, vs.\ white noise (gray)},
+          title style={yshift=-5pt}]
+\addplot[gray,thin] coordinates {(0,0.527) (1,-0.856) (2,0.042) (3,0.524) (4,0.616) (5,-1.537) (6,0.841) (7,0.136) (8,0.176) (9,-1.750) (10,0.060) (11,-1.560) (12,-2.503) (13,0.117) (14,0.018) (15,0.081) (16,0.201) (17,0.026) (18,1.128) (19,0.840) (20,1.657) (21,2.560) (22,0.809) (23,0.839) (24,1.940) (25,-0.830) (26,-0.282) (27,0.300) (28,-1.512) (29,1.011) (30,1.624) (31,-1.214) (32,-0.770) (33,0.944) (34,1.393) (35,-1.620) (36,0.576) (37,-0.177) (38,-1.823) (39,-0.403) (40,-0.552) (41,0.120) (42,0.049) (43,-0.265) (44,-0.126) (45,-0.150) (46,0.519) (47,0.971) (48,0.965) (49,-0.888) (50,-0.791) (51,-0.670) (52,1.423) (53,0.478) (54,-0.767) (55,-1.158) (56,-1.007) (57,0.028) (58,-1.104) (59,-0.008) (60,1.347) (61,-0.257) (62,0.854) (63,-1.522) (64,0.356) (65,0.291) (66,-0.923) (67,1.379) (68,-0.007) (69,-0.689) (70,-0.294) (71,0.952) (72,-1.374) (73,0.149) (74,-0.962) (75,0.226) (76,-0.529) (77,-0.074) (78,0.760) (79,0.042) (80,0.552) (81,0.699) (82,0.407) (83,0.226) (84,0.042) (85,0.637) (86,1.204) (87,1.842) (88,1.760) (89,-0.993) (90,0.294) (91,0.489) (92,1.216) (93,1.064) (94,-1.432) (95,0.276) (96,-1.711) (97,-0.475) (98,-0.927) (99,-0.612)};
+\addplot[thick,BaseColor] coordinates {(0,-0.803) (3,-0.767) (6,-0.763) (9,-0.775) (12,-0.797) (15,-0.793) (18,-0.748) (21,-0.635) (24,-0.452) (27,-0.203) (30,0.089) (33,0.372) (36,0.594) (39,0.709) (42,0.694) (45,0.546) (48,0.299) (51,-0.002) (54,-0.314) (57,-0.596) (60,-0.832) (63,-1.014) (66,-1.145) (69,-1.221) (72,-1.248) (75,-1.231) (78,-1.183) (81,-1.119) (84,-1.056) (87,-0.999) (90,-0.948) (93,-0.876) (96,-0.763) (99,-0.574)};
+\addplot[thick,PhilOrange] coordinates {(0,-0.127) (3,-0.078) (6,-0.013) (9,0.086) (12,0.228) (15,0.408) (18,0.616) (21,0.814) (24,0.965) (27,1.034) (30,1.000) (33,0.870) (36,0.684) (39,0.484) (42,0.330) (45,0.241) (48,0.233) (51,0.287) (54,0.374) (57,0.474) (60,0.567) (63,0.654) (66,0.737) (69,0.820) (72,0.904) (75,0.975) (78,1.018) (81,1.001) (84,0.911) (87,0.729) (90,0.452) (93,0.112) (96,-0.253) (99,-0.582)};
+\addplot[thick,NatGreen] coordinates {(0,-0.948) (3,-0.899) (6,-0.825) (9,-0.735) (12,-0.630) (15,-0.509) (18,-0.376) (21,-0.231) (24,-0.070) (27,0.095) (30,0.250) (33,0.369) (36,0.431) (39,0.406) (42,0.284) (45,0.076) (48,-0.187) (51,-0.463) (54,-0.719) (57,-0.933) (60,-1.106) (63,-1.234) (66,-1.312) (69,-1.311) (72,-1.196) (75,-0.935) (78,-0.527) (81,-0.014) (84,0.523) (87,0.989) (90,1.302) (93,1.398) (96,1.278) (99,0.976)};
+      \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
 \subsection{Bayesian Approach}
 
+%> Key point: the variables of the model.
+%>
+%> Y_i: log-transformed observed intensity of voxel i; Γ_i: its tissue class; μ_Γ and ψ_Γ: mean and variance of
+%> class Γ. Since the images are single-channel, μ_Γ and ψ_Γ are scalars. Pitfall: ψ is a variance, not a standard
+%> deviation.
 \begin{frame}
   \frametitle{Bayesian Approach}
 
@@ -167,6 +454,15 @@
 \end{frame}
 
 
+%> Key point: given the bias field, voxels are independent, and each voxel's intensity follows a Gaussian mixture
+%> over the tissue classes whose means are shifted by β_i.
+%>
+%> Walk through: step 2: the image likelihood is a product over voxels. Steps 3 to 5: marginalize over the tissue
+%> class Γ, factor into prior p(Γ) times class likelihood. Last step: the class likelihood is a Gaussian with mean
+%> μ_Γ + β_i and variance ψ_Γ.
+%>
+%> Pitfall: the independence holds only given β; the voxels are coupled through the smooth prior on β. Class means
+%> and variances are treated as known here.
 \begin{frame}
   \frametitle{Bayesian Approach \cont}
 
@@ -191,6 +487,64 @@
 \end{frame}
 
 
+%> Key point: a worked number example of how the bias flips the ML decision.
+%>
+%> Walk through: two tissues with means 1.0 and 1.5, standard deviation 0.1, equal priors. A voxel of tissue 1 with
+%> bias 0.35 is observed at Y_i = 1.35. Step 2: ignoring the bias, the log-ratio of the two densities is (0.15² −
+%> 0.35²)/(2 times 0.01) = −5, so W_i1 = 1/(1 + e^5), about 0.007: the voxel is assigned to tissue 2, wrongly.
+%>
+%> Step 3: modeling the bias shifts both densities by β_i (dashed curves): the voxel now sits exactly on the tissue
+%> 1 mean, log-ratio +12.5, W_i1 about 1: correct. This is what happened in panels (c) versus (d) of the synthetic
+%> example in the introduction.
+\begin{frame}
+  \frametitle{Bias Breaks ML Segmentation}
+  \demolink{18_em_applications}{bayesian-model}
+
+  \begin{columns}[T,onlytextwidth]
+  \begin{column}{.5\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[width=7.2cm, height=5cm, axis lines=left, xmin=0.5, xmax=2.2, ymin=0, ymax=4.6,
+          xtick={0.5,1,1.5,2}, ytick=\empty, tick label style={font=\tiny}, xlabel={$Y$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=121, domain=0.5:2.2]
+        \addplot[very thick, BaseColor] {exp(-(x-1)^2/0.02)/sqrt(2*pi*0.01)};
+        \addplot[very thick, PhilOrange] {exp(-(x-1.5)^2/0.02)/sqrt(2*pi*0.01)};
+        \node[font=\tiny, BaseColor] at (axis cs:0.72,3.6) {tissue 1};
+        \node[font=\tiny, PhilOrange] at (axis cs:1.75,3.9) {tissue 2};
+        \draw[thick] (axis cs:1.35,0) -- (axis cs:1.35,4.1);
+        \fill (axis cs:1.35,0) circle (2pt);
+        \node[font=\tiny, anchor=south] at (axis cs:1.35,4.1) {$Y_i = 1.35$};
+        \only<3->{
+          \addplot[thick, dashed, BaseColor] {exp(-(x-1.35)^2/0.02)/sqrt(2*pi*0.01)};
+          \addplot[thick, dashed, PhilOrange] {exp(-(x-1.85)^2/0.02)/sqrt(2*pi*0.01)};
+          \draw[->, thick, gray] (axis cs:1.0,2.2) -- node[above, font=\tiny, text=black]{$+\beta_i$} (axis cs:1.35,2.2);
+        }
+      \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{.48\textwidth}
+    \small
+    \begin{itemize}
+      \item Two tissues: $\mu_\Gamma = 1.0,\ 1.5$, \\ $\psi_\Gamma = 0.1^2$, equal priors $p(\Gamma)$
+      \item A voxel of tissue 1 with bias \\ $\beta_i = 0.35$ is observed at $Y_i = 1.35$ \pause
+      \item \structure{Ignoring the bias} ($\beta_i = 0$): \\
+        {\footnotesize $\log \frac{\mathcal N(1.35;\,1.0,\,0.1^2)}{\mathcal N(1.35;\,1.5,\,0.1^2)} = \frac{0.15^2 - 0.35^2}{2 \cdot 0.1^2} = -5$} \\
+        $W_{i1} = \frac{1}{1+e^{5}} \approx 0.007$ $\Rightarrow$ \textcolor{red}{tissue 2} \pause
+      \item \structure{Modeling the bias}: the densities move to $\mu_\Gamma + \beta_i$ (dashed) \\
+        $W_{i1} = \frac{1}{1+e^{-12.5}} \approx 1$ $\Rightarrow$ \textcolor{NatGreen}{tissue 1}
+    \end{itemize}
+    {\footnotesize This is what happened in the synthetic example (c) vs.\ (d) of the introduction.}
+  \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: summary of the model so far.
+%>
+%> Walk through, one bullet per step: each tissue class is a normal distribution; the observed intensities
+%> therefore follow a GMM; p(Γ) is a stationary prior, i.e. the same for every voxel position (position-dependent
+%> priors from atlases come in the extensions); the estimators of the GMM are non-linear, so we need an iterative
+%> method.
 \begin{frame}
   \frametitle{Bayesian Approach \cont}
   
@@ -205,6 +559,11 @@
 \end{frame}
 
 
+%> Key point: the bias field is estimated by MAP: maximize log-likelihood plus log-prior.
+%>
+%> Walk through: Bayes rule for p(β|Y). Steps: argmax of the posterior, take the log (monotonic), split into log
+%> p(Y|β) + log p(β); the evidence p(Y) does not depend on β and drops out. This is the MAP estimator from the EM
+%> chapter.
 \begin{frame}
   \frametitle{Bayesian Approach \cont}
 
@@ -214,7 +573,8 @@
   \end{displaymath}
   \pspread
 
-  Applying the \structure{MAP principle} yields an estimator for the bias field:
+  Applying the \structure{MAP principle} yields an estimator for the bias field
+  {\footnotesize (ML vs.\ MAP: see \emph{Expectation Maximization})}:
 
   \begin{eqnarray*}
     \hat{\vec \beta} &=& \argmax_{\vec \beta} p(\vec \beta | \vec Y) \\ \pause 
@@ -224,6 +584,11 @@
 \end{frame}
 
 
+%> Key point: at the optimum the gradient of the log posterior w.r.t. each β_i is zero.
+%>
+%> Walk through: split into likelihood and prior. Step 2: the log-likelihood is a sum over voxels j, and only the
+%> term j = i depends on β_i. Step 3: the derivative of a log is the derivative divided by the function. The prior
+%> term couples all voxels.
 \begin{frame}
   \frametitle{Gradient Computation}
   
@@ -239,9 +604,16 @@
 \end{frame}
 
 
+%> Key point: differentiating the log of the mixture gives terms weighted by the class posteriors W_iΓ.
+%>
+%> Walk through: substitute the GMM. Step 2: the derivative of a Gaussian w.r.t. its mean is the Gaussian times
+%> (Y_i − μ_Γ − β_i)/ψ_Γ. Step 3: recognize the weight W_iΓ (right): the posterior probability of class Γ at voxel
+%> i given the current bias, exactly the E-step quantity (the responsibilities p_ik of the GMM).
 \begin{frame}
   \frametitle{Gradient Computation \cont}
 
+  \begin{columns}[T]
+  \begin{column}{.6\textwidth}
   {\footnotesize
   \begin{eqnarray*}
     \frac{\frac{\partial}{\partial \beta_i} p(Y_i | \beta_i)}{p(Y_i | \beta_i)} 
@@ -254,7 +626,9 @@
     &=& \sum_\Gamma W_{i\Gamma} \left( \psi_\Gamma^{-1} (Y_i - \mu_\Gamma - \beta_i) \right)
   \end{eqnarray*}
   }
-
+  \end{column}
+  \begin{column}{.38\textwidth}
+  \vspace{.3cm}
   Weight for the $i$-th voxel and tissue class $\Gamma$:
   {\footnotesize
   \begin{eqnarray*}
@@ -263,24 +637,34 @@
            {\sum_{\Gamma} p(\Gamma) \cdot \mathcal{N}(Y_i ; \mu_\Gamma + \beta_i, \psi_\Gamma)} 
   \end{eqnarray*}
   }
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the likelihood part of the gradient is a mean residual minus a mean inverse variance times β_i.
+%>
+%> Walk through: step 2 splits the sum into the part with (Y_i − μ_Γ) and the part with β_i. Step 3 introduces the
+%> mean residual R-bar_i (weighted, scaled by the inverse variances) and the mean inverse variance (the W-weighted
+%> average precision), defined on the right.
 \begin{frame}
   \frametitle{Gradient Computation \cont}
 
   Rewriting the equation:
 
+  \begin{columns}[T]
+  \begin{column}{.6\textwidth}
   {\footnotesize
   \begin{eqnarray*}
     \frac{\frac{\partial}{\partial \beta_i} p(Y_i | \beta_i)}
          {p(Y_i | \beta_i)} 
     &=& \sum_\Gamma W_{i\Gamma} \left( \psi_\Gamma^{-1} (Y_i - \mu_\Gamma - \beta_i) \right) \\ \pause 
-    &=& \sum_\Gamma W_{i\Gamma} \, \psi_j^{-1} \, (Y_i - \mu_\Gamma) - \sum_\Gamma W_{i\Gamma} \, \psi_\Gamma^{-1} \, \beta_i \\ \pause 
+    &=& \sum_\Gamma W_{i\Gamma} \, \psi_\Gamma^{-1} \, (Y_i - \mu_\Gamma) - \sum_\Gamma W_{i\Gamma} \, \psi_\Gamma^{-1} \, \beta_i \\ \pause 
     &=& \overline{R_i} - \overline{\psi^{-1}}_i ~\beta_i
   \end{eqnarray*}
   }
-  
+  \end{column}
+  \begin{column}{.38\textwidth}
   Mean residual:
   {\footnotesize
   \begin{displaymath}
@@ -294,11 +678,24 @@
     \overline{\psi^{-1}}_i := \sum_\Gamma W_{i\Gamma} \, \psi_\Gamma^{-1}
   \end{displaymath}
   }
+  \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: the full gradient is linear in β for fixed weights, so the bias estimate is a linear operator H
+%> applied to the mean residual field.
+%>
+%> Walk through: stack all voxels: R-bar minus the diagonal matrix of mean inverse variances times β, plus the
+%> gradient of the log of the Gaussian prior, which is −Ψ_β^-1 β. Step 2: set to zero and solve: β-hat = H R-bar
+%> with H = (mean inverse variance matrix + Ψ_β^-1)^-1. Step 3: H is linear; in practice it is approximated by low-
+%> pass filtering.
+%>
+%> Pitfall: this is linear only because the W_iΓ are held fixed; they depend on β themselves, hence the iteration
+%> (EM). The next slide shows Wells' practical filter form.
 \begin{frame}
   \frametitle{Gradient Computation \cont}
+  \demolink{18_em_applications}{lowpass}
 
   Finishing gradient computation:
 
@@ -326,8 +723,204 @@
 \end{frame}
 
 
+%> Key point: in practice the M-step is a smoothing filter applied to the residuals.
+%>
+%> Walk through the plot (scanline, first M-step after an ML start with β = 0, ψ = 0.05², known means): blue dots
+%> are the per-voxel residuals R-bar_i divided by the mean inverse variance; orange is the low-pass estimate β-hat;
+%> gray dashed is the true β. On the left the residuals follow the true bias. On the right, many voxels are
+%> misclassified (GM/CSF), so the residuals contain outliers of the wrong sign; the filter damps them, but β-hat
+%> there is still too low.
+%>
+%> Read the practical form: β-hat_i = (F R-bar)_i / (F times mean inverse variances times the ones vector)_i with a
+%> Gaussian low-pass F of σ = 12 voxels. The next E-step already corrects some labels, as the EM toy run will show.
+\begin{frame}
+  \frametitle{The M-Step Is a Smoothing Filter}
+
+  Scanline example, first M-step after an ML start ($\vec\beta = \vec 0$, $\psi_\Gamma = 0.05^2$, known $\mu_\Gamma$):
+
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=12.5cm, height=4.9cm, axis lines=left, xmin=0, xmax=100, ymin=-0.42, ymax=0.42,
+          xtick={0,12,32,68,88,100}, ytick={-0.3,0,0.3}, tick label style={font=\tiny}, xlabel={$s$},
+          xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false,
+          legend style={font=\tiny, at={(0.01,0.99)}, anchor=north west, draw=none, fill=none}, legend cell align=left]
+\addplot[only marks,mark=*,mark size=0.7pt,BaseColor] coordinates {(0,-0.141) (1,-0.365) (2,-0.210) (3,-0.253) (4,-0.241) (5,-0.223) (6,-0.306) (7,-0.210) (8,-0.234) (9,-0.018) (10,-0.165) (11,-0.186) (12,-0.175) (13,-0.186) (14,-0.197) (15,-0.156) (16,-0.104) (17,-0.131) (18,-0.063) (19,-0.112) (20,-0.091) (21,-0.006) (22,-0.047) (23,-0.091) (24,-0.065) (25,-0.020) (26,0.059) (27,-0.042) (28,-0.031) (29,0.041) (30,-0.044) (31,-0.005) (32,0.063) (33,0.057) (34,0.042) (35,0.080) (36,-0.085) (37,0.117) (38,0.027) (39,0.000) (40,0.107) (41,0.137) (42,0.088) (43,0.065) (44,0.129) (45,0.134) (46,0.215) (47,0.190) (48,0.170) (49,0.224) (50,0.166) (51,0.138) (52,0.220) (53,0.228) (54,0.195) (55,0.173) (56,0.230) (57,0.100) (58,0.266) (59,0.262) (60,0.161) (61,0.251) (62,0.205) (63,0.296) (64,0.161) (65,0.222) (66,0.307) (67,0.333) (68,0.171) (69,-0.048) (70,-0.209) (71,-0.055) (72,-0.141) (73,0.228) (74,-0.198) (75,0.200) (76,-0.143) (77,-0.213) (78,-0.227) (79,0.214) (80,-0.127) (81,-0.173) (82,-0.174) (83,-0.155) (84,-0.196) (85,-0.176) (86,0.019) (87,0.065) (88,-0.229) (89,0.215) (90,0.255) (91,0.265) (92,0.117) (93,-0.235) (94,0.209) (95,0.181) (96,0.262) (97,-0.267) (98,0.089) (99,0.259) (100,0.227)};
+\addplot[very thick,PhilOrange] coordinates {(0,-0.184) (2,-0.177) (4,-0.169) (6,-0.160) (8,-0.151) (10,-0.140) (12,-0.129) (14,-0.117) (16,-0.104) (18,-0.090) (20,-0.075) (22,-0.060) (24,-0.045) (26,-0.029) (28,-0.013) (30,0.004) (32,0.020) (34,0.036) (36,0.052) (38,0.067) (40,0.082) (42,0.096) (44,0.109) (46,0.120) (48,0.129) (50,0.137) (52,0.141) (54,0.143) (56,0.142) (58,0.138) (60,0.131) (62,0.122) (64,0.110) (66,0.096) (68,0.082) (70,0.067) (72,0.053) (74,0.040) (76,0.029) (78,0.020) (80,0.014) (82,0.011) (84,0.010) (86,0.012) (88,0.015) (90,0.020) (92,0.026) (94,0.033) (96,0.041) (98,0.048) (100,0.055)};
+        \addplot[thick, dashed, gray, domain=0:100, samples=50] {0.3*sin(1.8*(x-30))};
+        \legend{residual $\overline{R}_i / \overline{\psi^{-1}}_i$, $\hat\beta_i$ (low-pass), true $\beta_i$}
+        \node[font=\tiny, gray] at (axis cs:6,-0.39) {CSF};
+        \node[font=\tiny, gray] at (axis cs:22,-0.39) {GM};
+        \node[font=\tiny, gray] at (axis cs:50,-0.39) {WM};
+        \node[font=\tiny, gray] at (axis cs:78,-0.39) {GM};
+        \node[font=\tiny, gray] at (axis cs:94,-0.39) {CSF};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+
+  {\small Practical form (Wells): $\hat\beta_i = \big[\mat F\, \overline{\vec R}\big]_i \big/ \big[\mat F\, \overline{\mat\Psi^{-1}}\, \vec 1\big]_i$
+  with a Gaussian low-pass $\mat F$ ($\sigma = 12$ voxels). Misclassified voxels (right GM/CSF) give residual
+  \structure{outliers} of the wrong sign -- the filter damps them, $\hat{\vec\beta}$ is still too low there,
+  but the next E-step already fixes some labels.}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min; all three parts about 6 min): why H is a low-pass filter, starting with a
+%> single voxel.
+%>
+%> Walk through: prior β ~ N(0, s); measured residual r = β + noise of variance ψ-bar. MAP: set the derivative of
+%> −β²/(2s) − (r − β)²/(2ψ-bar) to zero, which gives β-hat = s/(s + ψ-bar) times r: a gain between 0 and 1. This is
+%> H R-bar for n = 1, and it is ridge regression with λ = ψ-bar/s.
+%>
+%> Figure: the gain versus the ratio s/ψ-bar on a log axis: 1/2 when both are equal; example s = 0.3², ψ-bar =
+%> 0.05², ratio 36, gain 0.973. If short on time, skip all three parts and give only the punchline of part 3.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why is $\mat H$ a low-pass filter? (1/3) One voxel}
+
+  % gain g = s / (s + psi_bar) as a function of s / psi_bar; example s = 0.3^2, psi_bar = 0.05^2: s/psi_bar = 36, g = 0.973
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} why is $\hat{\vec\beta} = \mat H\overline{\vec R}$ smooth (see \emph{The M-Step Is a
+          Smoothing Filter})? Start with $n = 1$ voxel.
+        \item Prior $\beta\sim\mathcal N(0, s)$ (variance $s$). Measured residual $r = \overline R/\overline{\psi^{-1}}$
+          $=$ $\beta$ $+$ noise of variance $\overline\psi = 1/\overline{\psi^{-1}}$.
+        \item MAP: $\frac{\mathsf d}{\mathsf d\beta}\big(-\frac{\beta^2}{2s} - \frac{(r-\beta)^2}{2\overline\psi}\big)
+          = -\frac{\beta}{s} + \frac{r-\beta}{\overline\psi} = 0$:
+          \begin{displaymath}
+            \hat\beta = \frac{s}{s+\overline\psi}\; r \qquad \text{(gain between $0$ and $1$)}
+          \end{displaymath}
+        \item $= \mat H\overline{\vec R}$ for $n = 1$; ridge with $\lambda = \overline\psi/s$ (\emph{Ridge Regression and Unit Balls}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.1cm, xmode=log, axis lines=left, xmin=0.01, xmax=1000, ymin=0, ymax=1.08,
+            ytick={0,0.5,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize prior / noise variance $s/\overline\psi$}, ylabel={\scriptsize gain $\frac{s}{s+\overline\psi}$}]
+          \addplot[very thick, BaseColor, smooth] coordinates {(0.01,0.010) (0.01778,0.017) (0.03162,0.031) (0.05623,0.053) (0.1,0.091) (0.1778,0.151) (0.3162,0.240) (0.5623,0.360) (1,0.500) (1.778,0.640) (3.162,0.760) (5.623,0.849) (10,0.909) (17.78,0.947) (31.62,0.969) (56.23,0.983) (100,0.990) (177.8,0.994) (316.2,0.997) (562.3,0.998) (1000,0.999)};
+          \addplot[only marks, mark=*, PhilOrange] coordinates {(36,0.973)};
+          \node[font=\tiny, PhilOrange, anchor=north west, align=left] at (axis cs:40,0.93) {$s = 0.3^2$,\\$\overline\psi = 0.05^2$:\\gain $0.973$};
+          \addplot[only marks, mark=*, gray] coordinates {(1,0.5)};
+          \node[font=\tiny, gray, anchor=west] at (axis cs:1.3,0.47) {equal: $\frac12$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize noisy measurement $\Rightarrow$ shrink towards the prior mean $0$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} trust the measurement where the prior expects large values ($s\gg\overline\psi$), shrink it
+    towards $0$ where noise dominates.}
+\end{frame}
+
+%> Optional Geek Break (continued): many voxels give the Wiener filter.
+%>
+%> Walk through: P = Ψ_β prior covariance, N diagonal noise covariance, R-bar = N^-1 r. Using the identity for the
+%> inverse of a product twice: β-hat = (N^-1 + P^-1)^-1 N^-1 r = P (P + N)^-1 r, the matrix version of the gain
+%> s/(s + ψ-bar): the Wiener filter (N. Wiener, 1949).
+%>
+%> Figure: row 50 of this matrix for n = 100, l = 15: a smooth bump about 15 voxels wide at half maximum, small
+%> negative side lobes, weights summing to 0.999. So each β-hat_i is a weighted local average of the residuals.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why is $\mat H$ a low-pass filter? (2/3) Many voxels}
+
+  % n = 100, prior P = 0.3^2 exp(-(i-j)^2/(2 l^2)), l = 15, noise N = 0.05^2 I; row 50 of P (P + N)^{-1}:
+  % peak 0.080, half maximum between voxels 43 and 57, side lobes -0.015, row sum 0.999 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item $n$ voxels: prior covariance $\mat P = \mat\Psi_{\vec\beta}\in\real^{n\times n}$ (capital Psi), diagonal noise
+          covariance $\mat N\in\real^{n\times n}$ (entries $\overline\psi_i$), residuals $\vec r\in\real^n$,
+          $\overline{\vec R} = \mat N^{-1}\vec r$.
+        \item Use $\mat X^{-1}\mat Y^{-1} = (\mat Y\mat X)^{-1}$ twice:
+          \begin{displaymath}
+            \hat{\vec\beta} = (\mat N^{-1} + \mat P^{-1})^{-1}\mat N^{-1}\vec r = \mat P\,(\mat P + \mat N)^{-1}\vec r
+          \end{displaymath}
+          {\footnotesize (steps: $= (\mat I + \mat N\mat P^{-1})^{-1}\vec r = \big((\mat P+\mat N)\mat P^{-1}\big)^{-1}\vec r$)}
+        \item The gain $\frac{s}{s+\overline\psi}$ of (1/3) with matrices: the \structure{Wiener filter} (N.\ Wiener, 1949).
+          Row $i$: the weights of the residuals around voxel $i$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.1cm, axis lines=left, xmin=20, xmax=80, ymin=-0.025, ymax=0.095,
+            xtick={20,35,50,65,80}, ytick={0,0.04,0.08}, yticklabel style={/pgf/number format/fixed}, scaled y ticks=false,
+            tick label style={font=\tiny}, xlabel={\scriptsize voxel $j$}, ylabel={\scriptsize weight of $r_j$ in $\hat\beta_{50}$}]
+          \draw[gray] (axis cs:20,0) -- (axis cs:80,0);
+          \addplot[very thick, BaseColor, smooth] coordinates {(20,0.0068) (22,0.0059) (24,0.0029) (26,-0.0018) (28,-0.0073) (30,-0.0122) (32,-0.0148) (34,-0.0137) (36,-0.0079) (38,0.0028) (40,0.0175) (42,0.0347) (44,0.0519) (46,0.0666) (48,0.0766) (50,0.0801) (52,0.0766) (54,0.0666) (56,0.0519) (58,0.0347) (60,0.0175) (62,0.0027) (64,-0.0079) (66,-0.0137) (68,-0.0148) (70,-0.0122) (72,-0.0073) (74,-0.0017) (76,0.0030) (78,0.0060) (80,0.0069)};
+          \draw[<->, PhilOrange, thick] (axis cs:43,0.04) -- node[above, font=\tiny] {$\approx 15$} (axis cs:57,0.04);
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize row $50$ of the filter ($n = 100$, $l = 15$, $s = 0.3^2$, $\overline\psi_i = 0.05^2$): a smooth bump,
+        weights sum to $0.999$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} each $\hat\beta_i$ is a weighted average of the residuals around voxel $i$ -- a smoothing kernel.}
+\end{frame}
+
+%> Optional Geek Break (continued): in frequency terms.
+%>
+%> Walk through: for a stationary prior (correlation depends only on i − j) the waves cos(ω i) are approximately
+%> eigenvectors of P; the eigenvalue is the power spectrum S(ω), the amount of that wave the prior expects. The
+%> noise has ψ-bar for every wave. Per wave the gain is G(ω) = S/(S + ψ-bar). For the Gaussian correlation, S is
+%> again Gaussian, so G falls from 1 to 0: G = 1/2 at a period of about 25 voxels; shorter waves are removed.
+%>
+%> Figure: more noise (ψ-bar = 0.15², orange dashed) lowers the cut-off to a period of about 30. Lesson: Gaussian
+%> prior plus Gaussian likelihood gives a linear filter; smoothness in the prior means low-pass in the estimate.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why is $\mat H$ a low-pass filter? (3/3) Waves}
+
+  % Gaussian prior correlation s exp(-k^2/(2 l^2)), s = 0.3^2, l = 15: S(w) = s sqrt(2 pi) l exp(-l^2 w^2 / 2), S(0) = 3.38;
+  % G = S / (S + psi_bar): psi_bar = 0.05^2 -> G = 1/2 at w = 0.253 (period 24.8 voxels); psi_bar = 0.15^2 -> w = 0.211 (29.8)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Stationary} prior (correlation depends only on $i - j$): the waves $\cos(\omega i)$ are
+          (approximately) eigenvectors of $\mat P$ -- frequency $\omega$ [rad/voxel], period $2\pi/\omega$.
+        \item Eigenvalue $=$ \structure{power spectrum} $S(\omega)$ (how much of this wave the prior expects);
+          noise: $\overline\psi$ for every wave. Rule of (1/3) per wave:
+          \begin{displaymath}
+            G(\omega) = \frac{S(\omega)}{S(\omega) + \overline\psi}
+          \end{displaymath}
+        \item $S(\omega) = s\sqrt{2\pi}\,l\,e^{-l^2\omega^2/2}$ ($l = 15$): $G = \frac12$ at period $25$, shorter waves are removed.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.1cm, axis lines=left, xmin=0, xmax=0.5, ymin=0, ymax=1.1,
+            xtick={0,0.1,0.2,0.3,0.4,0.5}, ytick={0,0.5,1}, tick label style={font=\tiny},
+            xticklabel style={/pgf/number format/fixed}, xlabel={\scriptsize frequency $\omega$ [rad/voxel]},
+            ylabel={\scriptsize gain $G(\omega)$},
+            legend style={font=\tiny, draw=none, fill=none, at={(1,1)}, anchor=north east}, legend cell align=left]
+          \addplot[very thick, BaseColor, smooth] coordinates {(0.00,0.999) (0.02,0.999) (0.04,0.999) (0.06,0.999) (0.08,0.998) (0.10,0.998) (0.12,0.996) (0.14,0.993) (0.16,0.987) (0.18,0.972) (0.20,0.938) (0.22,0.854) (0.24,0.675) (0.26,0.403) (0.28,0.167) (0.30,0.051) (0.32,0.013) (0.34,0.003) (0.36,0.001) (0.38,0.000) (0.40,0.000) (0.42,0.000) (0.44,0.000) (0.46,0.000) (0.48,0.000) (0.50,0.000)};
+          \addlegendentry{$\overline\psi = 0.05^2$}
+          \addplot[very thick, PhilOrange, dashed, smooth] coordinates {(0.00,0.993) (0.02,0.993) (0.04,0.992) (0.06,0.990) (0.08,0.987) (0.10,0.980) (0.12,0.967) (0.14,0.943) (0.16,0.894) (0.18,0.797) (0.20,0.626) (0.22,0.394) (0.24,0.187) (0.26,0.070) (0.28,0.022) (0.30,0.006) (0.32,0.001) (0.34,0.000) (0.36,0.000) (0.38,0.000) (0.40,0.000) (0.42,0.000) (0.44,0.000) (0.46,0.000) (0.48,0.000) (0.50,0.000)};
+          \addlegendentry{$\overline\psi = 0.15^2$}
+          \draw[gray, dashed] (axis cs:0.253,0) -- (axis cs:0.253,0.5);
+          \node[font=\tiny, gray, anchor=west] at (axis cs:0.26,0.25) {period $25$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize more noise $\Rightarrow$ lower cut-off (period $30$)\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} Gaussian prior $+$ Gaussian likelihood $=$ linear filter; smoothness in the prior $=$
+    low-pass in the estimate.}
+\end{frame}
+
+
 \subsection{EM-Algorithm}
 
+%> Key point: the EM algorithm for adaptive segmentation consists of just two update equations.
+%>
+%> Walk through: equation (1), E-step: the posterior tissue probabilities W_iΓ for the current bias field. Equation
+%> (2), M-step: the new bias field H R-bar for the current tissue probabilities. The steps reveal the bullets; the
+%> last one: 5 to 10 iterations are usually sufficient. The link to the general key equation is in the EM chapter.
+%>
+%> Minor notation: here N(Y_i | ...) is written with a bar, elsewhere with a semicolon; same meaning.
 \begin{frame}
   \frametitle{EM-Algorithm}
 
@@ -347,11 +940,234 @@
     \item \structure{M-step:} equation \eqref{eq:M} yields the new bias field for the current estimates for the tissue probabilities \pause
     \item \structure{Result:} iterating 5-10 times between the E- and the M-step is usually sufficient
   \end{itemize}
+
+  {\footnotesize (E-step\,/\,M-step and the key equation: see \emph{Expectation Maximization})}
+\end{frame}
+
+
+%> Key point: the toy run on the scanline: wrong labels disappear as the bias estimate improves.
+%>
+%> Walk through the three panels: top strip = labels (blue CSF, orange GM, green WM), red ticks = label errors;
+%> below, β-hat (orange) versus the true β (gray dashed). Iteration 0 (β = 0, plain ML): 17 errors, all in the
+%> right part where the bias is largest. Iteration 1: β-hat rises, 11 errors. Iteration 5: 0 errors, β-hat follows
+%> the true bias closely.
+%>
+%> Message: each M-step pulls β-hat up where the errors are, each E-step relabels.
+\begin{frame}
+  \frametitle{EM-Algorithm \cont}
+  \demolink{18_em_applications}{em-scanline}
+
+  Toy run on the scanline ($\psi_\Gamma = 0.05^2$, known $\mu_\Gamma$, uniform $p(\Gamma)$, $\vec\beta^{(0)} = \vec 0$): \\
+  {\small top strip: labels $\argmax_\Gamma W_{i\Gamma}$ (\textcolor{BaseColor}{CSF}, \textcolor{PhilOrange}{GM},
+  \textcolor{NatGreen}{WM}), \textcolor{red}{red} ticks: errors; below: $\hat{\vec\beta}^{(j)}$ (orange) vs.\ true $\vec\beta$ (gray dashed)}
+
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=5.3cm, height=4.4cm, axis lines=left, xmin=0, xmax=100, ymin=-0.3, ymax=0.62,
+          xtick={0,50,100}, ytick={-0.2,0,0.2}, tick label style={font=\tiny}, xlabel={\tiny $s$},
+          xlabel style={at={(1,0)}, anchor=north east}, clip=false,
+          title={\scriptsize iteration $j = 0$: \textcolor{red}{17} label errors}, title style={yshift=-3pt}]
+        \addplot[thick, dashed, gray, domain=0:100, samples=50] {0.3*sin(1.8*(x-30))};
+        \fill[BaseColor] (axis cs:-0.5,0.44) rectangle (axis cs:11.5,0.54);
+        \fill[PhilOrange] (axis cs:11.5,0.44) rectangle (axis cs:31.5,0.54);
+        \fill[NatGreen] (axis cs:31.5,0.44) rectangle (axis cs:67.5,0.54);
+        \fill[PhilOrange] (axis cs:67.5,0.44) rectangle (axis cs:68.5,0.54);
+        \fill[NatGreen] (axis cs:68.5,0.44) rectangle (axis cs:72.5,0.54);
+        \fill[PhilOrange] (axis cs:72.5,0.44) rectangle (axis cs:73.5,0.54);
+        \fill[NatGreen] (axis cs:73.5,0.44) rectangle (axis cs:74.5,0.54);
+        \fill[PhilOrange] (axis cs:74.5,0.44) rectangle (axis cs:75.5,0.54);
+        \fill[NatGreen] (axis cs:75.5,0.44) rectangle (axis cs:78.5,0.54);
+        \fill[PhilOrange] (axis cs:78.5,0.44) rectangle (axis cs:79.5,0.54);
+        \fill[NatGreen] (axis cs:79.5,0.44) rectangle (axis cs:85.5,0.54);
+        \fill[PhilOrange] (axis cs:85.5,0.44) rectangle (axis cs:88.5,0.54);
+        \fill[BaseColor] (axis cs:88.5,0.44) rectangle (axis cs:92.5,0.54);
+        \fill[PhilOrange] (axis cs:92.5,0.44) rectangle (axis cs:93.5,0.54);
+        \fill[BaseColor] (axis cs:93.5,0.44) rectangle (axis cs:96.5,0.54);
+        \fill[PhilOrange] (axis cs:96.5,0.44) rectangle (axis cs:97.5,0.54);
+        \fill[BaseColor] (axis cs:97.5,0.44) rectangle (axis cs:100.5,0.54);
+        \draw[red,thick] (axis cs:69,0.56) -- (axis cs:69,0.62);
+        \draw[red,thick] (axis cs:70,0.56) -- (axis cs:70,0.62);
+        \draw[red,thick] (axis cs:71,0.56) -- (axis cs:71,0.62);
+        \draw[red,thick] (axis cs:72,0.56) -- (axis cs:72,0.62);
+        \draw[red,thick] (axis cs:74,0.56) -- (axis cs:74,0.62);
+        \draw[red,thick] (axis cs:76,0.56) -- (axis cs:76,0.62);
+        \draw[red,thick] (axis cs:77,0.56) -- (axis cs:77,0.62);
+        \draw[red,thick] (axis cs:78,0.56) -- (axis cs:78,0.62);
+        \draw[red,thick] (axis cs:80,0.56) -- (axis cs:80,0.62);
+        \draw[red,thick] (axis cs:81,0.56) -- (axis cs:81,0.62);
+        \draw[red,thick] (axis cs:82,0.56) -- (axis cs:82,0.62);
+        \draw[red,thick] (axis cs:83,0.56) -- (axis cs:83,0.62);
+        \draw[red,thick] (axis cs:84,0.56) -- (axis cs:84,0.62);
+        \draw[red,thick] (axis cs:85,0.56) -- (axis cs:85,0.62);
+        \draw[red,thick] (axis cs:88,0.56) -- (axis cs:88,0.62);
+        \draw[red,thick] (axis cs:93,0.56) -- (axis cs:93,0.62);
+        \draw[red,thick] (axis cs:97,0.56) -- (axis cs:97,0.62);
+        \addplot[thick,PhilOrange] coordinates {(0,0.000) (4,0.000) (8,0.000) (12,0.000) (16,0.000) (20,0.000) (24,0.000) (28,0.000) (32,0.000) (36,0.000) (40,0.000) (44,0.000) (48,0.000) (52,0.000) (56,0.000) (60,0.000) (64,0.000) (68,0.000) (72,0.000) (76,0.000) (80,0.000) (84,0.000) (88,0.000) (92,0.000) (96,0.000) (100,0.000)};
+      \end{axis}
+    \end{tikzpicture}
+    \hspace{-.2cm}
+    \begin{tikzpicture}
+      \begin{axis}[width=5.3cm, height=4.4cm, axis lines=left, xmin=0, xmax=100, ymin=-0.3, ymax=0.62,
+          xtick={0,50,100}, yticklabels={},ytick={-0.2,0,0.2}, tick label style={font=\tiny}, xlabel={\tiny $s$},
+          xlabel style={at={(1,0)}, anchor=north east}, clip=false,
+          title={\scriptsize iteration $j = 1$: \textcolor{red}{11} label errors}, title style={yshift=-3pt}]
+        \addplot[thick, dashed, gray, domain=0:100, samples=50] {0.3*sin(1.8*(x-30))};
+        \fill[BaseColor] (axis cs:-0.5,0.44) rectangle (axis cs:11.5,0.54);
+        \fill[PhilOrange] (axis cs:11.5,0.44) rectangle (axis cs:31.5,0.54);
+        \fill[NatGreen] (axis cs:31.5,0.44) rectangle (axis cs:67.5,0.54);
+        \fill[PhilOrange] (axis cs:67.5,0.44) rectangle (axis cs:71.5,0.54);
+        \fill[NatGreen] (axis cs:71.5,0.44) rectangle (axis cs:72.5,0.54);
+        \fill[PhilOrange] (axis cs:72.5,0.44) rectangle (axis cs:73.5,0.54);
+        \fill[NatGreen] (axis cs:73.5,0.44) rectangle (axis cs:74.5,0.54);
+        \fill[PhilOrange] (axis cs:74.5,0.44) rectangle (axis cs:75.5,0.54);
+        \fill[NatGreen] (axis cs:75.5,0.44) rectangle (axis cs:78.5,0.54);
+        \fill[PhilOrange] (axis cs:78.5,0.44) rectangle (axis cs:79.5,0.54);
+        \fill[NatGreen] (axis cs:79.5,0.44) rectangle (axis cs:84.5,0.54);
+        \fill[PhilOrange] (axis cs:84.5,0.44) rectangle (axis cs:88.5,0.54);
+        \fill[BaseColor] (axis cs:88.5,0.44) rectangle (axis cs:100.5,0.54);
+        \draw[red,thick] (axis cs:72,0.56) -- (axis cs:72,0.62);
+        \draw[red,thick] (axis cs:74,0.56) -- (axis cs:74,0.62);
+        \draw[red,thick] (axis cs:76,0.56) -- (axis cs:76,0.62);
+        \draw[red,thick] (axis cs:77,0.56) -- (axis cs:77,0.62);
+        \draw[red,thick] (axis cs:78,0.56) -- (axis cs:78,0.62);
+        \draw[red,thick] (axis cs:80,0.56) -- (axis cs:80,0.62);
+        \draw[red,thick] (axis cs:81,0.56) -- (axis cs:81,0.62);
+        \draw[red,thick] (axis cs:82,0.56) -- (axis cs:82,0.62);
+        \draw[red,thick] (axis cs:83,0.56) -- (axis cs:83,0.62);
+        \draw[red,thick] (axis cs:84,0.56) -- (axis cs:84,0.62);
+        \draw[red,thick] (axis cs:88,0.56) -- (axis cs:88,0.62);
+        \addplot[thick,PhilOrange] coordinates {(0,-0.184) (4,-0.169) (8,-0.151) (12,-0.129) (16,-0.104) (20,-0.075) (24,-0.045) (28,-0.013) (32,0.020) (36,0.052) (40,0.082) (44,0.109) (48,0.129) (52,0.141) (56,0.142) (60,0.131) (64,0.110) (68,0.082) (72,0.053) (76,0.029) (80,0.014) (84,0.010) (88,0.015) (92,0.026) (96,0.041) (100,0.055)};
+      \end{axis}
+    \end{tikzpicture}
+    \hspace{-.2cm}
+    \begin{tikzpicture}
+      \begin{axis}[width=5.3cm, height=4.4cm, axis lines=left, xmin=0, xmax=100, ymin=-0.3, ymax=0.62,
+          xtick={0,50,100}, yticklabels={},ytick={-0.2,0,0.2}, tick label style={font=\tiny}, xlabel={\tiny $s$},
+          xlabel style={at={(1,0)}, anchor=north east}, clip=false,
+          title={\scriptsize iteration $j = 5$: \textcolor{red}{0} label errors}, title style={yshift=-3pt}]
+        \addplot[thick, dashed, gray, domain=0:100, samples=50] {0.3*sin(1.8*(x-30))};
+        \fill[BaseColor] (axis cs:-0.5,0.44) rectangle (axis cs:11.5,0.54);
+        \fill[PhilOrange] (axis cs:11.5,0.44) rectangle (axis cs:31.5,0.54);
+        \fill[NatGreen] (axis cs:31.5,0.44) rectangle (axis cs:67.5,0.54);
+        \fill[PhilOrange] (axis cs:67.5,0.44) rectangle (axis cs:87.5,0.54);
+        \fill[BaseColor] (axis cs:87.5,0.44) rectangle (axis cs:100.5,0.54);
+        \addplot[thick,PhilOrange] coordinates {(0,-0.184) (4,-0.169) (8,-0.151) (12,-0.129) (16,-0.104) (20,-0.075) (24,-0.045) (28,-0.012) (32,0.020) (36,0.053) (40,0.085) (44,0.116) (48,0.145) (52,0.172) (56,0.196) (60,0.217) (64,0.236) (68,0.252) (72,0.265) (76,0.274) (80,0.279) (84,0.281) (88,0.280) (92,0.278) (96,0.275) (100,0.272)};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+
+  {\small Wrong labels sit where the bias is largest; each M-step pulls $\hat{\vec\beta}$ up there, each E-step relabels.}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min; both parts about 4 min): where is the Q-function in the gradient derivation?
+%> One voxel, two tissues.
+%>
+%> Walk through: the voxel of Bias Breaks ML Segmentation (Y_i = 1.35, means 1.0 and 1.5), no bias prior. The blue
+%> curve log p(Y_i|β_i) is the log of a sum and has two peaks: β = 0.35 (tissue 1) and β = −0.15 (tissue 2), both
+%> at 0.691. E-step at β = 0.15 gives W_i1 = 0.924; the resulting sum of logs (Q plus a constant) is the orange
+%> dashed parabola, touching the curve at 0.15. M-step: its maximum is the W-weighted residual 0.924 times 0.35 +
+%> 0.076 times (−0.15) = 0.312; the next step reaches 0.350.
+%>
+%> If short on time: give only the punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Wells' $Q$-function (1/2) One voxel, two tissues}
+  \demolink{18_em_applications}{q-function}
+
+  % voxel of "Bias Breaks ML Segmentation": Y = 1.35, mu = 1.0, 1.5, psi = 0.1^2, p = 1/2; no bias prior
+  % at beta0 = 0.15: W = (0.924, 0.076); bound touches log p(Y|beta) = -1.231 at 0.15, its maximum is at 0.312;
+  % peaks of log p(Y|beta) at 0.35 (tissue 1) and -0.15 (tissue 2), value 0.691 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the gradient slides never used the $Q$-function (\emph{Expectation Maximization}).
+          Where is it?
+        \item Voxel of \emph{Bias Breaks ML Segmentation} ($Y_i = 1.35$, two tissues, no bias prior):
+          $\log p(Y_i|\beta_i)$ is the log of a sum -- two peaks.
+        \item \structure{E-step} at $\beta_i = 0.15$ ($W_{i1} = 0.924$): a sum of logs instead,
+          $\sum_\Gamma W_{i\Gamma}\log\frac{p(\Gamma)\,\mathcal N(Y_i;\,\mu_\Gamma+\beta_i,\,\psi_\Gamma)}{W_{i\Gamma}}$
+          ($= Q + $ const): a parabola below the curve, touching at $0.15$ (\emph{Key Equation}).
+        \item \structure{M-step:} its top, $\sum_\Gamma W_{i\Gamma}(Y_i - \mu_\Gamma) = 0.312$; next step $0.350$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.4cm, axis lines=left, xmin=-0.3, xmax=0.6, ymin=-3, ymax=1.2,
+            xtick={-0.15,0.15,0.35}, ytick={-2,-1,0,1}, tick label style={font=\tiny},
+            xticklabel style={/pgf/number format/fixed}, xlabel={\scriptsize bias $\beta_i$},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.5,1.02)}, anchor=south, legend columns=2}, legend cell align=left]
+          \addplot[very thick, BaseColor, smooth] coordinates {(-0.300,-0.435) (-0.275,-0.091) (-0.250,0.190) (-0.225,0.409) (-0.200,0.565) (-0.175,0.659) (-0.150,0.691) (-0.125,0.659) (-0.100,0.566) (-0.075,0.409) (-0.050,0.191) (-0.025,-0.089) (0.000,-0.428) (0.025,-0.818) (0.050,-1.231) (0.075,-1.589) (0.100,-1.741) (0.125,-1.589) (0.150,-1.231) (0.175,-0.818) (0.200,-0.428) (0.225,-0.089) (0.250,0.191) (0.275,0.409) (0.300,0.566) (0.325,0.659) (0.350,0.691) (0.375,0.659) (0.400,0.565) (0.425,0.409) (0.450,0.190) (0.475,-0.091) (0.500,-0.435) (0.525,-0.841) (0.550,-1.310) (0.575,-1.841) (0.600,-2.435)};
+          \addlegendentry{$\log p(Y_i|\beta_i)$}
+          \addplot[very thick, PhilOrange, dashed, smooth] coordinates {(0.050,-3.351) (0.075,-2.727) (0.100,-2.166) (0.125,-1.667) (0.150,-1.231) (0.175,-0.857) (0.200,-0.545) (0.225,-0.296) (0.250,-0.110) (0.275,0.014) (0.300,0.075) (0.325,0.074) (0.350,0.011) (0.375,-0.115) (0.400,-0.304) (0.425,-0.555) (0.450,-0.868) (0.475,-1.245) (0.500,-1.683) (0.525,-2.184) (0.550,-2.748)};
+          \addlegendentry{bound at $\beta_i = 0.15$}
+          \addplot[only marks, mark=*, black] coordinates {(0.15,-1.231)};
+          \addplot[only marks, mark=*, PhilOrange] coordinates {(0.312,0.083)};
+          \draw[->, thick, gray] (axis cs:0.15,-1.45) -- (axis cs:0.305,-1.45);
+          \node[font=\tiny, gray, anchor=north] at (axis cs:0.23,-1.5) {M-step};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the E-step replaces the log of a sum by a sum of logs -- a parabola in $\beta_i$ that
+    touches the true curve.}
+\end{frame}
+
+%> Optional Geek Break (continued): the whole image.
+%>
+%> Walk through: the hidden variables are the labels of all voxels. The E-step averages the complete-data log
+%> posterior over each label with the current W_iΓ, giving Q(β). Every term is quadratic in β (Gaussian log
+%> densities, Gaussian prior). Setting its gradient to zero gives exactly the terms of Gradient Computation with
+%> the W frozen, so β-hat = H R-bar maximizes Q exactly, and by the key equation the posterior never decreases.
+%>
+%> Figure: the one-voxel run: β = 0.15, 0.312, 0.350, 0.350 with log p going −1.231, 0.619, 0.691, 0.691: every
+%> step goes up.
+\begin{frame}[t,geekbreak]{\geekbreak}{Wells' $Q$-function (2/2) The whole image}
+
+  % one-voxel run of (1/2): beta^(j) = 0.150, 0.312, 0.350, 0.350; log p(Y|beta^(j)) = -1.231, 0.619, 0.691, 0.691
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item Hidden: the labels $\Gamma_1,\dots,\Gamma_n$. \structure{E-step:} average the complete-data log posterior
+          over each $\Gamma_i$ with the current $W_{i\Gamma}$:
+          \begin{displaymath}
+            Q(\vec\beta) = \sum_i\sum_\Gamma W_{i\Gamma}\log\mathcal N(Y_i;\,\mu_\Gamma+\beta_i,\,\psi_\Gamma) + \log p(\vec\beta) + \text{c}
+          \end{displaymath}
+        \item Every term is quadratic in $\vec\beta$: $\log\mathcal N = -\frac{(Y_i-\mu_\Gamma-\beta_i)^2}{2\psi_\Gamma} + c$,
+          $p(\vec\beta)$ is Gaussian.
+        \item \structure{M-step:} $\nabla_{\vec\beta}Q = \vec 0$ gives the terms of \emph{Gradient Computation}, with
+          $W_{i\Gamma}$ \emph{frozen}: $\hat{\vec\beta} = \mat H\overline{\vec R}$ maximizes $Q$ exactly -- the posterior
+          never decreases (\emph{Key Equation}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4cm, ybar, bar width=12pt, axis lines=left, ymin=-1.6, ymax=1.2,
+            xmin=-0.6, xmax=3.6, xtick={0,1,2,3}, ytick={-1,0,0.5}, tick label style={font=\tiny},
+            xlabel={\scriptsize EM step $j$}, ylabel={\scriptsize $\log p(Y_i|\beta_i^{(j)})$},
+            nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=3}]
+          \addplot[fill=BaseColor!50, draw=BaseColor] coordinates {(0,-1.231) (1,0.619) (2,0.691) (3,0.691)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize voxel of (1/2): $\beta_i^{(j)} = 0.15$, $0.312$, $0.350$, $0.350$ -- each step goes up\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} freeze the soft labels, and the hard nonlinear MAP problem becomes a linear system.}
 \end{frame}
 
 
 \subsection{Results}
 
+%> Key point: on a real brain MRI, adaptive segmentation clearly beats conventional segmentation.
+%>
+%> Walk through the four panels: (a) input brain image; (b) conventional (ML) segmentation, with errors where the
+%> bias is strong; (c) the estimated bias field, smooth over the image; (d) adaptive segmentation, much cleaner.
+%> Point to areas where (b) and (d) differ (courtesy W. Wells).
 \begin{frame}
   \frametitle{Results}
 
@@ -379,6 +1195,11 @@
 \end{frame}
 
 
+%> Key point: the improvement is visible in 3-D surface renderings.
+%>
+%> Walk through: (a) gray matter surface of the same data; (b) white matter surface from the conventional
+%> algorithm, fragmented; (c) white matter surface from adaptive segmentation, much more complete and coherent
+%> (courtesy W. Wells).
 \begin{frame}
   \frametitle{Results \cont}
 
@@ -401,6 +1222,10 @@
 \end{frame}
 
 
+%> Key point: the estimated bias field can also be used to correct the image itself.
+%>
+%> Walk through: (a) MRI with bias field; (b) the computed bias field (shown within the brain region); (c) the
+%> image corrected within the brain region (courtesy W. Wells).
 \begin{frame}
   \frametitle{Results \cont}
 
@@ -408,15 +1233,15 @@
     \centering
     \subfloat[]{
       \label{bias-a}
-      \includegraphics[width=.3\linewidth]{\pngdir/MRIBrainBias.\png}
+      \includegraphics[width=.3\linewidth,height=.47\textheight,keepaspectratio]{\pngdir/MRIBrainBias.\png}
     }
     \subfloat[]{
       \label{bias-b}
-      \includegraphics[width=.3\linewidth]{\pngdir/MRIBrainBiasField.\png}
+      \includegraphics[width=.3\linewidth,height=.47\textheight,keepaspectratio]{\pngdir/MRIBrainBiasField.\png}
     }
     \subfloat[]{
       \label{bias-c}
-      \includegraphics[width=.3\linewidth]{\pngdir/MRIBiasCorrected.\png}
+      \includegraphics[width=.3\linewidth,height=.47\textheight,keepaspectratio]{\pngdir/MRIBiasCorrected.\png}
     }
     \caption{\footnotesize MRI image with bias field \subref{bias-a}, computed bias field \subref{bias-b} and image corrected at the brain region \subref{bias-c} (Courtesy of W. Wells).}
   \end{figure}
@@ -425,6 +1250,13 @@
 
 \subsection{Model Extensions}
 
+%> Key point: limitations of the original method and how later work extended it.
+%>
+%> Walk through the drawbacks (one per step): the brain must first be extracted from the whole data set;
+%> neighborhoods of voxels are not used; the model is purely intensity-based. Then the extensions: atlases give
+%> spatial probability maps of the tissue classes; a vector space on probabilistic atlases gives shape models;
+%> Markov random fields model neighborhood relations; everything is put into one Bayesian model that is again
+%> solved with EM.
 \begin{frame}
   \frametitle{Model Extensions}
 
@@ -448,13 +1280,126 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 2 min; both parts about 4 min): Markov random fields as a prior on label images.
+%>
+%> Walk through: p(Γ) judges each voxel alone, but tissue forms connected regions. Potts model (1952; for K = 2 the
+%> Ising model, 1925): the probability of a label image decreases by a factor e^(−λ) for every pair of neighbors
+%> (4-neighborhood in 2-D) with different labels. Example: flipping the center of an all-CSF 3 × 3 patch to GM
+%> creates 4 disagreeing pairs (red lines in the figure), a factor e^(−4) = 0.018 for λ = 1.
+%>
+%> Punchline: likely label images consist of few, large regions with short borders.
+\begin{frame}[t,geekbreak]{\geekbreak}{Markov random fields (1/2) A prior on label images}
+
+  % 3x3 patch, 4-neighbourhood: all CSF -> 0 disagreeing pairs; centre flipped to GM -> 4 pairs: ratio e^{-4 lambda} = 0.018 (lambda = 1)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} $p(\Gamma)$ judges every voxel alone -- but tissue forms connected regions.
+        \item Labels $\Gamma_i\in\{1,\dots,K\}$ ($K$ classes), neighbours $i\sim j$ (4 in 2-D), strength $\lambda\ge 0$.
+          \structure{Potts model} (1952; $K = 2$: Ising, 1925):
+          \begin{displaymath}
+            p(\Gamma_1,\dots,\Gamma_n)\propto\exp\Big(-\lambda\sum_{i\sim j}[\Gamma_i\neq\Gamma_j]\Big)
+          \end{displaymath}
+        \item $[\cdot] = 1$ if true, else $0$: each disagreeing pair costs $e^{-\lambda}$; flipping a CSF
+          centre to GM: $4$ pairs, $\times\,e^{-4\lambda} = 0.018$ ($\lambda = 1$).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.55, font=\scriptsize]
+        \foreach \dx/\cc in {0/BaseColor, 4.4/PhilOrange} {
+          \foreach \x in {0,1,2} \foreach \y in {0,1,2} {
+            \ifnum\x<2 \draw[gray, thick] (\dx+\x,\y) -- (\dx+\x+1,\y); \fi
+            \ifnum\y<2 \draw[gray, thick] (\dx+\x,\y) -- (\dx+\x,\y+1); \fi
+          }
+          \foreach \x in {0,1,2} \foreach \y in {0,1,2} \fill[BaseColor] (\dx+\x,\y) circle (.26);
+          \fill[\cc] (\dx+1,1) circle (.28);
+        }
+        \foreach \x/\y in {4.4/1, 6.4/1, 5.4/0, 5.4/2} \draw[RWRed, ultra thick] (5.4,1) -- (\x,\y);
+        \fill[PhilOrange] (5.4,1) circle (.28);
+        \node[align=center] at (1,-1) {all CSF \\ $0$ pairs disagree};
+        \node[align=center] at (5.4,-1) {centre GM \\ \textcolor{RWRed}{$4$ pairs disagree}};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize \textcolor{BaseColor}{CSF}, \textcolor{PhilOrange}{GM}; lines: neighbour pairs $i\sim j$\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a label image is likely if it consists of few, large regions with short borders.}
+\end{frame}
+
+%> Optional Geek Break (continued): how the neighbors vote.
+%>
+%> Walk through: fix all labels except Γ_i; only the 4 pairs involving i change, so p(Γ_i = k | rest) is
+%> proportional to e^(λ n_k), with n_k the number of neighbors labeled k. Example: 3 CSF, 1 GM, 0 WM neighbors, λ =
+%> 1: e^3 : e^1 : e^0 gives 0.84, 0.11, 0.04. The bar chart shows this for λ = 0 (uniform, no vote) up to λ = 2
+%> (majority wins).
+%>
+%> In EM (mean field approximation) the counts become soft: n_k = sum of the neighbors' W, and the E-step
+%> multiplies e^(λ n_Γ) into the class likelihood. The exact E-step with an MRF is intractable, hence the
+%> approximation. Alternative: atlas priors p_i(Γ) that depend on the position, from a registered atlas.
+\begin{frame}[t,geekbreak]{\geekbreak}{Markov random fields (2/2) How the neighbours vote}
+
+  % 4 neighbours: n = (3 CSF, 1 GM, 0 WM); p(k) = e^{lambda n_k} / sum: lambda = 0: 1/3 each;
+  % 0.5: 0.63/0.23/0.14; 1: 0.84/0.11/0.04; 2: 0.98/0.02/0.00 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Markov property:} fix all labels but $\Gamma_i$ -- only the 4 pairs with $i$ change.
+          $n_k$: number of neighbours with label $k$:
+          \begin{displaymath}
+            p(\Gamma_i = k\,|\,\text{all others})\propto e^{-\lambda(4-n_k)}\propto e^{\lambda n_k}
+          \end{displaymath}
+        \item 3 CSF, 1 GM, 0 WM, $\lambda = 1$: $e^3 : e^1 : e^0$ $\Rightarrow$ $0.84$, $0.11$, $0.04$.
+        \item \structure{E-step} (mean field): $n_k = \sum_{j\sim i}W_{jk}$ (soft labels),
+          $W_{i\Gamma}\propto e^{\lambda n_\Gamma}\,\mathcal N(Y_i;\mu_\Gamma+\beta_i,\psi_\Gamma)$.
+        \item \structure{Atlas priors} instead: position-dependent $p_i(\Gamma)$ from a registered atlas.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.42]
+        \foreach \x/\y in {0/1, 2/1, 1/0, 1/2} \draw[gray, thick] (1,1) -- (\x,\y);
+        \fill[BaseColor] (0,1) circle (.28); \fill[BaseColor] (1,2) circle (.28);
+        \fill[BaseColor] (2,1) circle (.28); \fill[PhilOrange] (1,0) circle (.28);
+        \draw[very thick, black, fill=white] (1,1) circle (.32);
+        \node[font=\tiny] at (1,1) {$?$};
+      \end{tikzpicture}\\
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=3.4cm, ybar, bar width=5pt, axis lines=left, ymin=0, ymax=1.3,
+            symbolic x coords={0,0.5,1,2}, xtick=data, ytick={0,0.5,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize strength $\lambda$}, ylabel={\scriptsize $p(\Gamma_i = k\,|\,\cdot)$},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.5,1)}, anchor=north, legend columns=3},
+            area legend,
+            enlarge x limits=0.18]
+          \addplot[fill=BaseColor!70, draw=BaseColor] coordinates {(0,0.333) (0.5,0.629) (1,0.844) (2,0.980)};
+          \addplot[fill=PhilOrange!70, draw=PhilOrange] coordinates {(0,0.333) (0.5,0.231) (1,0.114) (2,0.018)};
+          \addplot[fill=NatGreen!70, draw=NatGreen] coordinates {(0,0.333) (0.5,0.140) (1,0.042) (2,0.002)};
+          \legend{CSF, GM, WM}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $\lambda = 0$: no vote (uniform); large $\lambda$: majority wins\par}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} priors can encode \emph{where} (atlas) and \emph{with whom} (MRF) a tissue appears --
+    EM stays the same skeleton.}
+\end{frame}
+
+
+%> Key point: result of an extended, atlas-based EM segmentation: segmentation of the thalamus and caudate
+%> (courtesy K. Pohl).
+%>
+%> These deep gray matter structures are hard to separate by intensity alone; the spatial prior from the atlas
+%> makes it possible, while the EM skeleton stays the same.
 \begin{frame}
   \frametitle{Model Extensions \cont}
 
   Result using an extended model:
 
   \begin{figure}
-    \includegraphics[width=.8\linewidth]{\pngdir/MRIBrainAtlasSegmentation.\png}
+    \includegraphics[width=.8\linewidth,height=.56\textheight,keepaspectratio]{\pngdir/MRIBrainAtlasSegmentation.\png}
     \caption{\footnotesize MRI segmentation of the thalamus and caudate using an atlas-based EM segmentation algorithm (Courtesy of K. Pohl).}
   \end{figure}
 \end{frame}
@@ -462,6 +1407,8 @@
 
 \subsection{Lessons Learned}
 
+%> Summarize: a Bayesian approach to MRI segmentation; the bias field is estimated jointly with the tissue classes;
+%> the non-linear problem is solved iteratively with EM; atlases improve the results further.
 \begin{frame}
   \frametitle{Lessons Learned}
  
@@ -477,6 +1424,8 @@
 
 \subsection{Further Readings}
 
+%> Point to the readings: Wells et al. (1996) is the original adaptive segmentation paper; Jäger and Hornegger
+%> (2009) address the intensity standardization problem mentioned in the introduction.
 \begin{frame}
   \frametitle{Further Readings}
  
@@ -492,6 +1441,8 @@
 \end{frame}
 
 
+%> Readings for the extensions: Pohl et al. (MICCAI 2005) unify registration, segmentation and intensity
+%> correction; Pohl et al. (2007) define a vector space on probabilistic atlases via the logarithm of odds.
 \begin{frame}
   \frametitle{Further Readings \cont}
 
@@ -512,6 +1463,10 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these as exam preparation. Short answers if asked: labels and bias field are estimated jointly because
+%> each is easy given the other; E-step = posterior tissue probabilities W_iΓ for the current bias; M-step = bias
+%> field H R-bar, a smoothed residual; the updates come from setting the gradient of the log posterior to zero with
+%> the weights fixed.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

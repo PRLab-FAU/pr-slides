@@ -1,32 +1,47 @@
+%> This chapter is a refresher on unconstrained optimization: convexity, descent methods, line search, gradient
+%> descent, steepest descent in different norms (coordinate descent, preconditioning) and Newton's method. Almost
+%> every classifier in this lecture is trained by minimizing a (preferably convex) function, so these tools are used
+%> throughout.
 \section{Optimization}
 
 \subsection{Motivation}
 
+%> Key point: optimization is the engine behind pattern recognition and machine learning; here we focus on
+%> gradient-based methods for differentiable, (nearly) convex problems.
+%>
+%> Walk through the bullets: training a classifier almost always means minimizing a loss. Optimization has many
+%> flavors (discrete and combinatorial, genetic algorithms, gradient descent, constrained and unconstrained, linear
+%> programming, convex optimization). This chapter treats the unconstrained, differentiable case; constraints
+%> (Lagrangian, duality, KKT) follow in Optimization II. Last bullet: discrete, combinatorial or genetic methods can
+%> handle highly non-convex problems, but they are much more expensive.
 \begin{frame}
   \frametitle{Motivation}
 
   \begin{itemize}
     \item Optimization is crucial for many solutions in pattern recognition, \\
       pattern analysis, machine learning, artificial intelligence, etc. \\[.25cm]
-    \item Optimization has many faces: 
-      \begin{itemize}
-        \item discrete optimization,
-        \item combinatorial optimization,
-        \item genetic algorithms,
-        \item gradient descent,
-        \item unconstrained and constrained optimization,
-        \item linear programming,
-        \item convex optimization, etc. \\[.25cm]
-      \end{itemize}
+    \item Optimization has many faces: discrete and combinatorial optimization, genetic algorithms,
+      gradient descent, unconstrained and constrained optimization, linear programming, convex
+      optimization, etc. \\[.25cm]
     \item There is no lecture on pattern recognition without a \\
       refresher course on optimization techniques. \\[.25cm]
-    \item Each researcher has his own favorite optimization algorithm.
+    \item \structure{Here:} gradient-based methods for differentiable, (nearly) convex problems. Discrete,
+      combinatorial and genetic methods also handle highly non-convex problems, but at a much higher cost.
   \end{itemize}
 \end{frame}
 
 
 \subsection{Unconstrained Optimization}
 
+%> Key point: definition of a convex function -- the function value at any point between x and y is at most the
+%> corresponding weighted average of the function values.
+%>
+%> Step 1: the definition. The domain must be a convex set, and for all x, y and θ ∈ [0, 1], f(θx + (1-θ)y) ≤ θf(x) +
+%> (1-θ)f(y). The left side is f evaluated on the line segment between x and y, the right side is the chord between
+%> the two function values. Step 2: f is concave if -f is convex. Step 3: geometric interpretation: the chord between
+%> (x, f(x)) and (y, f(y)) lies above (or on) the graph. The next slide shows this.
+%>
+%> Pitfall: some students mix up convex and concave; "convex = bowl, holds water" helps.
 \begin{frame}
   \frametitle{Convexity}
 
@@ -52,6 +67,71 @@
 \end{frame}
 
 
+%> Key point: convex means every chord lies above the graph, and for convex functions every local minimum is global.
+%>
+%> Step 1, left plot: a convex parabola. The blue chord connects the points at x and y; at the intermediate point θx +
+%> (1-θ)y (θ = 0.4) the orange segment is the gap between chord and graph, which is ≥ 0. The green dot is the minimum.
+%> Step 2, right plot: f(x) = x⁴ - 3x² + x. The red chord from x = -1 to x = 1 runs below the graph, so f is not
+%> convex. It has a global minimum (green, near x = -1.3) and a local minimum (orange, near x = 1.13) -- a descent
+%> method started on the right gets trapped in the local one. Step 3: for convex f every local minimum is a global
+%> minimum, which is the main reason we like convex problems. Also define a convex set: it contains the line segment
+%> between any two of its points (needed for the domain in the definition).
+\begin{frame}
+  \frametitle{Convexity \cont}
+  \demolink{11_optimization}{convexity}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=4cm, xmin=-3, xmax=3, ymin=0.5, ymax=3.6,
+            axis lines=left, xtick={-2.5,0.2,2}, xticklabels={$x$,$\theta x+(1-\theta)y$,$y$},
+            ytick=\empty, tick label style={font=\tiny}, title={\scriptsize convex},
+            title style={yshift=-6pt}, samples=101, domain=-3:3]
+          \addplot[very thick, black] {0.3*x^2+0.2*x+1};
+          \addplot[thick, BaseColor, mark=*, mark size=1.3pt] coordinates {(-2.5,2.375) (2,2.6)};
+          \draw[very thick, PhilOrange] (axis cs:0.2,1.052) -- (axis cs:0.2,2.51);
+          \draw[gray, dotted] (axis cs:0.2,0.5) -- (axis cs:0.2,1.052);
+          \addplot[only marks, mark=*, mark size=1.3pt, PhilOrange] coordinates {(0.2,1.052) (0.2,2.51)};
+          \addplot[only marks, mark=*, mark size=2pt, NatGreen] coordinates {(-0.3333,0.9667)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=4cm, xmin=-2, xmax=2, ymin=-4, ymax=3,
+            axis lines=left, xtick={-1,1}, ytick=\empty, tick label style={font=\tiny},
+            title={\scriptsize non-convex: $x^4-3x^2+x$}, title style={yshift=-6pt},
+            samples=121, domain=-2:2]
+          \addplot[very thick, black] {x^4-3*x^2+x};
+          \addplot[thick, red, mark=*, mark size=1.3pt] coordinates {(-1,-3) (1,-1)};
+          \addplot[only marks, mark=*, mark size=2pt, NatGreen] coordinates {(-1.301,-3.514)};
+          \addplot[only marks, mark=*, mark size=2pt, PhilOrange] coordinates {(1.131,-1.070)};
+          \node[font=\tiny, NatGreen, anchor=north] at (axis cs:-1.301,-3.6) {global min.};
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:1.2,-1.3) {local min.};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \small
+  \begin{itemize}
+    \item Left: the blue chord lies above the graph; the orange gap is
+      $\theta f(\vec x)+(1-\theta)f(\vec y)-f(\theta\vec x+(1-\theta)\vec y)\geq 0$ (here $\theta=0.4$) \pause
+    \item Right: the red chord runs below the graph $\Rightarrow$ not convex, a local minimum can trap the search \pause
+    \item \structure{Convex $f$ $\Rightarrow$ every local minimum is a global minimum}
+    \item A set is \structure{convex} if it contains the line segment between any two of its points
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: the unconstrained problem: find x* = argmin over x of a convex, twice differentiable f: R^d → R.
+%>
+%> Walk through: we assume convexity so that a local minimum is global. The gray remark: once differentiable is enough
+%> for gradient methods; twice differentiable lets us use second derivatives (curvature), as in Newton's method at the
+%> end of the chapter. Step 2: the problem statement; x* denotes the optimal point. No constraints yet -- every x ∈
+%> R^d is allowed.
 \begin{frame}
   \frametitle{Unconstrained Optimization}
  
@@ -62,7 +142,9 @@
     f: \real^d \rightarrow \real
   \end{displaymath}
 
-  that is twice differentiable. \\[.25cm] \pause
+  that is twice differentiable. \\
+  {\small\textcolor{gray}{(Once differentiable is enough for gradient methods; twice lets us also use the
+  curvature, i.\,e.\ the second derivatives: Newton's method.)}} \\[.25cm] \pause
 
   The unconstrained optimization problem is just the solution of the\\
   minimization problem
@@ -75,11 +157,17 @@
 \end{frame}
 
 
+%> Key point: for a convex differentiable function, ∇f(x*) = 0 is necessary AND sufficient for a minimum.
+%>
+%> For general functions a zero gradient is only necessary (it could be a maximum, a saddle point or a local minimum).
+%> For convex functions it is also sufficient, because every tangent plane lies below the function (shown in the next
+%> Geek Break). In simple cases (least squares) we can solve ∇f = 0 in closed form; in general we need iterative
+%> methods, which are the rest of this chapter.
 \begin{frame}
   \frametitle{Unconstrained Optimization \cont}
   
   For this particular family of functions, a necessary and sufficient condition \\
-  for the  minumum are the zero-crossings of the function's gradient:
+  for the  minimum are the zero-crossings of the function's gradient:
   
   \begin{displaymath}
     \nabla f(\vec x^*) = \vec 0.
@@ -87,6 +175,225 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for all four "Spotting convexity" slides; if time is short, skip all four -- the
+%> main line continues with the iterative scheme).
+%>
+%> Key point: a differentiable f is convex if and only if every tangent plane lies below the graph: f(y) ≥ f(x) +
+%> ∇f(x)^T (y - x) for all x, y.
+%>
+%> Walk through: why here -- ∇f(x*) = 0 is sufficient only for convex f, and the definition is tedious to check. The
+%> tangent test: the right-hand side is the tangent plane at x. If the gradient at x* is zero, the tangent plane is
+%> flat, so f(y) ≥ f(x*) for every y: x* is a global minimum. Top plot: convex parabola, orange tangent at x_0 stays
+%> below, green flat tangent at x* is a global lower bound. Bottom plot: x⁴ - 3x² + x; the flat tangent at the local
+%> minimum (red) cuts the graph near the global minimum, so this zero-gradient point is not a global minimum.
+\begin{frame}[t,geekbreak]{\geekbreak}{Spotting convexity (1/4) The tangent test}
+
+  % f(x) = 0.3 x^2 + 0.2 x + 1 (left plot of "Convexity (cont.)"): tangent at x_0 = 1.5: f = 1.975, f' = 1.1;
+  % minimum x^* = -1/3, f^* = 0.967. g(x) = x^4 - 3x^2 + x: local minimum x = 1.131, g = -1.070; global minimum -1.301, g = -3.514
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} $\nabla f(\vec x^*) = \vec 0$ is \emph{sufficient} only for convex $f$ -- and
+              the definition (all $\vec x,\vec y,\theta$) is tedious to check.
+        \item \structure{Tangent test} for differentiable $f:\real^d\to\real$: $f$ is convex iff for all $\vec x,\vec y\in\real^d$
+              \begin{displaymath}
+                f(\vec y)\;\geq\; \underbrace{f(\vec x)+\nabla f(\vec x)^T(\vec y-\vec x)}_{\text{tangent plane at }\vec x}
+              \end{displaymath}
+              with the gradient $\nabla f(\vec x)\in\real^d$ (vector of slopes)
+        \item At $\nabla f(\vec x^*) = \vec 0$ the tangent is flat: $f(\vec y)\geq f(\vec x^*)$ for \emph{every} $\vec y$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=3.1cm, xmin=-3, xmax=3, ymin=0.3, ymax=3.6, axis lines=left,
+            xtick={-0.333,1.5}, xticklabels={$x^*$,$x_0$}, ytick=\empty, tick label style={font=\tiny},
+            title={\scriptsize convex: tangents stay below}, title style={yshift=-7pt}, samples=60, domain=-3:3]
+          \addplot[very thick, black] {0.3*x^2+0.2*x+1};
+          \addplot[thick, PhilOrange, domain=-0.6:3] {1.975+1.1*(x-1.5)};
+          \addplot[thick, NatGreen!70!black, domain=-3:3] {0.9667};
+          \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(1.5,1.975)};
+          \addplot[only marks, mark=*, mark size=1.4pt, NatGreen!70!black] coordinates {(-0.333,0.9667)};
+        \end{axis}
+      \end{tikzpicture}\\[-.05cm]
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=3.1cm, xmin=-2, xmax=2, ymin=-4, ymax=3, axis lines=left,
+            xtick={-1.301,1.131}, xticklabels={global,local}, ytick=\empty, tick label style={font=\tiny},
+            title={\scriptsize $x^4-3x^2+x$: flat tangent cuts the graph}, title style={yshift=-7pt},
+            samples=121, domain=-2:2]
+          \addplot[very thick, black] {x^4-3*x^2+x};
+          \addplot[thick, RWRed, domain=-2:2] {-1.070};
+          \addplot[only marks, mark=*, mark size=1.4pt, RWRed] coordinates {(1.131,-1.070)};
+          \addplot[only marks, mark=*, mark size=1.4pt, NatGreen!70!black] coordinates {(-1.301,-3.514)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} for a convex $f$ every tangent is a lower bound -- a flat one proves the global minimum.}
+\end{frame}
+
+%> Optional Geek Break, part 2: the curvature test.
+%>
+%> Key point: a twice differentiable f is convex if and only if its second derivative (Hessian) is positive
+%> semi-definite everywhere.
+%>
+%> Walk through: in 1-D, f''(x) ≥ 0 everywhere. Example x⁴ - 3x² + x: f''(x) = 12x² - 6 is negative for |x| < 0.71
+%> (red shaded region, the graph curves down there), so f is not convex. In d dimensions the Hessian collects all
+%> second derivatives; the curvature along a direction u is u^T ∇²f(x) u, and convexity means this is ≥ 0 for every u,
+%> i.e. the Hessian is positive semi-definite. Example: least squares ‖Ax - b‖₂² has Hessian 2A^T A, and u^T (2A^T A)
+%> u = 2‖Au‖₂² ≥ 0, so least squares is convex.
+\begin{frame}[t,geekbreak]{\geekbreak}{Spotting convexity (2/4) The curvature test}
+
+  % g(x) = x^4 - 3x^2 + x: g''(x) = 12 x^2 - 6 < 0 for |x| < 0.707 (shaded)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item 1-D: $f$ is convex iff it curves upwards everywhere, $f''(x)\geq 0$ \\
+              e.\,g.\ $x^4-3x^2+x$: $f''(x) = 12x^2-6 < 0$ for $|x| < 0.71$ $\Rightarrow$ not convex
+        \item $d$-D: the \structure{Hessian} $\nabla^2 f(\vec x)\in\real^{d\times d}$ holds all second derivatives
+              $\frac{\partial^2 f}{\partial x_j\partial x_k}$. The curvature along a direction $\vec u\in\real^d$ is
+              $\vec u^T\nabla^2 f(\vec x)\,\vec u$; convex iff this is $\geq 0$ for all $\vec u$, written
+              $\nabla^2 f(\vec x)\succeq 0$ (\structure{positive semi-definite})
+        \item Example: least squares $\|\mat A\vec x-\vec b\|_2^2$, $\mat A\in\real^{m\times d}$, $\vec b\in\real^m$:
+              Hessian $2\mat A^T\mat A$, and
+              $\vec u^T(2\mat A^T\mat A)\vec u = 2\|\mat A\vec u\|_2^2\geq 0$ $\Rightarrow$ convex
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.6cm, xmin=-2, xmax=2, ymin=-4, ymax=3, axis lines=left,
+            xtick={-0.707,0.707}, xticklabels={$-0.71$,$0.71$}, ytick=\empty, tick label style={font=\tiny},
+            samples=121, domain=-2:2]
+          \fill[RWRed!15] (axis cs:-0.707,-4) rectangle (axis cs:0.707,3);
+          \addplot[very thick, black] {x^4-3*x^2+x};
+          \node[font=\tiny, RWRed, align=center] at (axis cs:0,2.2) {$f'' < 0$:\\curves down};
+          \node[font=\tiny, NatGreen!70!black, align=center] at (axis cs:-1.45,1.6) {$f'' > 0$};
+          \node[font=\tiny, NatGreen!70!black, align=center] at (axis cs:1.3,1.6) {$f'' > 0$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize one region of downward curvature is enough to break convexity}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} convex = curvature $\geq 0$ in every direction -- a sign check on one matrix.}
+\end{frame}
+
+%> Optional Geek Break, part 3: prove convexity by construction.
+%>
+%> Key point: most losses in pattern recognition are built from a few convex pieces with rules that preserve
+%> convexity.
+%>
+%> Walk through the four rules: (1) affine functions and all norms are convex (triangle inequality plus homogeneity,
+%> see Norms). (2) Non-negative weighted sums of convex functions are convex, e.g. ridge regression: squared error
+%> plus (λ/2)‖θ‖₂² with λ ≥ 0. (3) The pointwise maximum of convex functions is convex: the plot shows the hinge
+%> max(0, 1 - z) as the upper envelope of the two lines 0 and 1 - z (gray dashed). (4) Plugging an affine map into a
+%> convex function keeps convexity: z = y(α^T x + α_0) is affine in (α, α_0), so the SVM hinge loss in the next
+%> chapter is convex in the parameters.
+%>
+%> Pitfall: the minimum of convex functions is in general not convex (e.g. the minimum of two shifted parabolas has
+%> two valleys).
+\begin{frame}[t,geekbreak]{\geekbreak}{Spotting convexity (3/4) Building blocks}
+
+  % hinge: max(0, 1 - z) = upper envelope of the two affine functions 0 and 1 - z
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      Most PR losses are assembled from a few convex pieces -- and these rules keep convexity:
+      \begin{enumerate}
+        \item \structure{Affine functions} $\vec a^T\vec x+b$ and every \structure{norm} $\|\vec x\|$
+              (triangle inequality + homogeneity, see \emph{Norms})
+        \item \structure{Sums with weights $\geq 0$}: ridge
+              $\frac12\|\mat X\vec\theta-\vec y\|_2^2+\frac\lambda2\|\vec\theta\|_2^2$, $\lambda\geq 0$
+        \item \structure{Maximum} of convex functions: the upper envelope, e.\,g.\ the hinge $\max(0, 1-z)$
+        \item \structure{Plug in an affine map}: $z = y\,(\vec\alpha^T\vec x+\alpha_0)$ is affine in
+              $(\vec\alpha,\alpha_0)$ $\Rightarrow$ the SVM loss of the next chapter is convex
+      \end{enumerate}
+      Careful: the \emph{minimum} of convex functions is in general not convex.
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.4cm, xmin=-1.5, xmax=3, ymin=-1.6, ymax=2.6, axis lines=middle,
+            xtick={1}, ytick={1}, tick label style={font=\tiny}, xlabel={\scriptsize $z$},
+            xlabel style={anchor=north west}, samples=2, domain=-1.5:3]
+          \addplot[gray, thick, dashed] {1-x};
+          \addplot[gray, thick, dashed] {0};
+          \addplot[PhilOrange, ultra thick, samples=50] {max(0,1-x)};
+          \node[font=\tiny, gray, anchor=north east] at (axis cs:2.2,-1.1) {$1-z$};
+          \node[font=\tiny, gray, anchor=south] at (axis cs:2.4,0.05) {$0$};
+          \node[font=\tiny, PhilOrange, anchor=west] at (axis cs:-0.3,2.2) {$\max(0,1-z)$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the upper envelope of two lines has no downward bend}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} prove convexity by construction -- check the pieces, not the definition.}
+\end{frame}
+
+%> Optional Geek Break, part 4: Jensen's inequality.
+%>
+%> Key point: read θ and 1 - θ as probabilities: for convex f, f(E[x]) ≤ E[f(x)]; for concave f the inequality flips.
+%>
+%> Walk through: with n points x_i and probabilities p_i the definition generalizes to f(Σ p_i x_i) ≤ Σ p_i f(x_i).
+%> Example f(x) = x² with x ∈ {1, 3}, each with probability ½: f(E[x]) = f(2) = 4 ≤ 5 = (1 + 9)/2 = E[f(x)]. For the
+%> concave log: log E[x] = log 2 ≈ 0.69 (orange dot on the curve) ≥ E[log x] = (0 + 1.10)/2 ≈ 0.55 (blue dot on the
+%> chord). This inequality is the basis of the EM algorithm's guarantee later in the lecture (EM's guarantee in The EM
+%> Algorithm).
+\begin{frame}[t,geekbreak]{\geekbreak}{Spotting convexity (4/4) Jensen's inequality}
+
+  % log is concave: x in {1, 3} with probability 1/2 each: log E[x] = log 2 = 0.693, E[log x] = (0 + 1.099)/2 = 0.549
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Read $\theta$, $1-\theta$ in the definition as \structure{probabilities}. For $n$ points
+              $\vec x_i$ with probabilities $p_i\geq 0$, $\sum_i p_i = 1$:
+              \begin{displaymath}
+                f\Bigl(\sum_i p_i\vec x_i\Bigr)\leq\sum_i p_i f(\vec x_i), \quad\text{i.\,e.}\quad f(E[\vec x])\leq E[f(\vec x)]
+              \end{displaymath}
+        \item Example $f(x) = x^2$, $x\in\{1,3\}$ with $p = \frac12$ each: $f(E[x]) = 4\leq 5 = E[f(x)]$
+        \item Concave $f$ flips it: $\log E[x]\geq E[\log x]$ -- the bound behind
+              EM (see \emph{EM's guarantee (1/3)} in \emph{The EM Algorithm})
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.4cm, xmin=0.5, xmax=3.5, ymin=-0.7, ymax=1.4, axis lines=left,
+            xtick={1,2,3}, ytick={0,0.549,0.693}, yticklabels={$0$,$0.55$,$0.69$},
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, samples=60, domain=0.5:3.5]
+          \addplot[very thick, black] {ln(x)};
+          \addplot[thick, BaseColor, mark=*, mark size=1.4pt] coordinates {(1,0) (3,1.0986)};
+          \draw[gray, dotted] (axis cs:2,-0.7) -- (axis cs:2,0.693);
+          \addplot[only marks, mark=*, mark size=1.6pt, PhilOrange] coordinates {(2,0.693)};
+          \addplot[only marks, mark=*, mark size=1.6pt, BaseColor] coordinates {(2,0.549)};
+          \node[font=\tiny, PhilOrange, anchor=south east] at (axis cs:2,0.72) {$\log E[x]$};
+          \node[font=\tiny, BaseColor, anchor=north west] at (axis cs:2.05,0.53) {$E[\log x]$};
+          \node[font=\tiny, anchor=west] at (axis cs:2.6,1.3) {$\log x$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the chord (expected value) lies below the concave curve}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} prove convexity once -- and every local optimizer becomes a global one.}
+\end{frame}
+
+
+%> Key point: most methods iterate x^(k+1) = g(x^(k)) from a starting point x^(0) and stop when the iterates no longer
+%> change.
+%>
+%> Step 1: the scheme -- initialization, then repeated application of an update function g. Step 2: termination when
+%> ‖x^(k+1) - x^(k)‖ < ε. Step 3: why this works for gradient steps: at the optimum the gradient is zero, so a step
+%> proportional to the gradient becomes small near x* and the iteration comes to rest by itself.
+%>
+%> Pitfall: a small step does not always mean we are close to the optimum -- the step-halving example a few slides
+%> later gets stuck far from x*. In practice one also checks the gradient norm or the decrease of f.
 \begin{frame}
   \frametitle{Unconstrained Optimization \cont}
 
@@ -104,13 +411,24 @@
   \begin{displaymath}
     \|\vec x^{(k+1)} - \vec x^{(k)}\| < \epsilon,
   \end{displaymath}
-  
-  i.\,e.\ no further significant change.
+
+  i.\,e.\ no further significant change. \\[.3cm] \pause
+
+  {\small Why this works for gradient steps: since $\nabla f(\vec x^*)=\vec 0$, a step proportional to the gradient
+  shrinks to zero near the optimum -- the iteration comes to rest by itself.}
 \end{frame}
 
 
 \subsection{Descent Methods}
 
+%> Key point: descent methods update x^(k+1) = x^(k) + t^(k) Δx^(k) with a search direction Δx and a step length t,
+%> and require that f decreases.
+%>
+%> Step 1: the update and the meaning of the symbols: Δx^(k) ∈ R^d is the search direction, t^(k) the step length in
+%> iteration k. Step 2: we expect f(x^(k+1)) < f(x^(k)) unless we are already at the optimum. For this the direction
+%> must make an acute angle with the negative gradient: ∇f(x^(k))^T Δx^(k) < 0 (for convex f this is necessary,
+%> because f is above its tangent; for small t it is also sufficient by Taylor). The next slide shows this
+%> geometrically.
 \begin{frame}
 
   \frametitle{Descent Methods}
@@ -140,6 +458,60 @@
 \end{frame}
 
 
+%> Key point: every direction within 90 degrees of -∇f is a descent direction; -∇f is just one choice.
+%>
+%> Walk through the figure: gray ellipses are level sets of f, the minimum x* is the green dot. At x^(k) the gradient
+%> (orange) is perpendicular to the level set (the dashed line is the tangent of the level set). The shaded half-plane
+%> contains all directions with ∇f^T Δx < 0; both blue arrows (-∇f and another one) decrease f for small enough t.
+%> Step 2: the red arrow points into the other half-plane, an ascent direction. Note that -∇f does not point at x*
+%> here; the direction of steepest descent depends on how we measure step lengths (norm), which is discussed in
+%> Steepest Descent Methods.
+\begin{frame}
+  \frametitle{Descent Directions}
+  \demolink{11_optimization}{descent-directions}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.95, >=stealth, lab/.style={font=\scriptsize}]
+        \begin{scope}
+          \clip (2,1) circle (1.5);
+          \fill[BaseColor!12] (3.61,.195) -- (.39,1.805) -- (-1,-1) -- (3,-2) -- cycle;
+        \end{scope}
+        \foreach \c in {1,2.5,5,8,11}
+          \draw[gray] (0,0) ellipse ({sqrt(\c)} and {sqrt(\c)/2});
+        \fill[NatGreen] (0,0) circle (2pt) node[below,lab,black]{$\vec x^*$};
+        \draw[thick,dashed] (3.61,.195) -- (.39,1.805);
+        \draw[->,very thick,PhilOrange] (2,1) -- (2.537,2.073) node[above,lab]{$\nabla f(\vec x^{(k)})$};
+        \draw[->,very thick,BaseColor] (2,1) -- (1.419,-.163) node[below,lab]{$-\nabla f$};
+        \draw[->,very thick,BaseColor] (2,1) -- (2.619,-.143);
+        \draw[->,very thick,red] (2,1) -- (1.381,2.143);
+        \fill (2,1) circle (1.6pt);
+        \node[lab,anchor=east] at (1.9,1.0) {$\vec x^{(k)}$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item The gradient is perpendicular to the level set through $\vec x^{(k)}$ (dashed: tangent) \\[.15cm]
+        \item Shaded half-plane: $\nabla f(\vec x^{(k)})^T\Delta\vec x<0$ -- every direction within $90^\circ$ of
+          $-\nabla f$ decreases $f$ for small $t$ (first order Taylor) \\[.15cm] \pause
+        \item Red: an ascent direction \\[.15cm]
+        \item $-\nabla f$ is not the only choice: the \structure{steepest} descent direction depends on the norm
+          (see \emph{Steepest Descent Methods} below)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the second-order Taylor approximation of f along a direction: f(x + tΔx) ≈ f(x) + t ∇f(x)^T Δx + ½ t²
+%> Δx^T ∇²f(x) Δx.
+%>
+%> Explain the three terms: current value, linear term (directional derivative times t; negative for a descent
+%> direction), and quadratic term with the Hessian (curvature along Δx). The linear term explains why descent
+%> directions work for small t; the quadratic term explains why too large steps can fail (the curvature eventually
+%> wins), and minimizing the quadratic model gives Newton's method later.
 \begin{frame}
   \frametitle{Taylor Approximation}
  
@@ -153,6 +525,12 @@
 \end{frame}
 
 
+%> Key point: the generic descent algorithm: choose a direction, do a line search for the step length, update, repeat
+%> until the iterates stop changing.
+%>
+%> Walk through the pseudo code line by line. Line search means a 1-D optimization over t ≥ 0 along the ray x^(k) +
+%> tΔx^(k). Here it is written as an exact minimization (argmin over t); the next slides show that exact line search
+%> is rarely used and what happens with fixed or shrinking step lengths instead.
 \begin{frame}
   \frametitle{Descent Methods \cont}
   
@@ -175,6 +553,13 @@
 
 \subsection{Backtracking Line Search}
 
+%> Key point: the method needs a reasonable line search; exact line search (minimize f exactly along the ray) is
+%> rarely used in practice because it is too expensive.
+%>
+%> Exact line search solves t* = argmin over t ≥ 0 of f(x + tΔx), a full 1-D optimization problem in every iteration.
+%> Usually an approximate rule is enough -- a fixed step, or backtracking (Armijo), coming in a few slides. Numerical
+%> Recipes gives an overview of line search methods. Next: three examples with a fixed or shrinking step on the simple
+%> function f(x) = x²/2.
 \begin{frame}
   \frametitle{Line Search Methods}
 
@@ -191,26 +576,46 @@
 \end{frame}
 
 
+%> Key point: gradient descent with a fixed step t = 0.25 on f(x) = x²/2 converges, but slowly near the minimum.
+%>
+%> Walk through: the gradient is f'(x) = x, so the update is x^(k+1) = x^(k) - 0.25x^(k) = 0.75x^(k). Starting at
+%> x^(0) = 5, the first step has length 1.25; the steps shrink because the gradient shrinks. After 18 steps we are at
+%> x ≈ 0.028. Point out the typical shape: big progress first, then many small steps -- the same shape as a typical
+%> training loss curve.
 \begin{frame}
   \frametitle{Line Search Methods \cont}
+  \demolink{11_optimization}{step-size}
   
   \structure{Setting $t = 0.25$:}
   
+  % f(x) = x^2/2, x^(0) = 5, gradient f'(x) = x: x^(k+1) = 0.75 x^(k); first step 1.25, x^(18) = 0.028
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
+    \resizebox{!}{.5\textheight}{
         \input{\texfigdir/stepsize_example3.pstex_t}
     }
   \end{center}
+  \vspace{-.2cm}
+  {\small Step $t\,f'(x)=0.25\,x$: large far from the minimum ($1.25$ at $x^{(0)}=5$), tiny close to it -- the
+  typical loss curve: fast progress first, then many small steps ($x^{(18)}=0.028$).}
 \end{frame}
 
 
+%> Key point: a fixed step that is too large (t = 1.9) overshoots the minimum in every step; f still decreases, but
+%> slowly.
+%>
+%> The update is x^(k+1) = x^(k) - 1.9x^(k) = -0.9x^(k): the iterate jumps to the other side of the minimum and
+%> shrinks by only 10 percent per step, f by the factor 0.81. The 24 overlay steps add one iteration at a time (orange
+%> zig-zag between the two branches of the parabola) -- click through quickly. Remark: for this function any t > 2
+%> would diverge, since the factor 1 - t would then have absolute value > 1; t = 1 would jump to the minimum in one
+%> step.
 \begin{frame}
   \frametitle{Line Search Methods \cont}
   
-  \structure{Setting $t=1.9$:}
+  \structure{Setting $t=1.9$:} \ {\small $x^{(k+1)}=x^{(k)}-1.9\,x^{(k)}=-0.9\,x^{(k)}$: every step overshoots the
+  minimum; $f$ still drops, but only by the factor $0.81$ per step.}
   
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
+    \resizebox{!}{.58\textheight}{
       \alt<24->{
         \input{\texfigdir/stepsize_example1_24.pstex_t}
       }{\alt<23>{
@@ -265,24 +670,47 @@
 \end{frame}
 
 
+%> Key point: a step length that shrinks too fast (halved in every iteration, starting at 0.5) stops far away from the
+%> minimum.
+%>
+%> Walk through: x^(k+1) = (1 - t^(k)) x^(k) with t = 0.5, 0.25, 0.125, ... Starting at x = 5 the iterates get stuck
+%> at x ≈ 1.444, far from x* = 0. This is not a rounding issue: the step lengths sum to 0.5 + 0.25 + ... = 1, so the
+%> iterates can only travel a finite distance; the limit is 5 times the product of (1 - 2^(-j)) for j ≥ 1, i.e. 5 ·
+%> 0.289. Lesson: decreasing step sizes must not decrease too fast (in stochastic gradient descent one requires the
+%> sum of steps to diverge). This motivates an adaptive rule: backtracking.
 \begin{frame}
   \frametitle{Line Search Methods \cont}
   
   \structure{Setting $t^{(k+1)}= \frac{1}{2} t^{(k)}$ and starting with $t^{(0)} = 0.5$:}
   
+  % x^(k+1) = (1 - t^(k)) x^(k), x^(0) = 5: limit 5 * prod_{j>=1} (1 - 2^-j) = 5 * 0.2888 = 1.444 (data file: 1.44395)
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
+    \resizebox{!}{.5\textheight}{
         \input{\texfigdir/stepsize_example2.pstex_t}
     }
   \end{center}
+  \vspace{-.2cm}
+  {\small The iterates get stuck at $x\approx 1.444$, far from $x^*=0$. Not a rounding problem: the step lengths
+  sum up to $0.5+0.25+0.125+\dots=1$, so the iterates can only travel a finite distance --
+  $x^{(\infty)}=5\prod_{j\geq 1}(1-2^{-j})=5\cdot 0.289$.}
 \end{frame}
 
 
+%> Key point: backtracking line search in a picture -- accept a step length t once f(x + tΔx) lies below a relaxed
+%> version of the tangent line.
+%>
+%> Click through the six overlay steps: the black curve is f along the search direction as a function of t, starting
+%> at f(x) for t = 0. The orange line is the tangent f(x) + t ∇f(x)^T Δx: it predicts the decrease for small t, and
+%> for a convex f it always lies below the curve, so we cannot require that much decrease. The red line has a slope
+%> reduced by the factor α (0 < α < 0.5): f(x) + α t ∇f(x)^T Δx. All t where the black curve lies below the red line
+%> are acceptable (here roughly t between 0 and 0.9). The last step marks t = 1: the value of f on the curve lies
+%> above the red line, so t = 1 is rejected and backtracking multiplies t by β until it lands in the acceptable range.
 \begin{frame}
   \frametitle{Backtracking Line Search}
+  \demolink{11_optimization}{backtracking}
 
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
+    \resizebox{!}{.68\textheight}{
       \alt<6->{
         \input{\texfigdir/armijo6.pstex_t}
       }{\alt<5>{
@@ -301,6 +729,17 @@
 \end{frame}
 
 
+%> Key point: the Armijo (Armijo-Goldstein) backtracking rule: start with t = 1 and shrink t by β while the actual
+%> decrease is less than the fraction α of the predicted decrease.
+%>
+%> Walk through the algorithm: the while condition f(x + tΔx) > f(x) + α t ∇f(x)^T Δx means "not enough decrease";
+%> then t := βt. Step 1, first bullet: t ∇f^T Δx < 0 is the decrease predicted by the tangent; we accept t once f
+%> really drops by at least the fraction α of it. Step 2: no free lunch -- this is a loop inside the loop, and each
+%> trial costs one function evaluation, but usually far fewer than the iterations it saves.
+%>
+%> Small precision issue on the slide: α and β should be strictly inside the intervals (Boyd and Vandenberghe use 0 <
+%> α < 0.5 and 0 < β < 1); with β = 0 or β = 1 the loop does not work. Typical values: α between 0.01 and 0.3, β
+%> between 0.1 and 0.8.
 \begin{frame}
   \frametitle{Backtracking Line Search \cont}
 
@@ -309,17 +748,32 @@
   \begin{algorithmic}
     \STATE \structure{Input:} function $f$, search direction $\Delta\vec x$
     \STATE Initialize: $t:=1$
-    \STATE Select: $\alpha\in [0,0.5]$ and $\beta\in [0,1]$.
+    \STATE Select: $\alpha\in (0,0.5)$ and $\beta\in (0,1)$.
     \WHILE{$f(\vec x + t\Delta \vec x) > f(\vec x) +  \alpha t \cdot \nabla f(\vec x)^T\Delta\vec x$}
       \STATE $t := \beta t$
     \ENDWHILE
     \STATE \structure{Output:} $t$
   \end{algorithmic}
+
+  \vspace{.1cm}
+  {\small
+  \begin{itemize}
+    \item $t\,\nabla f(\vec x)^T\Delta\vec x<0$ is the decrease predicted by the tangent. Accept $t$ once $f$ really
+      drops by at least the fraction $\alpha$ of it; otherwise shrink $t$ by $\beta$. \pause
+    \item No free lunch: a loop inside the loop, each trial costs one evaluation of $f$ -- usually cheaper than the
+      iterations it saves.
+  \end{itemize}}
 \end{frame}
 
 
 \subsection{Gradient Descent Methods}
 
+%> Key point: the natural search direction is the negative gradient, Δx = -∇f(x).
+%>
+%> Step 1: the rule of thumb -- the negative gradient is the steepest descent direction. Step 2: the "But": this is
+%> only true if step lengths are measured with the Euclidean (L2) norm (Steepest Descent Methods, later), and -∇f does
+%> not point to the minimum in general (we saw this in Descent Directions; the narrow valley slide shows what it
+%> costs).
 \begin{frame}
   \frametitle{Gradient Descent Methods}
 
@@ -331,17 +785,26 @@
   \vspace{1cm}
 
   \structure{Rule of thumb:}\\[.15cm]
-  
-  The negative gradient is the steepest descent direction.
+
+  The negative gradient is the steepest descent direction. \\[.5cm] \pause
+
+  {\small But: it is steepest only when step lengths are measured with the $L_2$-norm
+  (see \emph{Steepest Descent Methods}), and it does not point to the minimum in general
+  (see \emph{Descent Directions} and \emph{Gradient Descent in a Narrow Valley}).}
 \end{frame}
 
 
+%> Key point: the gradient descent algorithm: the generic descent method with Δx = -∇f(x).
+%>
+%> Walk through briefly: input f and x^(0); repeat: direction = negative gradient, line search for t, update; stop
+%> when the Euclidean distance between successive iterates is below ε. In machine learning t is called the learning
+%> rate and is often fixed or scheduled instead of found by line search.
 \begin{frame}
   \frametitle{Gradient Descent Methods \cont}
 
   \begin{algorithmic}
     \STATE \structure{Input:} function $f$, initial estimate $\vec x^{(0)}$
-    \STATE intialize: $k:=0$
+    \STATE initialize: $k:=0$
     \REPEAT
       \STATE Set descent direction: $\Delta\vec x^{(k)}=- \nabla f(\vec x^{(k)}) $
       \STATE Line search (1-D optimization): $$t^{(k)}= \argmin_{t \geq 0}f(\vec x^{(k)}+t\cdot \Delta\vec x^{(k)})$$
@@ -355,14 +818,226 @@
   \end{algorithmic}
 \end{frame}
 
+
+%> Key point: in a narrow valley gradient descent zig-zags and converges slowly; Newton reaches the minimum of a
+%> quadratic in one step.
+%>
+%> Setup (read the small text): f(x) = ½ x^T Q x with Q = diag(1, 10), condition number κ = 10, start x^(0) = (10,
+%> 1)^T, exact line search with t = g^T g / (g^T Q g), where g is the gradient. The blue path is gradient descent:
+%> every step goes mostly across the valley. The orange arrow is Newton's method: one step to x*. Step 1 bullet: with
+%> exact line search the new gradient is perpendicular to the previous direction, which causes the zig-zag. Step 2
+%> bullet: each step multiplies the distance to x* by 9/11 and the error f - f* by (9/11)² ≈ 0.67; this start is the
+%> worst case.
+%>
+%> Transition: the following optional Geek Breaks explain where 9/11 comes from and why the condition number matters.
+\begin{frame}
+  \frametitle{Gradient Descent in a Narrow Valley}
+  \demolink{11_optimization}{gradient-descent}
+
+  \centering
+  \begin{tikzpicture}[scale=1.1, >=stealth, lab/.style={font=\scriptsize}]
+    \begin{scope}
+      \clip (-1.2,-1.25) rectangle (10.8,1.25);
+      \foreach \c in {4.44,9.9,22.09,49.29,110}
+        \draw[gray!70] (0,0) ellipse ({sqrt(\c)} and {sqrt(\c/10)});
+    \end{scope}
+    \draw[gray!50] (-1.2,0) -- (10.8,0);
+    \fill[NatGreen] (0,0) circle (2pt) node[below left,lab,black]{$\vec x^*$};
+    \draw[->,very thick,PhilOrange] (10,1) -- (0.1,0.01);
+    \node[lab,PhilOrange] at (5.2,.75) {Newton: one step};
+    \draw[thick,BaseColor] (10.000,1.000) -- (8.182,-0.818) -- (6.694,0.669) -- (5.477,-0.548) -- (4.481,0.448)
+      -- (3.666,-0.367) -- (3.000,0.300) -- (2.454,-0.245) -- (2.008,0.201);
+    \foreach \p in {(10.000,1.000),(8.182,-0.818),(6.694,0.669),(5.477,-0.548),(4.481,0.448),
+        (3.666,-0.367),(3.000,0.300),(2.454,-0.245),(2.008,0.201)}
+      \fill[BaseColor] \p circle (1.5pt);
+    \node[lab,anchor=west] at (10.05,1.05) {$\vec x^{(0)}$};
+    \node[lab,BaseColor,anchor=north] at (8.182,-.85) {$\vec x^{(1)}$};
+  \end{tikzpicture}
+
+  \vspace{.1cm}
+  {\small $f(\vec x)=\frac12\vec x^T\mat Q\vec x$, \ $\mat Q=\mbox{diag}(1,10)$, \ condition number $\kappa=10$, \
+  $\vec x^{(0)}=(10,1)^T$, exact line search $t^{(k)}=\frac{\vec g^T\vec g}{\vec g^T\mat Q\vec g}$}
+  \begin{itemize}
+    \small
+    \item With exact line search the new gradient is perpendicular to the old direction $\Rightarrow$ zig-zag \pause
+    \item Each step multiplies the \emph{iterate} (distance to $\vec x^*$) by $\frac{9}{11}$ and the
+      \emph{error} $f-f^*$ by $(\frac{9}{11})^2=0.67$ (this start is the worst case)
+  \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for all three "Narrow valleys" slides; if time is short skip them, the punchline
+%> of the third slide is the take-home message).
+%>
+%> Key point: the condition number κ = λ_max/λ_min of the Hessian measures how narrow the valley is.
+%>
+%> Walk through: near a minimum, f behaves like ½ x^T Q x with symmetric Q (the Hessian); its eigenvalues are the
+%> curvatures along the eigenvectors (link to PCA in Discriminant Analysis II). κ ≥ 1. Level sets are ellipses with
+%> axis ratio √κ. Figure: Q = diag(1, κ). For κ = 1 (left, circles) -∇f at the point (2, 0.6) points straight at x*;
+%> for κ = 10 (right, flat ellipses) the gradient is perpendicular to the flat ellipse and points across the valley,
+%> far from x*.
+\begin{frame}[t,geekbreak]{\geekbreak}{Narrow valleys (1/3) The condition number}
+
+  % f = 1/2 x^T Q x, level sets f = 0.5, 2, 4.5 (semi-axes sqrt(2c), sqrt(2c/kappa)); at x = (2, 0.6):
+  % kappa = 1: -grad = -(2, 0.6) points to 0;  kappa = 10: -grad = -(2, 6), misses 0 by far
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} which number predicts the zig-zag in \emph{Gradient Descent in a Narrow Valley}?
+        \item Model: $f(\vec x) = \frac12\vec x^T\mat Q\vec x$, $\vec x\in\real^d$, symmetric $\mat Q\in\real^{d\times d}$
+              (near a minimum: $\mat Q$ = Hessian) with eigenvalues $\lambda_{\min},\dots,\lambda_{\max} > 0$
+              = curvatures along the eigenvectors (see \emph{PCA: Spread on the Unit Circle} in \emph{Discriminant Analysis II})
+        \item \structure{Condition number}
+              $\kappa = \lambda_{\max}/\lambda_{\min}\geq 1$
+        \item Level sets: ellipses with axis ratio $\sqrt\kappa$. The gradient is perpendicular to them -- for
+              $\kappa\gg 1$ it points across the valley.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.4, >=stealth, font=\tiny]
+        \begin{scope}
+          \foreach \c in {0.5,2,4.5} \draw[gray!70] (0,0) ellipse ({sqrt(2*\c)} and {sqrt(2*\c)});
+          \fill[NatGreen!70!black] (0,0) circle (2.5pt);
+          \fill (2,0.6) circle (2pt);
+          \draw[->, very thick, BaseColor] (2,0.6) -- (0.2,0.06);
+          \node[align=center] at (0,-4.2) {$\kappa = 1$:\\aims at $\vec x^*$};
+          \node[anchor=south] at (0,3.1) {circles};
+        \end{scope}
+        \begin{scope}[xshift=7cm]
+          \begin{scope}
+            \clip (-3.2,-3.2) rectangle (3.2,3.2);
+            \foreach \c in {0.5,2,4.5} \draw[gray!70] (0,0) ellipse ({sqrt(2*\c)} and {sqrt(2*\c/10)});
+          \end{scope}
+          \fill[NatGreen!70!black] (0,0) circle (2.5pt);
+          \fill (2,0.6) circle (2pt);
+          \draw[->, very thick, BaseColor] (2,0.6) -- (1.4,-1.2);
+          \node[align=center] at (0,-4.2) {$\kappa = 10$:\\aims across};
+          \node[anchor=south] at (0,3.1) {flat ellipses};
+        \end{scope}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $\mat Q = \mathrm{diag}(1,\kappa)$, \ blue: $-\nabla f$ at the same point $(2,0.6)^T$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} $\kappa$ measures how much more the valley bends across than along.}
+\end{frame}
+
+%> Optional Geek Break, part 2: one step of gradient descent with exact line search, computed by hand.
+%>
+%> Walk through the four steps for Q = diag(1, κ) and the worst start x^(0) = (κ, 1)^T: (1) gradient g = Qx^(0) = (κ,
+%> κ)^T. (2) Exact line search t = g^T g / (g^T Q g) = 2κ² / (κ² + κ³) = 2/(1 + κ). (3) New point x^(1) = x^(0) - tg =
+%> r (κ, -1)^T with r = (κ - 1)/(κ + 1): the starting point mirrored and shrunk by r, so the zig-zag repeats forever.
+%> For κ = 10, r = 9/11. (4) Since f is quadratic, the error f - f* shrinks by r² per step; this start is the worst
+%> case (Kantorovich bound), other starts are faster. The plot shows r² against κ: 0.67 for κ = 10, 0.96 for 100,
+%> 0.996 for 1000 -- progress per step vanishes for large κ. Punchline: each step removes only about 4/κ of the error.
+\begin{frame}[t,geekbreak]{\geekbreak}{Narrow valleys (2/3) One step, computed}
+
+  % Q = diag(1, kappa), x^(0) = (kappa, 1): g = (kappa, kappa), t = 2/(1+kappa), x^(1) = r (kappa, -1), r = (kappa-1)/(kappa+1)
+  % kappa = 10: r = 0.818, r^2 = 0.669; kappa = 100: r^2 = 0.961; kappa = 1000: r^2 = 0.996
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      $\mat Q = \mathrm{diag}(1,\kappa)$, worst start $\vec x^{(0)} = (\kappa, 1)^T$, minimum $\vec x^* = \vec 0$:
+      \begin{enumerate}
+        \item Gradient $\vec g = \mat Q\vec x^{(0)} = (\kappa,\kappa)^T$
+        \item Exact line search $t = \frac{\vec g^T\vec g}{\vec g^T\mat Q\vec g} = \frac{2\kappa^2}{\kappa^2+\kappa^3}
+              = \frac{2}{1+\kappa}$
+        \item New point $\vec x^{(1)} = \vec x^{(0)}-t\,\vec g = r\,(\kappa,-1)^T$ with
+              $r = \frac{\kappa-1}{\kappa+1}$: the start, mirrored and shrunk by $r$ -- the zig-zag repeats forever
+        \item $f$ is quadratic: the error $f-f^*$ is multiplied by $r^2$ per step. This start is the worst case
+              (Kantorovich bound): never slower than $r^2$.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{semilogxaxis}[width=5.5cm, height=4.4cm, xmin=1, xmax=2000, ymin=0, ymax=1.05, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize condition number $\kappa$},
+            ylabel={\scriptsize factor $r^2$ per step}, ylabel style={yshift=-4pt}, ytick={0,0.5,1}]
+          \addplot[very thick, BaseColor, domain=1:2000, samples=80] {((x-1)/(x+1))^2};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(10,0.669) (100,0.961) (1000,0.996)};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:10,0.66) {$0.67$};
+          \node[font=\tiny, PhilOrange, anchor=north] at (axis cs:100,0.93) {$0.96$};
+          \node[font=\tiny, PhilOrange, anchor=north] at (axis cs:1000,0.93) {$0.996$};
+        \end{semilogxaxis}
+      \end{tikzpicture}\\
+      {\scriptsize $r^2\to 1$: progress per step vanishes}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} each step removes only a fraction $1-r^2\approx 4/\kappa$ of the error.}
+\end{frame}
+
+%> Optional Geek Break, part 3: what a bad condition number costs and what helps.
+%>
+%> Walk through: one more correct decimal digit of f - f* needs n steps with (r²)^n = 0.1: about 6 steps for κ = 10,
+%> 58 for 100, 576 for 1000 -- roughly 0.58κ (table and log-log plot). Practical example: least squares has Hessian
+%> X^T X. If one feature is in meters with spread 0.1 and another in centimeters with spread 10, κ ≈ 100² = 10⁴, i.e.
+%> about 5756 steps per digit. Remedies: standardize the features (cheap and very effective), precondition with a
+%> matrix P (next part of the chapter), or use Newton's method (P = Hessian, effectively κ = 1).
+%>
+%> Punchline: before blaming the optimizer, look at the condition number of your features.
+\begin{frame}[t,geekbreak]{\geekbreak}{Narrow valleys (3/3) What it costs, what helps}
+
+  % iterations per decimal digit n = ln(10) / (-ln r^2), r = (kappa-1)/(kappa+1): 5.7, 57.6, 576 (~ 0.58 kappa)
+  % two features with standard deviations 0.1 (meters) and 10 (centimeters): kappa = (10/0.1)^2 = 10^4
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item One more correct decimal digit of $f-f^*$ needs $n$ steps with $(r^2)^n = 0.1$:
+              \begin{center}
+                \begin{tabular}{rcc}
+                  $\kappa$ & factor $r^2$ & steps per digit \\ \hline
+                  10 & 0.67 & $\approx 6$ \\
+                  100 & 0.96 & $\approx 58$ \\
+                  1000 & 0.996 & $\approx 576$
+                \end{tabular}
+              \end{center}
+        \item Least squares: Hessian $\mat X^T\mat X$. One feature in meters (spread $0.1$), one in
+              centimeters (spread $10$): $\kappa\approx 100^2 = 10^4$
+        \item \structure{Remedies:} standardize the features; precondition with $\mat P$ (next part);
+              Newton ($\mat P$ = Hessian, $\kappa = 1$)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{loglogaxis}[width=5.6cm, height=4.6cm, xmin=1.5, xmax=2e4, ymin=0.5, ymax=2e4, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize condition number $\kappa$},
+            ylabel={\scriptsize steps per digit}, ylabel style={yshift=-4pt}]
+          \addplot[very thick, BaseColor] coordinates {(1.5,0.7153) (2.228,1.191) (3.31,1.846) (4.917,2.791) (7.304,4.178) (10.85,6.228) (16.12,9.267) (23.94,13.78) (35.57,20.47) (52.84,30.41) (78.49,45.18) (116.6,67.12) (173.2,99.7) (257.3,148.1) (382.2,220) (567.8,326.8) (843.4,485.5) (1253,721.2) (1861,1071) (2765,1592) (4107,2364) (6101,3512) (9063,5217) (1.346e+04,7750) (2e+04,1.151e+04)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(10,5.74) (100,57.6) (1000,576) (10000,5756)};
+          \node[font=\tiny, PhilOrange, anchor=south east, align=right] at (axis cs:7000,5756) {m vs.\ cm: $5756$};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:10,5.74) {$6$};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:100,57.6) {$58$};
+          \node[font=\tiny, PhilOrange, anchor=north west] at (axis cs:1000,576) {$576$};
+        \end{loglogaxis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} before blaming the optimizer, look at the condition number of your features.}
+\end{frame}
+
 \input{nextTime.tex}
 
 \subsection{Steepest Descent Methods}
 
 \subsubsection{Algorithm}
 
+%> Key point: normalized steepest descent -- among all unit-length directions, take the one that decreases the linear
+%> approximation of f the most; "unit length" depends on the chosen norm.
+%>
+%> If this slide starts a new lecture, recap briefly: descent methods, line search, gradient descent and its zig-zag
+%> in narrow valleys. Step 1: the definition Δx = argmin over u of ∇f(x)^T u subject to ‖u‖_p = 1. Step 2:
+%> conclusions: the steepest descent direction depends on the norm, so the negative gradient is not automatically the
+%> best search direction. The following slides go through L2, L1, L∞ and a quadratic norm L_P.
 \begin{frame}
   \frametitle{Steepest Descent Methods}
+  \demolink{11_optimization}{steepest-descent}
 
   \structure{(Normalized) steepest descent, what does it mean?} \\[.25cm]
 
@@ -384,6 +1059,12 @@
 \end{frame}
 
 
+%> Key point: the first-order Taylor approximation f(x + u) ≈ f(x) + ∇f(x)^T u; the directional derivative ∇f(x)^T u
+%> decides whether u is a descent direction.
+%>
+%> Step 1: the linear approximation around x. Step 2: ∇f(x)^T u is the directional derivative in direction u; u is a
+%> descent direction if this inner product is negative. Steepest descent minimizes exactly this quantity over the unit
+%> ball of the chosen norm -- without the unit-length constraint the minimum would be -∞.
 \begin{frame}
   \frametitle{Steepest Descent Methods \cont}
 
@@ -398,7 +1079,7 @@
   \begin{itemize}
     \item Here $ \nabla f(\vec x)^T \vec u$ is the directional derivative at $\vec x$ in direction $\vec u$.
     \item The vector $\vec u$ denotes a descent direction if the inner product \\
-      with the gradient vetor is negative, i.\,e.
+      with the gradient vector is negative, i.\,e.
       \begin{displaymath}
         \nabla f(\vec x)^T \vec u < 0~.
       \end{displaymath}
@@ -406,13 +1087,19 @@
 \end{frame}
 
 
+%> Key point: the steepest descent algorithm is the generic descent method where the direction is the norm-dependent
+%> steepest descent direction.
+%>
+%> Walk through: same loop as before; only the first line in the loop changes -- compute the direction of largest
+%> decrease within the unit ball of the chosen norm, then line search, update, stop when the iterates stop changing.
+%> Next we evaluate this first line for different norms.
 \begin{frame}
   \frametitle{Steepest Descent Methods \cont}
 
   \vspace*{-.25cm}
   \begin{algorithmic}
     \STATE \structure{Input:} function $f$, initial estimate $\vec x^{(0)}$, norm $\|.\|$
-    \STATE intialize: $k:=0$
+    \STATE initialize: $k:=0$
     \REPEAT
       \STATE Compute highest descent direction: $$ \Delta \vec x ^{(k)}= \argmin_{\vec u} \{\nabla f(\vec x^{(k)})^T \vec u ; \ \| \vec u\| = 1\}$$    
       \STATE Line search (1-D optimization): $$t^{(k)}= \argmin_{t \geq 0}f(\vec x^{(k)}+t\cdot \Delta\vec x^{(k)})$$
@@ -429,13 +1116,21 @@
 
 \subsubsection{$L_2$-norm}
 
+%> Key point: for the L2 norm the steepest descent direction is the negative gradient.
+%>
+%> Overlay steps: the figure shows -∇f, then the L2 unit ball (a circle), then candidate unit vectors, and finally the
+%> chosen Δx: the point of the circle that lies furthest in the direction of -∇f, i.e. Δx points exactly along -∇f.
+%> Read the equation: argmin over ‖u‖₂ = 1 of ∇f^T u.
+%>
+%> Precision remark: the minimizer over unit vectors is the normalized direction -∇f/‖∇f‖₂; the slide writes -∇f,
+%> which is the same direction (unnormalized steepest descent, the length is then fixed by the line search).
 \begin{frame}
   \frametitle{$L_2$-Norm}
 
-  The unit ball for the $L_2$-norm:
+  The unit ball for the $L_2$-norm: \quad {\scriptsize\textcolor{gray}{(unit balls: see \emph{Norms})}}
 
   \begin{figure}
-    \resizebox{.3\linewidth}{!}{
+    \resizebox{!}{.44\textheight}{
       \alt<4->{
         \input{\texfigdir/unit_ball_gradient_L2_3.pstex_t}
       }{\alt<3>{
@@ -460,6 +1155,13 @@
 
 \subsubsection{$L_1$-norm}
 
+%> Key point: for the L1 norm the unit ball is a diamond, and the steepest descent direction is a corner of the
+%> diamond, i.e. a coordinate axis.
+%>
+%> Overlay steps on the left: step 1 shows -∇f (pointing up and a bit to the right), step 2 the L1 unit ball
+%> (diamond), step 3 several candidate unit vectors on its boundary, step 4 the chosen Δx: the corner (0, 1), because
+%> -∇f has its largest component in x_2. Step 5 shows a second example on the right: -∇f points mostly to the left, so
+%> Δx = (-1, 0). Message: the linear function ∇f^T u is minimized at a corner of the diamond.
 \begin{frame}
  \frametitle{$L_1$-Norm}
  
@@ -469,7 +1171,7 @@
   
     \column{.5\linewidth}
       \centering
-      \resizebox{.9\linewidth}{!}{
+      \resizebox{!}{.6\textheight}{
         \alt<4->{
           \input{\texfigdir/unit_ball_gradient_L1_3.pstex_t}
         }{\alt<3>{
@@ -484,13 +1186,22 @@
       \column{.5\linewidth}
         \centering
         \onslide<5->
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.6\textheight}{
           \input{\texfigdir/unit_ball_gradient_L1_4.pstex_t}
         }
   \end{columns}
 \end{frame}
 
 
+%> Key point: L1 steepest descent picks the gradient component with the largest absolute value and moves along that
+%> coordinate only: coordinate descent.
+%>
+%> Step 1: in words -- select the component of ∇f with maximum absolute value and decrease or increase that coordinate
+%> depending on its sign. Step 2: formally, with i the index of that component and e_i the i-th unit vector, Δx =
+%> -sgn(∂f/∂x_i) e_i. Step 3: this is the coordinate descent algorithm.
+%>
+%> Remark if asked: this greedy choice of the coordinate is called the Gauss-Southwell rule; many practical coordinate
+%> descent solvers simply cycle through the coordinates instead.
 \begin{frame}
   \frametitle{$L_1$-Norm \cont}
 
@@ -511,8 +1222,64 @@
 \end{frame}
 
 
+%> Key point: coordinate descent moves axis-parallel; each step is a cheap 1-D problem.
+%>
+%> Figure: level sets of f = ½ x^T Q x with Q = diag(1, 10) rotated by 30 degrees. From x^(0), gradient descent with
+%> exact line search (gray) zig-zags; coordinate descent (blue) makes an axis-parallel staircase. Because the
+%> coordinate axes are not the eigen-directions of Q, both methods need many steps. Step 2: the advantage of
+%> coordinate descent is that each step is a 1-D problem, often solvable in closed form; it is the standard solver for
+%> the lasso (glmnet by Friedman, Hastie and Tibshirani, 2010; lasso: see Norms).
+\begin{frame}
+  \frametitle{Coordinate Descent in Pictures}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.0, >=stealth, lab/.style={font=\scriptsize}]
+        \begin{scope}
+          \clip (-1,-.6) rectangle (4.3,2.4);
+          \foreach \c in {0.244,0.671,1.844,5.073,17.6}
+            \draw[gray!70,rotate=30] (0,0) ellipse ({sqrt(\c)} and {sqrt(\c/10)});
+        \end{scope}
+        \draw[gray!50,->] (-1,0) -- (4.3,0) node[below left,lab,black]{$x_1$};
+        \draw[gray!50,->] (0,-.6) -- (0,2.4) node[below left,lab,black]{$x_2$};
+        \fill[NatGreen] (0,0) circle (2pt);
+        % gradient descent (exact line search)
+        \draw[thick,gray] (3.664,1.654) -- (2.671,1.920) -- (2.453,1.107) -- (1.788,1.285) -- (1.642,0.741)
+          -- (1.197,0.860) -- (1.099,0.496) -- (0.801,0.576) -- (0.736,0.332);
+        % coordinate descent = L1 steepest descent
+        \draw[very thick,BaseColor] (3.664,1.654) -- (1.983,1.654) -- (1.983,0.997) -- (1.196,0.997) -- (1.196,0.601)
+          -- (0.721,0.601) -- (0.721,0.363) -- (0.435,0.363) -- (0.435,0.219);
+        \fill (3.664,1.654) circle (1.6pt) node[right,lab]{$\vec x^{(0)}$};
+        \node[lab,BaseColor,align=center] at (3.45,1.15) {coordinate\\descent};
+        \node[lab,gray,anchor=south] at (2.67,1.95) {gradient descent};
+      \end{tikzpicture} \\
+      {\scriptsize $f(\vec x)=\frac12\vec x^T\mat Q\vec x$, \ $\mat Q$: $\mbox{diag}(1,10)$ rotated by $30^\circ$}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item $L_1$ steepest descent: move along the coordinate with the largest
+          $\left|\frac{\partial f}{\partial x_i}\right|$, with exact line search $\Rightarrow$ axis-parallel staircase \\[.15cm]
+        \item The axes are not the eigen-directions of $\mat Q$, so both methods need many steps \\[.15cm] \pause
+        \item Each step is a 1-D problem (cheap, often in closed form) -- the standard solver for the lasso
+          (Friedman, Hastie \& Tibshirani, 2010: \emph{glmnet}; lasso: see \emph{Norms})
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsubsection{$L_\infty$-norm}
 
+%> Key point: for the L∞ norm the unit ball is a square, and the steepest descent direction is a corner: Δx =
+%> -sgn(∇f(x)), componentwise.
+%>
+%> Overlay steps: step 1 shows -∇f and the square unit ball, step 2 the chosen Δx at the corner of the square that
+%> lies furthest in the direction of -∇f (here (1, 1)). Step 3 adds a second example on the right (corner (1, -1)) and
+%> the formula: all coordinates move by the same amount, only the signs of the gradient matter -- diagonal steps, like
+%> coordinate descent rotated by 45 degrees. Unnormalized, the step is scaled by ‖∇f‖₁ (the dual norm of L∞). Side
+%> remark: "sign of the gradient" updates are used in practice, e.g. in sign-based optimizers.
 \begin{frame}
   \frametitle{$L_\infty$-Norm}
 
@@ -522,7 +1289,7 @@
   
     \column{.5\linewidth}
       \centering
-      \resizebox{.9\linewidth}{!}{
+      \resizebox{!}{.6\textheight}{
         \alt<2->{
           \input{\texfigdir/unit_ball_gradient_Linfinity_2.pstex_t}
         }{
@@ -533,22 +1300,30 @@
       \column{.5\linewidth}
         \centering
         \onslide<3->
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.6\textheight}{
           \input{\texfigdir/unit_ball_gradient_Linfinity_3.pstex_t}
         }
   \end{columns}
+  \onslide<3->{\centering\small $\Delta\vec x=-\mbox{sgn}(\nabla f(\vec x))$ (componentwise; unnormalized: scaled by $\|\nabla f(\vec x)\|_1$): \\
+    all coordinates move by the same amount -- diagonal steps, like coordinate descent rotated by $45^\circ$\par}
 \end{frame}
 
 
 \subsubsection{Quadratic $L_{\mat P}$-norm}
 
+%> Key point: the quadratic norm ‖u‖_P = (u^T P u)^(1/2) with a symmetric positive definite P has an ellipse as unit
+%> ball.
+%>
+%> Overlay steps: the tilted ellipse is the unit ball, then -∇f is drawn, then the steepest descent direction Δx,
+%> which is no longer parallel to -∇f: it is bent towards the long axis of the ellipse. The next slides compute this
+%> direction: Δx = -P^(-1) ∇f.
 \begin{frame}
   \frametitle{$L_{\mat P}$-Norm}
   
   The unit ball for the $L_{\mat P}$-norm:
 
   \begin{figure}
-    \resizebox{.45\linewidth}{!}{
+    \resizebox{!}{.62\textheight}{
       \alt<3>{
         \input{\texfigdir/unit_ball_gradient_LP_3.pstex_t}
       }{\alt<2>{
@@ -561,6 +1336,11 @@
 \end{frame}
 
 
+%> Key point: the L_P steepest descent problem can be turned into an L2 problem by a change of variables (whitening).
+%>
+%> Steps: the constraint ‖u‖_P = 1 is written as (u^T P u)^(1/2) = 1 and then as ‖P^(1/2) u‖₂ = 1. Then substitute x'
+%> = P^(1/2) x and u' = P^(1/2) u, so ‖u‖_P = ‖u'‖₂: in the new coordinates the ellipse becomes a circle, as in the
+%> whitening transform of LDA (Discriminant Analysis). The function in new coordinates is f'(x') = f(P^(-1/2) x').
 \begin{frame}
   \frametitle{$L_{\mat P}$-Norm \cont}
   
@@ -575,21 +1355,27 @@
   \pause
 %  
   As we did in the LDA-transform, we introduce a transform to get \\
-  \structure{spherical data}:
+  \structure{spherical data} (whitening: see \emph{Discriminant Analysis}):
 %
   \begin{displaymath}
-    \vec u' = {\mat P}^{\frac{1}{2}} \vec u
+    \vec x' = {\mat P}^{\frac{1}{2}} \vec x, \qquad \vec u' = {\mat P}^{\frac{1}{2}} \vec u
+    \quad (\text{so } \|\vec u\|_{\mat P}=\|\vec u'\|_2)
   \end{displaymath}
   \pause
 %
   and thus
 %  
   \begin{displaymath}
-    f(\vec u) = f({\mat P}^{-\frac{1}{2}}\vec u') = f'(\vec u')
+    f(\vec x) = f({\mat P}^{-\frac{1}{2}}\vec x') = f'(\vec x')
   \end{displaymath}
 \end{frame}
 
 
+%> Key point: in the whitened coordinates we use ordinary (L2) gradient descent and express the gradient in the old
+%> coordinates.
+%>
+%> Steps: the steepest descent direction for the L2 norm is -∇f'(x'). By the chain rule ∇f'(x') = P^(-1/2) ∇f(P^(-1/2)
+%> x') and P^(-1/2) x' = x, so Δx' = -P^(-1/2) ∇f(x). (As on the L2 slide, normalization is omitted.)
 \begin{frame}
   \frametitle{$L_{\mat P}$-Norm \cont}
   
@@ -598,7 +1384,7 @@
   
   \begin{eqnarray*}
     \Delta \vec x' 
-      &=& \argmin_{\vec u} \{\nabla f'(\vec x')^T \vec u' ; \ \| \vec u'\|_{2} = 1\} \\[.15cm] \pause
+      &=& \argmin_{\vec u'} \{\nabla f'(\vec x')^T \vec u' ; \ \| \vec u'\|_{2} = 1\} \\[.15cm] \pause
       &=& -\nabla f'(\vec x') \\[.15cm] \pause
       &=& -\mat P^{-\frac{1}{2}}\nabla f({\mat P}^{-\frac{1}{2}}\vec x') \\[.15cm] \pause
       &=& - {\mat P}^{-\frac{1}{2}}\nabla f(\vec x)
@@ -606,6 +1392,11 @@
 \end{frame}
 
 
+%> Key point: transforming back gives the L_P steepest descent direction Δx = -P^(-1) ∇f(x).
+%>
+%> Steps: Δx = P^(-1/2) Δx' (back-transform), insert Δx' from the previous slide, and the two factors P^(-1/2) combine
+%> to P^(-1). Conclusion: steepest descent in the L_P norm = gradient premultiplied by P^(-1). This is called
+%> preconditioning; for P = identity we get plain gradient descent back.
 \begin{frame}
   \frametitle{$L_{\mat P}$-Norm \cont}
  
@@ -627,8 +1418,123 @@
 \end{frame}
 
 
+%> Key point: preconditioning = gradient descent in whitened coordinates; with the right P the direction points
+%> straight at the minimum.
+%>
+%> Figure: left, x-space with elliptic level sets of f(x) = ½ x^T P x with P = [[3, 1], [1, 1]]; right, after the
+%> transform x' = P^(1/2) x the level sets are circles and -∇f' points at the minimum. Step 1: at x = (1, -1)^T the
+%> gradient is Px = (2, 0)^T, so -∇f = (-2, 0)^T (blue) misses the minimum, while -P^(-1)∇f = -x (orange) points
+%> exactly at it. Step 2: L_P steepest descent = gradient descent after whitening. Step 3: if P equals the Hessian,
+%> one step suffices for a quadratic -- this is Newton's method.
+\begin{frame}
+  \frametitle{Preconditioning in Pictures}
+  \demolink{11_optimization}{preconditioning}
+
+  \centering
+  \begin{tikzpicture}[scale=.62, >=stealth, lab/.style={font=\scriptsize}]
+    % left: x-space, f(x) = 1/2 x^T P x
+    \begin{scope}
+      \foreach \c in {0.5,1,2,3}
+        \draw[gray!70,rotate=22.5] (0,0) ellipse ({sqrt(\c/3.4142)} and {sqrt(\c/0.5858)});
+      \fill[NatGreen] (0,0) circle (2.2pt);
+      \draw[->,very thick,BaseColor] (1,-1) -- (-.2,-1);
+      \node[lab,BaseColor,fill=white,inner sep=1pt] at (-.75,-1.25) {$-\nabla f$};
+      \draw[->,very thick,PhilOrange] (1,-1) -- (.08,-.08);
+      \node[lab,PhilOrange,fill=white,inner sep=1pt,anchor=west] at (1.15,-.3) {$-\mat P^{-1}\nabla f$};
+      \fill (1,-1) circle (1.8pt) node[below right,lab]{$\vec x$};
+      \node[lab] at (0,-2.55) {$\vec x$-space: ellipses};
+    \end{scope}
+    \draw[->,thick,gray] (3.4,.35) -- node[above,lab]{$\vec x'=\mat P^{\frac12}\vec x$} (5.6,.35);
+    \draw[<-,thick,gray] (3.4,-.35) -- node[below,lab]{$\vec x=\mat P^{-\frac12}\vec x'$} (5.6,-.35);
+    % right: x'-space, circles
+    \begin{scope}[xshift=7.6cm]
+      \foreach \c in {0.5,1,2,3}
+        \draw[gray!70] (0,0) circle ({sqrt(\c)});
+      \fill[NatGreen] (0,0) circle (2.2pt);
+      \draw[->,very thick,BaseColor] (1.307,-.541) -- (.09,-.04);
+      \node[lab,BaseColor,anchor=north] at (.45,-.55) {$-\nabla f'$};
+      \fill (1.307,-.541) circle (1.8pt) node[right,lab]{$\vec x'$};
+      \node[lab] at (0,-2.55) {$\vec x'$-space: circles};
+    \end{scope}
+  \end{tikzpicture}
+
+  {\small
+  \begin{itemize}
+    \item $f(\vec x)=\frac12\vec x^T\mat P\vec x$, $\mat P=\left(\begin{smallmatrix}3&1\\1&1\end{smallmatrix}\right)$,
+      $\vec x=(1,-1)^T$: $-\nabla f=(-2,0)^T$ misses the minimum, $-\mat P^{-1}\nabla f=-\vec x$ hits it \pause
+    \item Steepest descent in the $L_{\mat P}$-norm = gradient descent after whitening
+      (whitening: see \emph{Discriminant Analysis}) \pause
+    \item If $\mat P$ matches the Hessian, one step suffices $\Rightarrow$ Newton's method
+  \end{itemize}}
+\end{frame}
+
+
+%> Key point: preconditioning has a price: a dense P needs d² numbers of memory and about d³ operations to invert.
+%>
+%> Walk through: d is the number of parameters. Step 1: d = 2 is trivial; d = 10⁶ already needs 4 TB for P in single
+%> precision and about 10¹⁸ operations. Step 2: large language models have about 10¹² parameters, so P would have 10²⁴
+%> entries -- it cannot even be stored. Plot (log-log): memory 4d² bytes (blue) against d, compared with one GPU of 80
+%> GB (orange dashed) and a diagonal P with 4d bytes (gray). Step 3: preconditioning pays off if d is small, if P is
+%> cheap (diagonal P = rescaling each feature, d numbers), or if one P can be reused for many steps; otherwise plain
+%> gradient descent with line search can be faster overall.
+\begin{frame}
+  \frametitle{Preconditioning Is Not Free}
+
+  % memory of a dense d x d matrix in float32: 4 d^2 bytes; d = 2: 16 B, 1e4: 4e8 B, 1e6: 4e12 B, 1e12: 4e24 B;
+  % inversion / factorization about d^3 operations; GPU memory reference: 80 GB = 8e10 B
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item Steepest descent in the $L_{\mat P}$-norm needs $\mat P\in\real^{d\times d}$ ($d$ = number of
+          parameters) and $\mat P^{-1}\nabla f$: \\
+          $d^2$ numbers to store, about $d^3$ operations to invert
+        \item $d=2$ (\emph{Preconditioning in Pictures}): trivial. \ $d=10^6$: $\mat P$ alone needs $4$\,TB,
+          the inversion about $10^{18}$ operations \pause
+        \item Large language models have about $10^{12}$ parameters: $10^{24}$ entries -- $\mat P$ cannot even be
+          stored \pause
+        \item Worth it if $d$ is small, $\mat P$ is cheap (diagonal $\mat P$ = rescaling each feature, $d$
+          numbers), or one $\mat P$ serves many steps -- otherwise plain gradient descent with a line search can
+          be faster overall
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{loglogaxis}[width=6cm, height=5.2cm, xmin=1, xmax=1e13, ymin=1, ymax=1e26, axis lines=left,
+            xlabel={\scriptsize number of parameters $d$}, ylabel={\scriptsize memory of $\mat P$ [bytes]},
+            ylabel style={yshift=-3pt}, tick label style={font=\tiny}, xtick={1,1e4,1e8,1e12},
+            ytick={1,1e6,1e12,1e18,1e24}, clip=false]
+          \addplot[very thick, BaseColor, domain=1:1e13, samples=2] {4*x^2};
+          \addplot[thick, PhilOrange, dashed, domain=1:1e13, samples=2] {8e10};
+          \node[font=\tiny, PhilOrange, anchor=south east] at (axis cs:1e13,8e10) {one GPU: 80\,GB};
+          \addplot[thick, gray, domain=1:1e13, samples=2] {4*x};
+          \node[font=\tiny, gray, anchor=north west] at (axis cs:1e6,4e6) {diagonal $\mat P$: $4d$};
+          \addplot[only marks, mark=*, mark size=1.5pt, BaseColor] coordinates {(2,16) (1e6,4e12) (1e12,4e24)};
+          \node[font=\tiny, anchor=west] at (axis cs:3,16) {$d=2$};
+          \node[font=\tiny, anchor=east] at (axis cs:7e5,4e12) {$4$\,TB};
+          \node[font=\tiny, anchor=east] at (axis cs:7e11,4e24) {$10^{12}$ param.};
+        \end{loglogaxis}
+      \end{tikzpicture}\\
+      {\scriptsize dense $\mat P$ in single precision: $4d^2$ bytes}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsection{Newton's Method}
 
+%> Key point: Newton's idea -- approximate f at the current point by its second-order Taylor polynomial (a parabola)
+%> and jump to the minimum of that parabola.
+%>
+%> Overlay steps: the blue curve is f(x) = 0.001x⁴. Starting at a point on the left, each step draws the Taylor
+%> parabola at the current point (colored curves) and moves to its minimum, which becomes the next point. The iterates
+%> approach the minimum at 0.
+%>
+%> Remark if asked: for f = x⁴ each Newton step only multiplies x by 2/3 (x - f'/f'' = x - x/3), so convergence here
+%> is linear, not quadratic, because f''(0) = 0 -- the fast quadratic convergence shown in the Geek Breaks needs a
+%> positive second derivative at the minimum. The footnote points to Newton-Raphson and IRLS for logistic regression
+%> (Logistic Regression II).
 \begin{frame}
   \frametitle{Newton's Method}
 
@@ -640,7 +1546,7 @@
   \end{itemize}
   
   \begin{center}
-    \resizebox{.7\linewidth}{!}{
+    \resizebox{!}{.52\textheight}{
       \alt<8->{
         \input{\texfigdir/newton-raphson8.pstex_t}
       }{\alt<7>{
@@ -659,10 +1565,18 @@
         \input{\texfigdir/newton-raphson1.pstex_t}
       }}}}}}}
     }
-  \end{center}  
+  \end{center}
+  {\scriptsize\textcolor{gray}{(Newton-Raphson for logistic regression and IRLS: see \emph{Logistic Regression II})}}  
 \end{frame}
 
 
+%> Key point: derivation of the Newton step: set the gradient of the quadratic model to zero, giving Δx =
+%> -(∇²f(x))^(-1) ∇f(x).
+%>
+%> Steps: (1) second-order Taylor approximation in Δx. (2) choose Δx such that the gradient of this model with respect
+%> to Δx vanishes. (3) the gradient is ∇f(x) + ∇²f(x) Δx (the Hessian is symmetric). (4) solving gives the Newton
+%> step. Requires an invertible Hessian; for convex f with positive definite Hessian the model has a unique minimum.
+%> In practice one solves the linear system instead of computing the inverse.
 \begin{frame}
   \frametitle{Newton's Method \cont}
  
@@ -680,6 +1594,7 @@
   \end{displaymath}
   \pause
 
+  \vspace{-.2cm}
   Obviously the gradient is
   \begin{displaymath}
     \nabla f(\vec x)+ \nabla^2 f(\vec x)\Delta \vec x 
@@ -687,6 +1602,7 @@
   \end{displaymath}
   \pause
 
+  \vspace{-.2cm}
   and thus
   \begin{displaymath}
     \Delta \vec x 
@@ -695,6 +1611,11 @@
 \end{frame}
 
 
+%> Key point: Newton's method is steepest descent in the L_P norm with P = Hessian at the current point, i.e. a
+%> preconditioner that changes with x.
+%>
+%> Compare with the L_P result Δx = -P^(-1) ∇f: setting P = ∇²f(x) gives exactly the Newton step. So Newton
+%> automatically adapts the norm to the local curvature of f, which removes the narrow-valley problem.
 \begin{frame}
   \frametitle{Newton's Method \cont}
 
@@ -705,12 +1626,72 @@
 \end{frame}
 
 
+%> Key point: on a non-quadratic convex function, the Newton step lands close to the minimum where -∇f points almost
+%> in the wrong direction.
+%>
+%> Function (from Boyd and Vandenberghe): f(x) = e^(x_1 + 3x_2 - 0.1) + e^(x_1 - 3x_2 - 0.1) + e^(-x_1 - 0.1), minimum
+%> at x* = (-0.3466, 0)^T, gray level sets. Step 1: at x = (-1, 0.7)^T the gradient is (0.299, 8.033)^T, so -∇f (blue)
+%> points almost straight down, missing x*. Step 2: the Newton step (0.877, -0.607)^T (orange) lands at (-0.123,
+%> 0.093)^T, close to x*. Step 3: the orange ellipse is the unit ball of the local Hessian norm, {u : u^T ∇²f(x) u ≤
+%> c}; Newton is steepest descent in this norm, which changes with x.
+\begin{frame}
+  \frametitle{Newton vs.\ Gradient Descent}
+  \demolink{11_optimization}{newton}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=2.1, >=stealth, lab/.style={font=\scriptsize}]
+        \begin{scope}
+          \clip (-1.6,-.9) rectangle (.6,.95);
+          \draw[gray!70] plot[smooth] coordinates {(-0.464,-0.154) (-0.492,-0.150) (-0.519,-0.144) (-0.541,-0.138) (-0.565,-0.130) (-0.586,-0.121) (-0.608,-0.109) (-0.624,-0.097) (-0.641,-0.082) (-0.655,-0.065) (-0.666,-0.047) (-0.674,-0.025) (-0.677,-0.001) (-0.674,0.025) (-0.666,0.046) (-0.656,0.064) (-0.641,0.082) (-0.625,0.097) (-0.608,0.109) (-0.588,0.120) (-0.567,0.129) (-0.541,0.138) (-0.519,0.144) (-0.492,0.150) (-0.464,0.154) (-0.431,0.156) (-0.398,0.157) (-0.365,0.156) (-0.332,0.154) (-0.304,0.151) (-0.277,0.146) (-0.249,0.141) (-0.222,0.135) (-0.199,0.129) (-0.172,0.121) (-0.150,0.113) (-0.128,0.105) (-0.106,0.095) (-0.084,0.083) (-0.067,0.072) (-0.050,0.060) (-0.034,0.043) (-0.023,0.027) (-0.017,0.004) (-0.020,-0.019) (-0.030,-0.038) (-0.045,-0.055) (-0.062,-0.069) (-0.078,-0.080) (-0.100,-0.092) (-0.122,-0.102) (-0.144,-0.111) (-0.166,-0.119) (-0.188,-0.126) (-0.216,-0.134) (-0.241,-0.140) (-0.266,-0.144) (-0.293,-0.149) (-0.326,-0.153) (-0.354,-0.155) (-0.387,-0.157) (-0.420,-0.157) (-0.453,-0.155)};
+          \draw[gray!70] plot[smooth] coordinates {(-0.552,-0.279) (-0.608,-0.274) (-0.657,-0.267) (-0.703,-0.256) (-0.745,-0.241) (-0.784,-0.223) (-0.821,-0.200) (-0.850,-0.175) (-0.877,-0.144) (-0.898,-0.112) (-0.914,-0.075) (-0.923,-0.033) (-0.925,0.018) (-0.917,0.064) (-0.903,0.102) (-0.883,0.136) (-0.859,0.166) (-0.828,0.194) (-0.795,0.217) (-0.757,0.236) (-0.718,0.251) (-0.671,0.264) (-0.619,0.273) (-0.569,0.278) (-0.508,0.280) (-0.448,0.278) (-0.392,0.274) (-0.340,0.268) (-0.288,0.261) (-0.238,0.252) (-0.188,0.241) (-0.144,0.230) (-0.098,0.217) (-0.053,0.204) (-0.012,0.189) (0.032,0.172) (0.071,0.155) (0.109,0.136) (0.144,0.115) (0.176,0.092) (0.205,0.064) (0.225,0.032) (0.231,-0.014) (0.215,-0.052) (0.191,-0.079) (0.159,-0.105) (0.126,-0.127) (0.087,-0.147) (0.049,-0.165) (0.009,-0.181) (-0.034,-0.197) (-0.078,-0.211) (-0.122,-0.224) (-0.172,-0.237) (-0.216,-0.247) (-0.266,-0.257) (-0.315,-0.265) (-0.370,-0.272) (-0.426,-0.277) (-0.481,-0.280) (-0.541,-0.279)};
+          \draw[gray!70] plot[smooth] coordinates {(-0.756,-0.409) (-0.828,-0.399) (-0.900,-0.382) (-0.960,-0.359) (-1.015,-0.330) (-1.060,-0.295) (-1.098,-0.253) (-1.130,-0.205) (-1.153,-0.153) (-1.170,-0.093) (-1.179,-0.024) (-1.177,0.051) (-1.165,0.115) (-1.146,0.171) (-1.120,0.222) (-1.086,0.268) (-1.043,0.309) (-0.994,0.343) (-0.938,0.369) (-0.875,0.389) (-0.806,0.403) (-0.723,0.411) (-0.641,0.413) (-0.558,0.409) (-0.481,0.402) (-0.404,0.392) (-0.329,0.380) (-0.257,0.366) (-0.188,0.351) (-0.118,0.333) (-0.051,0.315) (0.013,0.296) (0.076,0.276) (0.137,0.255) (0.197,0.231) (0.258,0.205) (0.313,0.178) (0.367,0.148) (0.413,0.115) (0.457,0.074) (0.484,0.023) (0.479,-0.038) (0.446,-0.086) (0.402,-0.124) (0.352,-0.157) (0.298,-0.186) (0.242,-0.213) (0.183,-0.237) (0.122,-0.260) (0.060,-0.281) (-0.005,-0.302) (-0.070,-0.320) (-0.139,-0.339) (-0.205,-0.354) (-0.277,-0.370) (-0.348,-0.383) (-0.422,-0.395) (-0.497,-0.404) (-0.580,-0.411) (-0.668,-0.413) (-0.756,-0.409)};
+          \draw[gray!70] plot[smooth] coordinates {(0.600,-0.214) (0.534,-0.247) (0.462,-0.278) (0.391,-0.307) (0.319,-0.333) (0.247,-0.359) (0.170,-0.384) (0.094,-0.409) (0.016,-0.432) (-0.062,-0.454) (-0.139,-0.475) (-0.222,-0.496) (-0.304,-0.515) (-0.387,-0.533) (-0.470,-0.550) (-0.558,-0.565) (-0.646,-0.579) (-0.740,-0.589) (-0.834,-0.596) (-0.938,-0.598) (-1.038,-0.592) (-1.126,-0.577) (-1.203,-0.555) (-1.270,-0.524) (-1.330,-0.484) (-1.379,-0.437) (-1.418,-0.385) (-1.451,-0.322) (-1.476,-0.256) (-1.494,-0.181) (-1.506,-0.103) (-1.511,-0.019) (-1.509,0.069) (-1.500,0.148) (-1.484,0.226) (-1.462,0.296) (-1.434,0.357) (-1.396,0.416) (-1.352,0.465) (-1.297,0.508) (-1.235,0.542) (-1.159,0.569) (-1.076,0.587) (-0.982,0.596) (-0.883,0.598) (-0.784,0.593) (-0.690,0.584) (-0.602,0.572) (-0.514,0.558) (-0.429,0.542) (-0.343,0.524) (-0.260,0.505) (-0.183,0.486) (-0.100,0.464) (-0.023,0.443) (0.054,0.420) (0.131,0.397) (0.209,0.372) (0.280,0.347) (0.357,0.319) (0.429,0.292) (0.495,0.264) (0.566,0.231)};
+          \draw[gray!70] plot[smooth] coordinates {(0.600,-0.300) (0.567,-0.313) (0.534,-0.326) (0.501,-0.339) (0.465,-0.353) (0.429,-0.366) (0.396,-0.378) (0.362,-0.390) (0.324,-0.403) (0.291,-0.414) (0.253,-0.427) (0.220,-0.438) (0.181,-0.450) (0.148,-0.460) (0.109,-0.472) (0.075,-0.483) (0.038,-0.494) (-0.001,-0.505) (-0.036,-0.515) (-0.073,-0.526) (-0.111,-0.536) (-0.150,-0.547) (-0.188,-0.557) (-0.224,-0.566) (-0.260,-0.575) (-0.299,-0.585) (-0.337,-0.594) (-0.376,-0.604) (-0.415,-0.613) (-0.457,-0.622) (-0.497,-0.630) (-0.536,-0.638) (-0.574,-0.646) (-0.618,-0.654) (-0.657,-0.661) (-0.699,-0.668) (-0.740,-0.674) (-0.784,-0.681) (-0.828,-0.686) (-0.872,-0.691) (-0.916,-0.695) (-0.960,-0.698) (-1.010,-0.700) (-1.054,-0.701) (-1.098,-0.701) (-1.148,-0.698) (-1.192,-0.694) (-1.236,-0.688) (-1.275,-0.681) (-1.313,-0.671) (-1.351,-0.659) (-1.385,-0.646) (-1.415,-0.631) (-1.446,-0.614) (-1.473,-0.595) (-1.498,-0.575) (-1.522,-0.552) (-1.543,-0.529) (-1.561,-0.505) (-1.580,-0.478) (-1.596,-0.450)};
+          \draw[gray!70] plot[smooth] coordinates {(-1.600,0.442) (-1.583,0.472) (-1.567,0.498) (-1.548,0.523) (-1.527,0.547) (-1.504,0.570) (-1.479,0.591) (-1.451,0.610) (-1.424,0.627) (-1.390,0.643) (-1.357,0.657) (-1.324,0.668) (-1.286,0.678) (-1.247,0.686) (-1.203,0.693) (-1.159,0.697) (-1.115,0.700) (-1.065,0.701) (-1.016,0.701) (-0.971,0.699) (-0.922,0.695) (-0.878,0.692) (-0.834,0.687) (-0.789,0.681) (-0.751,0.676) (-0.707,0.669) (-0.665,0.663) (-0.624,0.655) (-0.585,0.648) (-0.541,0.640) (-0.503,0.632) (-0.464,0.623) (-0.426,0.615) (-0.387,0.606) (-0.348,0.597) (-0.310,0.588) (-0.271,0.578) (-0.233,0.568) (-0.194,0.558) (-0.155,0.548) (-0.117,0.538) (-0.082,0.528) (-0.045,0.518) (-0.007,0.507) (0.032,0.496) (0.065,0.486) (0.104,0.474) (0.139,0.463) (0.175,0.452) (0.212,0.440) (0.247,0.429) (0.283,0.417) (0.319,0.405) (0.352,0.393) (0.390,0.380) (0.424,0.368) (0.457,0.356) (0.492,0.343) (0.528,0.329) (0.561,0.315) (0.594,0.302)};
+          \draw[gray!70] plot[smooth] coordinates {(0.600,-0.367) (0.572,-0.377) (0.539,-0.389) (0.512,-0.399) (0.479,-0.411) (0.447,-0.422) (0.418,-0.432) (0.385,-0.444) (0.352,-0.455) (0.324,-0.464) (0.291,-0.475) (0.258,-0.486) (0.225,-0.496) (0.195,-0.506) (0.164,-0.515) (0.131,-0.526) (0.098,-0.536) (0.065,-0.546) (0.032,-0.556) (-0.001,-0.565) (-0.034,-0.575) (-0.067,-0.584) (-0.100,-0.594) (-0.133,-0.603) (-0.166,-0.612) (-0.199,-0.621) (-0.233,-0.630) (-0.266,-0.639) (-0.299,-0.648) (-0.332,-0.656) (-0.365,-0.664) (-0.399,-0.673) (-0.437,-0.682) (-0.470,-0.690) (-0.503,-0.698) (-0.537,-0.705) (-0.574,-0.714) (-0.608,-0.721) (-0.645,-0.728) (-0.679,-0.735) (-0.716,-0.742) (-0.751,-0.749) (-0.789,-0.756) (-0.823,-0.761) (-0.861,-0.767) (-0.900,-0.773) (-0.938,-0.778) (-0.977,-0.783) (-1.016,-0.787) (-1.054,-0.790) (-1.098,-0.793) (-1.137,-0.795) (-1.181,-0.796) (-1.225,-0.796) (-1.269,-0.794) (-1.308,-0.792) (-1.346,-0.788) (-1.385,-0.782) (-1.420,-0.775) (-1.457,-0.766) (-1.486,-0.756) (-1.517,-0.745) (-1.545,-0.732) (-1.572,-0.718) (-1.600,-0.701)};
+          \draw[gray!70] plot[smooth] coordinates {(-1.600,0.701) (-1.572,0.718) (-1.546,0.732) (-1.517,0.745) (-1.489,0.755) (-1.457,0.765) (-1.424,0.774) (-1.385,0.782) (-1.346,0.788) (-1.308,0.792) (-1.269,0.794) (-1.225,0.796) (-1.181,0.796) (-1.137,0.795) (-1.093,0.793) (-1.054,0.790) (-1.016,0.787) (-0.977,0.783) (-0.938,0.778) (-0.900,0.773) (-0.861,0.767) (-0.823,0.761) (-0.787,0.755) (-0.751,0.749) (-0.712,0.742) (-0.679,0.735) (-0.641,0.728) (-0.608,0.721) (-0.574,0.714) (-0.536,0.705) (-0.503,0.698) (-0.470,0.690) (-0.433,0.681) (-0.398,0.673) (-0.365,0.664) (-0.332,0.656) (-0.299,0.648) (-0.266,0.639) (-0.232,0.630) (-0.197,0.621) (-0.164,0.612) (-0.130,0.602) (-0.097,0.593) (-0.064,0.584) (-0.032,0.574) (-0.000,0.565) (0.032,0.556) (0.065,0.546) (0.098,0.536) (0.131,0.526) (0.164,0.515) (0.197,0.505) (0.227,0.496) (0.258,0.486) (0.291,0.475) (0.324,0.464) (0.355,0.454) (0.385,0.444) (0.418,0.432) (0.450,0.421) (0.479,0.411) (0.512,0.399) (0.540,0.389) (0.572,0.377)};
+        \end{scope}
+        \draw[gray] (-1.6,-.9) rectangle (.6,.95);
+        \fill[NatGreen] (-.3466,0) circle (1pt) node[below,lab,black]{$\vec x^*$};
+        % local Hessian ellipse {u: u^T H u <= 0.6} around x
+        \draw[thick,PhilOrange!70,rotate around={160.34:(-1,.7)}] (-1,.7) ellipse (.505 and .147);
+        \draw[->,very thick,BaseColor] (-1,.7) -- (-1.022,.100) node[below,lab]{$-\nabla f$};
+        \draw[->,very thick,PhilOrange] (-1,.7) -- (-.123,.093);
+        \node[lab,PhilOrange,anchor=west] at (-.42,.52) {Newton step};
+        \fill (-1,.7) circle (.8pt) node[above,lab]{$\vec x$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      $f(\vec x)=e^{x_1+3x_2-0.1}+e^{x_1-3x_2-0.1}+e^{-x_1-0.1}$ \\
+      {\scriptsize (example from Boyd \& Vandenberghe), \ $\vec x^*=(-0.3466,0)^T$}
+      \begin{itemize}
+        \item At $\vec x=(-1,0.7)^T$: $\nabla f=(0.299,8.033)^T$, so $-\nabla f$ points almost straight down \pause
+        \item Newton step $-\nabla^2 f(\vec x)^{-1}\nabla f(\vec x)=(0.877,-0.607)^T$ lands at
+          $(-0.123,0.093)^T$, close to $\vec x^*$ \pause
+        \item Ellipse: $\{\vec u:\vec u^T\nabla^2 f(\vec x)\vec u\leq c\}$ -- the Newton direction is the
+          steepest descent for this local norm: \\
+          Newton = steepest descent in an $L_{\mat P}$-norm that changes with $\vec x$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: damped Newton = Newton direction plus a line search for the step length.
+%>
+%> Walk through: same loop as gradient descent, only the direction is the Newton step. Far from the minimum the
+%> quadratic model can be poor and the full step can even increase f; the line search (in practice backtracking
+%> starting at t = 1) prevents this. Near the minimum t = 1 is accepted and we get the fast quadratic convergence. The
+%> Geek Breaks that follow show both effects.
 \begin{frame}
   \frametitle{Damped Newton's Method}
   
   \begin{algorithmic}
     \STATE \structure{Input:} function $f$, initial estimate $\vec x^{(0)}$
-    \STATE intialize: $k:=0$
+    \STATE initialize: $k:=0$
     \REPEAT
       \STATE Compute Newton step:     $$ \Delta \vec x^{(k)}= -\nabla^2 f(\vec x^{(k)})^{-1} \nabla f(\vec x^{(k)}) $$
       \STATE Line search (1-D optimization): $$t^{(k)}= \argmin_{t \geq 0}f(\vec x^{(k)}+t\cdot \Delta\vec x^{(k)})$$
@@ -725,32 +1706,267 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for all three "Quadratic convergence" slides; if time is short skip them and only
+%> state: near the optimum Newton doubles the number of correct digits per step, far away it needs damping).
+%>
+%> Key point: in 1-D, Newton for minimization is Newton's root finding applied to the derivative: x_(k+1) = x_k -
+%> f'(x_k)/f''(x_k).
+%>
+%> Walk through: a minimum of f is a zero of g = f'. Replace g by its tangent at x_k and jump to the zero of the
+%> tangent. Example f(x) = x³/3 - 2x for x > 0, so g(x) = x² - 2 with the minimum at x* = √2. Plot: the orange tangent
+%> at x_0 = 1 (g = -1, slope 2) hits zero at x_1 = 1.5; the blue tangent at 1.5 (g = 0.25, slope 3) gives x_2 =
+%> 1.41667, already close to √2 ≈ 1.41421 (green).
+\begin{frame}[t,geekbreak]{\geekbreak}{Quadratic convergence (1/3) Newton in one dimension}
+  \demolink{11_optimization}{quadratic-convergence}
+
+  % g(x) = x^2 - 2: tangent at x_0 = 1: g = -1, g' = 2 -> x_1 = 1.5; tangent at 1.5: g = 0.25, g' = 3 -> x_2 = 1.41667
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} Newton is fast near $\vec x^*$ -- but how fast, and why does
+              \emph{Damped Newton's Method} still need a step length $t^{(k)}$?
+        \item 1-D, $d = 1$: a minimum of $f:\real\to\real$ is a zero of $g = f'$. Replace $g$ by its tangent at $x_k$
+              and jump to its zero:
+              \begin{displaymath}
+                x_{k+1} = x_k - \frac{g(x_k)}{g'(x_k)} = x_k - \frac{f'(x_k)}{f''(x_k)}
+              \end{displaymath}
+              (the Newton step $-(\nabla^2 f)^{-1}\nabla f$ for $d = 1$)
+        \item Example: $f(x) = \frac{x^3}{3}-2x$ ($x > 0$), $g(x) = x^2-2$, minimum at $x^* = \sqrt 2$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=0.8, xmax=2.1, ymin=-1.3, ymax=2.3, axis lines=middle,
+            xtick={1,1.5}, xticklabels={$x_0$,$x_1$}, ytick={-1,1,2}, tick label style={font=\tiny}, xlabel={\scriptsize $x$},
+            xlabel style={anchor=north west}, samples=60, domain=0.8:2.1, clip=false]
+          \addplot[very thick, black] {x^2-2};
+          \addplot[thick, PhilOrange, domain=0.85:2.0] {-1+2*(x-1)};
+          \addplot[thick, BaseColor, domain=1.3:2.0] {0.25+3*(x-1.5)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(1,-1)};
+          \addplot[only marks, mark=*, mark size=1.5pt, BaseColor] coordinates {(1.5,0.25)};
+          \draw[dotted] (axis cs:1.5,0) -- (axis cs:1.5,0.25);
+          \addplot[only marks, mark=*, mark size=1.5pt, NatGreen!70!black] coordinates {(1.4142,0)};
+          \node[font=\tiny, NatGreen!70!black, anchor=south east] at (axis cs:1.40,0.03) {$\sqrt 2$};
+          \node[font=\tiny, anchor=west] at (axis cs:0.95,1.6) {$g(x) = x^2-2$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize tangent at $x_0 = 1$ (orange) gives $x_1 = 1.5$; tangent at $x_1$ (blue) gives $1.41667$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} Newton trusts the local tangent (1-D) or the local quadratic model ($d$-D) completely.}
+\end{frame}
+
+%> Optional Geek Break, part 2: the number of correct digits doubles in every Newton step.
+%>
+%> Walk through: for this example the Newton update is x_(k+1) = ½(x_k + 2/x_k), the ancient Heron's method for square
+%> roots. Read the table: 1, 1.5, 1.416667, 1.4142157, 1.41421356237469 -- correct digits 1, 3, 6, 12 (the underlined
+%> digits are wrong). Why: the error e_k = x_k - √2 satisfies e_(k+1) = e_k² / (2x_k), and squaring a small number
+%> doubles its number of leading zeros, 10^(-3) → 10^(-6). In d dimensions: ‖x^(k+1) - x*‖ ≤ c ‖x^(k) - x*‖² near x*,
+%> if the Hessian at x* is positive definite. Plot: log10 of the error against k -- Newton (orange) falls ever faster,
+%> gradient descent with t = 0.25 (blue) is a straight line, about 0.5 digits per step.
+\begin{frame}[t,geekbreak]{\geekbreak}{Quadratic convergence (2/3) Digits double}
+
+  % Newton x_{k+1} = (x_k + 2/x_k)/2 from x_0 = 1: |e_k| = 0.414, 0.0858, 2.45e-3, 2.12e-6, 1.59e-12, 9.0e-25
+  % gradient descent x_{k+1} = x_k - 0.25 (x_k^2 - 2) from x_0 = 1: factor 1 - 0.5 sqrt 2 = 0.293 per step (0.53 digits)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Here $x_{k+1} = \frac12\bigl(x_k+\frac{2}{x_k}\bigr)$ -- \structure{Heron's method}
+              (Hero of Alexandria, \emph{Metrica}, 1st century AD): \\[.1cm]
+              {\footnotesize
+              \begin{tabular}{@{}lllll@{}}
+                $1$ & $1.5$ & $1.41\underline{6667}$ & $1.41421\underline{57}$ & $1.41421356237\underline{469}$ \\
+                & {\scriptsize 1 digit} & {\scriptsize 3 digits} & {\scriptsize 6 digits} & {\scriptsize 12 digits}
+              \end{tabular}}
+        \item Why: the error $e_k = x_k-\sqrt 2$ obeys $e_{k+1} = \frac{e_k^2}{2x_k}$ (insert and simplify) --
+              squaring a small number doubles its zeros: $10^{-3}\to 10^{-6}$
+        \item In $d$-D: $\|\vec x^{(k+1)}-\vec x^*\|\leq c\,\|\vec x^{(k)}-\vec x^*\|^2$ near $\vec x^*$, if the
+              Hessian at $\vec x^*$ is positive definite
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.7cm, xmin=-0.3, xmax=6.3, ymin=-14, ymax=0.5, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize step $k$}, ylabel={\scriptsize $\log_{10}|x_k-\sqrt 2|$},
+            ylabel style={yshift=-4pt}, xtick={0,...,6}, ytick={0,-3,-6,-9,-12},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.03,0.03)}, anchor=south west}, legend cell align=left]
+          \addplot[thick, PhilOrange, mark=*, mark size=1.3pt] coordinates {(0,-0.383) (1,-1.067) (2,-2.610) (3,-5.673) (4,-11.80)};
+          \addlegendentry{Newton}
+          \addplot[thick, BaseColor, mark=square*, mark size=1.2pt] coordinates {(0,-0.383) (1,-0.785) (2,-1.261) (3,-1.774) (4,-2.301) (5,-2.833) (6,-3.366)};
+          \addlegendentry{gradient descent}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize gradient descent ($t = 0.25$): $\approx 0.5$ digits per step}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} near the optimum Newton doubles the correct digits per step --
+    gradient descent adds a fixed number.}
+\end{frame}
+
+%> Optional Geek Break, part 3: why damping is needed.
+%>
+%> Walk through: example f(x) = √(1 + x²), minimum at 0. The Newton step gives x_(k+1) = -x_k³. From x_0 = 0.5:
+%> -0.125, 0.002, ... converges very fast. From x_0 = 1.5: -3.375, 38.4, ... diverges. Plot: the dashed gray quadratic
+%> model at x_0 = 1.5 is much too flat, its minimum lies at -3.375 (red dot, full step), where f is larger than at the
+%> start. Damped Newton with backtracking (Armijo with α = 0.25, β = 0.5) rejects t = 1 and t = 0.5 and accepts t =
+%> 0.25, giving x_1 = 0.28 (green); from there the full step t = 1 is accepted: -0.022, then about 10^(-5). History
+%> line: Newton's De analysi (written 1669, published 1711), Raphson's simplified form (1690).
+%>
+%> Punchline: Newton is unbeatable near the optimum and unreliable far away; damping buys safety, and the full step
+%> returns by itself.
+\begin{frame}[t,geekbreak]{\geekbreak}{Quadratic convergence (3/3) Why damping is needed}
+
+  % f(x) = sqrt(1 + x^2): f' = x/sqrt(1+x^2), f'' = (1+x^2)^(-3/2), Newton step x -> -x^3
+  % quadratic model at x_0 = 1.5 has its minimum -0.225 at -3.375; x_0 = 1.5: -3.375, 38.4, ... diverges; backtracking (alpha = 0.25, beta = 0.5): t = 0.25 -> 0.281, -0.0222, 1.1e-5
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Far from $\vec x^*$ the quadratic model can be poor. Example $f(x) = \sqrt{1+x^2}$, minimum at $x^* = 0$:
+              the Newton step gives $x_{k+1} = -x_k^3$
+        \item Start $x_0 = 0.5$: $-0.125$, $0.002$, \dots{} converges. \\
+              Start $x_0 = 1.5$: $-3.375$, $38.4$, \dots{} \structure{diverges}
+        \item Damped: backtracking line search (Armijo, see \emph{Backtracking Line Search}) halves $t$ until $f$ drops
+              enough: $t = 0.25$ gives $x_1 = 0.28$, then $t = 1$: $-0.022$, $10^{-5}$
+        \item History: Newton's \emph{De analysi} (1669, published 1711); Raphson's simplified form (1690)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=-4, xmax=2.2, ymin=-0.5, ymax=4.6, axis lines=left,
+            xtick={-3.375,0,1.5}, xticklabels={$-3.375$,$0$,$1.5$}, ytick={1,2,3,4}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, samples=80, domain=-4:2.2]
+          \addplot[very thick, black] {sqrt(1+x^2)};
+          \addplot[thick, gray, dashed, domain=-4:2.2] {1.8028+0.8321*(x-1.5)+0.5*0.1707*(x-1.5)^2};
+          \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(1.5,1.8028)};
+          \addplot[only marks, mark=*, mark size=1.5pt, RWRed] coordinates {(-3.375,3.5200)};
+          \addplot[only marks, mark=*, mark size=1.5pt, NatGreen!70!black] coordinates {(0.28125,1.0388)};
+          \draw[->, thick, RWRed] (axis cs:1.5,2.05) to[bend right=25] node[pos=.5, above, font=\tiny] {full step} (axis cs:-3.3,3.75);
+          \draw[->, thick, NatGreen!70!black] (axis cs:1.45,1.62) to[bend left=20] (axis cs:0.35,1.0);
+          \node[font=\tiny, NatGreen!70!black, anchor=north] at (axis cs:0.9,0.95) {$t = 0.25$};
+          \node[font=\tiny, gray, anchor=south] at (axis cs:-2.6,0.1) {quadratic model at $x_0$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the model's minimum lies far beyond $x^*$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} Newton is unbeatable near the optimum and unreliable far away --
+    damping buys safety, the full step returns by itself.}
+\end{frame}
+
+
+%> Key point: when Newton and dense preconditioning are too expensive, momentum is a cheap alternative that damps the
+%> zig-zag; Adam combines momentum with per-coordinate step sizes.
+%>
+%> Step 1: heavy-ball momentum (Polyak 1964): x^(k+1) = x^(k) - t∇f(x^(k)) + β(x^(k) - x^(k-1)). The last term keeps
+%> part of the previous step. In the narrow valley (same as Gradient Descent in a Narrow Valley) the components across
+%> the valley alternate in sign and cancel, the components along the valley add up. Plot: 12 steps each; gradient
+%> descent (gray, t = 0.18) vs. momentum (blue, t = 0.23, β = 0.27): after 10 steps f = 0.99 vs. 0.006. Step 2: Adam
+%> (Kingma and Ba, 2014) = momentum plus one adaptive step size per coordinate (a cheap diagonal preconditioner);
+%> details in the Deep Learning lecture.
+\begin{frame}
+  \frametitle{Outlook: Momentum and Adam}
+  \demolink{11_optimization}{momentum}
+
+  % f = 1/2 x^T Q x, Q = diag(1,10), x^(0) = (10,1)^T, 12 steps each.
+  % gradient descent, best fixed step t = 2/(1+10) = 0.1818; heavy ball t = 4/(sqrt(10)+1)^2 = 0.2309,
+  % beta = ((sqrt(10)-1)/(sqrt(10)+1))^2 = 0.2699, x^(-1) = x^(0). f after 10 steps: 0.994 (GD), 0.00614 (momentum)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \small
+      \begin{itemize}
+        \item Newton and dense preconditioning are too expensive for many parameters. Cheap idea:
+          \structure{average} the recent steps.
+        \item \structure{Momentum} (heavy ball, B.\ Polyak 1964):
+          \begin{displaymath}
+            \vec x^{(k+1)}=\vec x^{(k)}-t\,\nabla f(\vec x^{(k)})+\beta\,(\vec x^{(k)}-\vec x^{(k-1)})
+          \end{displaymath}
+          \vspace{-.5cm}
+        \item The zig-zag across the valley cancels, the motion along it adds up: after 10 steps $f=0.99$
+          (gradient descent) vs.\ $0.006$ (momentum) \pause
+        \item \structure{Adam} (Kingma \& Ba, 2014): momentum plus one step size per coordinate
+          (details: lecture \emph{Deep Learning})
+      \end{itemize}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=4.4cm, xmin=-.5, xmax=10.6, ymin=-1.5, ymax=1.5, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $x_1$}, ylabel={\scriptsize $x_2$},
+            ylabel style={yshift=-4pt}, xtick={0,5,10}, ytick={-1,0,1},
+            legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, draw=none, fill=none},
+            legend columns=2, legend cell align=left]
+          \foreach \c in {1,5,20,55} {
+            \addplot[gray!60, domain=0:360, samples=80, forget plot] ({sqrt(2*\c)*cos(x)},{sqrt(2*\c/10)*sin(x)});
+          }
+          \addplot[thick, gray, mark=*, mark size=1pt] coordinates {(10.000,1.000) (8.182,-0.818) (6.694,0.669)
+            (5.477,-0.548) (4.481,0.448) (3.666,-0.367) (3.000,0.300) (2.454,-0.245) (2.008,0.201) (1.643,-0.164)
+            (1.344,0.134) (1.100,-0.110) (0.900,0.090)};
+          \addlegendentry{gradient descent}
+          \addplot[very thick, BaseColor, mark=*, mark size=1pt] coordinates {(10.000,1.000) (7.691,-1.309)
+            (5.292,1.090) (3.423,-0.779) (2.128,0.516) (1.287,-0.325) (0.763,0.199) (0.446,-0.119) (0.257,0.070)
+            (0.147,-0.040) (0.083,0.023) (0.047,-0.013) (0.026,0.007)};
+          \addlegendentry{momentum}
+          \addplot[only marks, mark=*, mark size=1.8pt, NatGreen!70!black, forget plot] coordinates {(0,0)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize narrow valley of \emph{Gradient Descent in a Narrow Valley}, 12 steps each; \\
+        $t=0.18$ (gradient descent), $t=0.23$, $\beta=0.27$ (momentum)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Summarize the five bullets: the step length decides between slow progress, overshooting and stalling, and line
+%> search (Armijo) adapts it; the condition number predicts how hard a problem is for gradient descent; gradient
+%> descent and coordinate descent are steepest descent in the L2 and L1 norm; the L_P norm gives preconditioning, the
+%> Hessian norm Newton's method; and faster per step is not free -- the best method depends on the problem size. The
+%> gray footnote: constraints come in Optimization II.
 \begin{frame}
   \frametitle{Lessons Learned}
 
   \begin{itemize}
-    \item Gradient descent is widely applied. \\[.25cm]
-    \item Gradient descent and coordinate descent are special cases of steepest descent methods. \\[.25cm]
-    \item Steepest descent method depends on the chosen norm.
+    \item Gradient descent is widely applied; the step length decides between slow progress, overshooting and
+      stalling -- line search adapts it. \\[.2cm]
+    \item The condition number of the Hessian predicts how hard a problem is for gradient descent. \\[.2cm]
+    \item Gradient descent and coordinate descent are special cases of steepest descent methods. \\[.2cm]
+    \item Steepest descent method depends on the chosen norm: $L_1$ gives coordinate descent, $L_{\mat P}$
+      gives preconditioning (whitening), the Hessian norm gives Newton's method. \\[.2cm]
+    \item Faster per step is not free: the right method depends on the problem and its size.
   \end{itemize}
+  \vfill
+  {\scriptsize\textcolor{gray}{(constraints, Lagrangian, KKT: see \emph{Optimization II}; equality constraints: \emph{Discriminant Analysis II})}}
 \end{frame}
 
 \input{nextTime.tex}
 
 \subsection{Further Readings}
 
+%> Point to Boyd and Vandenberghe (free PDF; the chapter follows its Chapter 9 on unconstrained minimization) and to
+%> Stephen Boyd's free Stanford video lectures (EE364A), which are well worth watching; Nocedal and Wright for
+%> numerical optimization in depth.
 \begin{frame}
   \frametitle{Further Readings}
 
-  This chapter is basically copied from: \\[.25cm]
+  This chapter closely follows: \\[.25cm]
  
   \begin{itemize}
     \item S.~Boyd, L.~Vandenberghe: \\
       \structure{Convex Optimization}, \\
       Cambridge University Press, 2004. \\
-      \point{\small \url{http://www.stanford.edu/~boyd/cvxbook/}} \\[.25cm]
+      \point{\small \url{https://web.stanford.edu/~boyd/cvxbook/}} \\[.1cm]
+      Video lectures by S.~Boyd (Stanford EE364A, free): \\
+      \point{\small \url{https://see.stanford.edu/Course/EE364A}} \\[.25cm]
     \item Jorge Nocedal, Stephen Wright: \\
       \structure{Numerical Optimization}, \\
       Springer, New York, 1999.
@@ -760,13 +1976,18 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest the questions as exam preparation; good checks: draw the unit balls of L1, L2, L∞ with a gradient and mark
+%> the steepest descent direction, and explain how coordinate descent, preconditioning and Newton's method are all
+%> steepest descent with different norms.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 
   \begin{itemize}
-    \item What is the general formulation for an unconstrained optimization problem? \\[.5cm]
-    \item Why do we need a line search in gradient descent approaches? \\[.5cm]
-    \item What is the Armijo-Goldstein line search algorithm? \\[.5cm]
-    \item What are the steepest descent directions if we apply the $L_\infty$, $L_1$, $L_2$, and $L_{\mat P}$ norm?
+    \item What is the general formulation for an unconstrained optimization problem? \\[.35cm]
+    \item Why do we need a line search in gradient descent approaches? \\[.35cm]
+    \item What is the Armijo-Goldstein line search algorithm? \\[.35cm]
+    \item What are the steepest descent directions if we apply the $L_\infty$, $L_1$, $L_2$, and $L_{\mat P}$ norm? \\[.35cm]
+    \item How are coordinate descent, preconditioning and Newton's method related? \\[.35cm]
+    \item What does the condition number tell us about gradient descent?
   \end{itemize}
 \end{frame}

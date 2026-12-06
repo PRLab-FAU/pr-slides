@@ -56,13 +56,15 @@
 %\usepackage{latexsym}
 %\usepackage{eurosym}
 \usepackage{pifont}
+\usepackage{marvosym} % \Coffeecup for Geek Breaks
+\usepackage{qrcode}
+\usepackage{tcolorbox}
 %\usepackage[sans]{dsfont} % package texlive-doublestroke, texlive-doublestroke-fonts
 \usepackage{amsmath}
 \usepackage{amssymb}
 %\newcommand\hmmax{0}
 %\newcommand\bmmax{0}
 \usepackage{nicefrac}   % package texlive-units
-\usepackage{bm}
 \pgfplotsset{compat=1.16}
 
 %\setbeameroption{hide notes}
@@ -95,17 +97,43 @@
 % Zähler
 \newcounter{chapter}
 
-% Folienstil
+% Folienstil: FAU corporate design (2021), same theme as the Software Engineering lecture
+\usepackage[institute=Tech,
+	SecondLogo=template-art/LME/lme-blue.png,
+	aspectratio=169,
+	fontsize=11,
+	fontbaselineskip=14,
+	scale=0.4725,
+	InsertTotalFoot
+]{styles/beamerthemefau}
+\usepackage{bm} % after the theme fonts, otherwise \mathbf clashes
+% Upright capital Greek ($\Delta$, $\Sigma$, ...): the theme's Helvetica operator font
+% (T1) has no Greek glyphs and prints black boxes, so take them from Latin Modern Sans.
+\DeclareSymbolFont{greekops}{OT1}{lmss}{m}{n}
+\DeclareMathSymbol{\Gamma}{\mathalpha}{greekops}{"00}
+\DeclareMathSymbol{\Delta}{\mathalpha}{greekops}{"01}
+\DeclareMathSymbol{\Theta}{\mathalpha}{greekops}{"02}
+\DeclareMathSymbol{\Lambda}{\mathalpha}{greekops}{"03}
+\DeclareMathSymbol{\Xi}{\mathalpha}{greekops}{"04}
+\DeclareMathSymbol{\Pi}{\mathalpha}{greekops}{"05}
+\DeclareMathSymbol{\Sigma}{\mathalpha}{greekops}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathalpha}{greekops}{"07}
+\DeclareMathSymbol{\Phi}{\mathalpha}{greekops}{"08}
+\DeclareMathSymbol{\Psi}{\mathalpha}{greekops}{"09}
+\DeclareMathSymbol{\Omega}{\mathalpha}{greekops}{"0A}
+% Section overview page: the theme sets it in the (huge) title font, which overflows
+% for chapters with many subsections; use a smaller font instead.
+\AtBeginSection{%
+  \begin{frame}[title]{-}
+    \hypersetup{linkcolor=TitleFont}%
+    \setbeamerfont{section in toc}{size=\Large,series=\bfseries}%
+    \setbeamerfont{subsection in toc}{size=\normalsize}%
+    \tableofcontents[currentsection]%
+  \end{frame}
+}
 \makeatletter
 \renewcommand{\CRB@setcopyrightfont}{\tiny \color{black!33}}
-\def\beamer@calltheme#1#2#3{\def\beamer@themelist{#2}
-	\@for\beamer@themename:=\beamer@themelist\do
-	{\usepackage[{#1}]{\beamer@themelocation/#3\beamer@themename}}}
-\def\usefolder#1{\def\beamer@themelocation{#1}}
-\def\beamer@themelocation{}
-\usefolder{theme}
-
-\usetheme[longtitle]{fau-tf-lme}
+\makeatother
 %\setbeamertemplate{navigation symbols}{
 %  \insertslidenavigationsymbol
 %  \insertsubsectionnavigationsymbol
@@ -133,12 +161,28 @@
 %%  \frame{\frametitle{\"Uberblick}\tableofcontents[sectionstyle=show/hide,subsectionstyle=show/show/hide]}
 %}
 
-   
+
 \input{commands}
 
+% Speaker notes for the PowerPoint export (scripts/build_pptx.py): the notes are comment lines
+% starting with "%>" right above a \begin{frame}. For every PDF page, write the file and line of
+% the frame it belongs to into <jobname>.pagemap, so the notes can be matched to the pages.
+\usepackage{currfile}
+\newwrite\prpagemap
+% (A frame inside a \mode<...>{...} block is read as a macro argument and reports the line of the block's closing
+% brace; the running frame number in the 4th column tells the frames of such a block apart.)
+\newcount\prpageno
+\newcount\prframeno
+\immediate\openout\prpagemap=\jobname.pagemap
+\gdef\prframefile{-}\gdef\prframeline{0}
+\BeforeBeginEnvironment{frame}{\global\advance\prframeno by 1
+  \xdef\prframefile{\currfilename}\xdef\prframeline{\the\inputlineno}}
+\AtBeginShipout{\global\advance\prpageno by 1
+  \immediate\write\prpagemap{\the\prpageno\space\prframefile\space\prframeline\space\the\prframeno}}
 
-\title[Lecture \emph{Pattern Recognition}]{Pattern Recognition (PR)}
-\date{Winter Term 2020/21}
+
+\title[\emph{Pattern Recognition}]{Pattern Recognition (PR)}
+\date{Winter Term 2026/27}
 
 %\pgfdeclareimage[height=.5cm]{logo}{lme}
 %\logo{\pgfuseimage{logo}}
@@ -179,7 +223,7 @@
 % \setcounter{section}{18} \input{18_em_applications}
 % \setcounter{section}{19} \input{19_ica}
 % \setcounter{section}{20} \input{20_model_assessment}
-\setcounter{section}{21} \input{21_adaboost}
+% \setcounter{section}{21} \input{21_adaboost}
 
 % \setbeamercolor{background canvas}{bg=black!0}
 % \begin{frame}[plain]

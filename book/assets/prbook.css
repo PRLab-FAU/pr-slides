@@ -1,0 +1,29 @@
+/* Interactive demo boxes of the companion book (lab look: look.css in book/theme) */
+.pr-demo {
+  border: 1px solid var(--line); border-top: 4px solid var(--fau-blue); border-radius: 8px;
+  padding: .8rem 1rem; margin: 1.2rem 0; background: var(--metallic-12); min-height: 3rem;
+}
+.pr-demo:not(.pr-demo-ready)::before { content: "Loading interactive demo ..."; color: #8a8a8a; font-size: .8rem; }
+.pr-demo-error { color: #c8102e; font-size: .8rem; }
+.pr-demo-title { font-weight: 700; color: var(--heading); margin-bottom: .4rem; font-size: .85rem; }
+.pr-demo-stage { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-start; }
+.pr-canvas { background: #fff; border: 1px solid #eee; border-radius: 4px; touch-action: none; }
+.pr-demo-controls { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin-top: .6rem; font-size: .82rem; }
+.pr-slider, .pr-select, .pr-check { display: inline-flex; align-items: center; gap: .4rem; }
+.pr-slider input { width: 9rem; accent-color: var(--fau-blue); }
+.pr-lab { color: var(--muted); }
+.pr-val { min-width: 2.6rem; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+.pr-btn {
+  font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 6px;
+  padding: .2rem .6rem; font-size: .8rem; cursor: pointer;
+}
+.pr-btn:hover { border-color: var(--accent); }
+.pr-demo-readout { font-size: .8rem; margin-top: .4rem; color: var(--fg); font-variant-numeric: tabular-nums; min-height: 1em; }
+.pr-demo-caption { font-size: .78rem; color: var(--muted); margin-top: .4rem; }
+.pr-legend { font-size: .72rem; display: flex; gap: .9rem; flex-wrap: wrap; margin-top: .2rem; }
+.pr-legend-item { display: inline-flex; align-items: center; gap: .3rem; }
+.pr-swatch { width: .7rem; height: .7rem; border-radius: 50%; display: inline-block; }
+.pr-swatch.sq { border-radius: 0; }
+.pr-swatch.ln { height: .2rem; width: 1rem; border-radius: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pr-demo { background: #0a1a31; border-top-color: var(--accent); } }
+/* the plots stay white (their colours are those of the slides) */

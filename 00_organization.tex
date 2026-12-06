@@ -1,11 +1,54 @@
+%> Chapter overview: Organization. Why this course exists, how lecture, exercises and exam are organized, what
+%> background the students need, and how to use AI tools sensibly while learning.
+%>
+%> Keep this part brisk -- all details are also on StudOn. The two orange Geek Breaks in it are optional.
 \section{Organization}
 
 \newcommand{\bluefat}[1]{\textcolor{faublue}{\textbf{#1}}}
 
+%> Key point: downloading a model or letting an AI assistant write a pipeline is easy -- understanding what happens
+%> inside is what this course teaches, and it is what lets you see where a system fails.
+%>
+%> Walk through the bullets top to bottom. "Brittle" means: without the theory you cannot predict when the system
+%> breaks. The examples of pitfalls all come back in the lecture: overfitting (Iris example in the Introduction),
+%> missing information in the data (Geek Break "More data?" in the Introduction: more samples cannot fix a missing
+%> feature), rare classes (worked example with 10 ill out of 1000 patients). "Too good to be true" results usually
+%> mean something leaked, e.g. test data was used during training.
+%>
+%> Stress the fourth bullet: the course is the canon of machine learning with a focus on optimization and convexity --
+%> a few tools (a loss function plus an optimization method) describe logistic regression, SVMs, boosting and neural
+%> networks. Last bullet: even people who only apply ML later need to know where to be careful.
+%>
+%> Transition: now the practical organization.
+\begin{frame}[t]{Why This Course?}
+    \begin{itemize}
+        \setlength\itemsep{0.25cm}
+        \item Downloading a model or letting an AI assistant ``vibe-code'' a pipeline is easy --
+              knowing \structure{what happens inside} is not
+        \item Systems built without the theory are \structure{brittle}: you cannot tell where they fail
+        \item The theory tells you the \structure{limitations and pitfalls}:
+              \begin{itemize}
+                  \item overfitting, missing information in the data, rare classes, \ldots
+                  \item results that are too good to be true -- and claims that cannot work at all
+              \end{itemize}
+        \item The \structure{canon} of machine learning, with a focus on \structure{optimization and convexity}:
+              the same few tools describe logistic regression, SVMs, boosting, and neural networks
+        \item Even if you only \emph{apply} machine learning later, you need to know where to be careful
+    \end{itemize}
+\end{frame}
+
+%> Key point: the module consists of a lecture (3.75 ECTS, one 90-minute lecture per week) and exercises (1.25 ECTS,
+%> one 1.5-hour session per week), 5 ECTS in total.
+%>
+%> The lecture covers the principles of classification and regression. The exercises come in two flavors: theory
+%> (deepening the mathematical foundations) and programming (implementing the classifiers). They alternate; the exact
+%> schedule is on StudOn -- point students there rather than giving dates from memory.
+%>
+%> Likely question: "Do I need the exercises?" -- yes, the exam covers both (see the Exam slide).
 \begin{frame}[t]{Pattern Recognition}
     \begin{block}{Consisting of}
         \begin{itemize}
-            \item 3.75 ECTS Lecture $\Rightarrow$ 4 short videos per week (15 minutes each)
+            \item 3.75 ECTS Lecture $\Rightarrow$ 1 lecture per week (90 minutes)
             \item 1.25 ECTS Exercises $\Rightarrow$ 1.5h exercise session per week
         \end{itemize}
     \end{block}
@@ -20,24 +63,29 @@
                   \setlength\itemsep{0.2cm}
                   \item \bluefat{Theory:} broadening of mathematical foundations
                   \item \bluefat{Programming:} implementation of learned classifiers
-                  \item Theory and programming will switch every week
+                  \item Theory and programming will switch every week, please have a look on StudOn regarding the schedule
               \end{itemize}
     \end{itemize}
 
 \end{frame}
 
+%> Key point: when the lecture takes place and where to find recordings.
+%>
+%> The lecture is on Fridays, 10:15 to 11:45. The bullet "Additional recordings" is just the header for the two links
+%> below it: recordings on FAU.tv and a YouTube playlist (both are clickable links in the PDF). Questions can be asked
+%> in the exercise sessions, in the lecture, or on StudOn.
+%>
+%> The Contents box gives the three pillars: introduction and principles of pattern recognition, classification and
+%> regression algorithms, and foundations of estimation and optimization theory.
 \begin{frame}[t]{Lecture}
-
-    Monday, Tuesday, Wednesday, Thursday
-
     \vspace{0.3cm}
     \begin{itemize}
         \setlength\itemsep{0.3cm}
-        \item Four 15min videos will be scheduled every week
-        \item Recordings only
+        \item One 90 min lecture will be scheduled every week on Fridays, 10:15 - 11:45
+        \item Additional recordings 
         \item \href{https://www.video.uni-erlangen.de/course/id/1579}{Recordings on \bluefat{fau.tv}}
         \item \href{https://www.youtube.com/watch?v=8cZ-ljrSaEw&list=PLpOGQvPCDQzsWvT_bqmexrJ359RTQQuMO}{Recordings with \bluefat{YouTube} reminders}
-        \item Questions? $\Rightarrow$ Exercise sessions, MS Teams, StudOn
+        \item Questions? $\Rightarrow$ Exercise session, Lecture, StudOn
     \end{itemize}
     \vspace{0.3cm}
     \begin{block}{Contents}
@@ -50,38 +98,48 @@
     \end{block}
 \end{frame}
 
-\begin{frame}[t]{Theory Exercises}
-
-    Wednesday 4:15pm \bluefat{or} Friday 12:15pm
-
-    \vspace{0.3cm}
+%> Key point: the theory exercises are Tuesdays 08:15 to 09:45, online via Zoom only, first session on 27.10.2026.
+%>
+%> Theory and programming exercises alternate in this slot (the programming exercises start one week later, on
+%> 03.11.2026, see next slide). Older recordings of the exercises are on FAU.tv.
+%>
+%> Advice box: the sessions solve exercise sheets with problems from the lecture -- students get much more out of them
+%> if they try the problems themselves beforehand.
+\begin{frame}[t]{Theoretical Exercises}
+    \textbf{Time Slot:  Tuesdays, 08:15 - 09:45 (first session on 27.10.2026)}
     \begin{itemize}
         \setlength\itemsep{0.3cm}
+        \item Exercise session is only on Zoom, not in the lecture hall. 
         \item Theoretical and programming exercises switch every other week
-        \item Both sessions offer same content $\Rightarrow$ choose one
-        \item \href{https://fau.zoom.us/j/95317133405?pwd=c3dpSUc1WkNHU3haZHg5NERyNXAxUT09}{\bluefat{Zoom on Wednesday} (Password 634093)}
-        \item \href{https://fau.zoom.us/j/92488417095?pwd=UzJIdE55eHpGdlBRU2pqZk51eGIydz09}{\bluefat{Zoom on Friday} (Password 202221)}
-        \item Recordings on \href{https://www.video.uni-erlangen.de/course/id/1578}{\bluefat{fau.tv}}
+        \item Older recordings in addition on \href{https://www.video.uni-erlangen.de/course/id/1578}{\bluefat{fau.tv}}
     \end{itemize}
 
     \vspace{0.3cm}
-    \begin{block}{Advise}
+    \begin{block}{Advice}
         \begin{itemize}
             \setlength\itemsep{0.3cm}
             \item We will solve exercise sheets with problems from the lecture
             \item Try to solve them yourself as a preparation!
         \end{itemize}
     \end{block}
+
 \end{frame}
 
+%> Key point: five Python programming problems that implement classifiers with graphical visualization; same Tuesday
+%> slot, first session on 03.11.2026, Zoom only (link on StudOn).
+%>
+%> Nothing has to be submitted; solutions are published after the period for solving each problem. Advice: try them
+%> yourself, make sure you know NumPy basics (the slide links an online tutorial), and work in teams.
+%>
+%> Remind them: the exam also asks about the programming exercises (next slide), so skipping them is risky.
 \begin{frame}[t]{Programming Exercises}
 
-    Wednesday 4:15pm \bluefat{or} Friday 12:15pm
+    \textbf{Time Slot:  Tuesdays, 08:15 - 09:45 (first session on 03.11.2026)}
 
     \vspace{0.3cm}
     \begin{itemize}
         \setlength\itemsep{0.1cm}
-        \item \href{https://teams.microsoft.com/l/team/19\%3ad1b741fa9b234318b83d6a50d3f22e0f\%40thread.tacv2/conversations?groupId=164543b9-54c7-4cdb-949a-37b423cd4158&tenantId=b2efcef3-8496-40b8-9de8-f135982f3461}{\bluefat{Join this class}} with access code j8c44n0 (\href{https://www.anleitungen.rrze.fau.de/medien/ms-teams/}{\bluefat{Activate MS Teams first}})
+        \item No in-person excercises, please login to Zoom. Link available in studon. 
         \item Five programming problems in Python
         \item Implementation of classifiers with graphical visualization
         \item No need to submit solutions
@@ -90,7 +148,7 @@
     \end{itemize}
 
     \vspace{0.3cm}
-    \begin{block}{Advise}
+    \begin{block}{Advice}
         \begin{itemize}
             \setlength\itemsep{0.3cm}
             \item Try to solve them yourself!
@@ -100,32 +158,150 @@
     \end{block}
 \end{frame}
 
+%> Key point: a 90-minute written exam with 90 points in multiple-choice format, covering lecture and exercises.
+%>
+%> One module, one exam: the exam includes the exercises, also the programming part -- e.g. reading and understanding
+%> short Python code. A shorter mock exam takes place in February. In the exercises, former exam questions are shown
+%> reformulated as multiple choice; the slide says no solutions are handed out for them.
+%>
+%> Red box: because of the very high demand (over 500 students) the exam has to be multiple choice; a solution for
+%> students who cannot attend in person is being sought. Do not promise details beyond the slide -- refer to StudOn
+%> announcements.
 \begin{frame}[t]{Exam}
 
     \begin{itemize}
         \setlength\itemsep{0.3cm}
-        \item 60 minutes written exam
-        \item 5 topics for the \st{presentation}
-            \vspace{0.3cm}
-            \begin{itemize}
-                \setlength\itemsep{0.3cm}
-                \item 3 topics from lecture
-                \item 1 topic from theory exercise
-                \item 1 topic from programming exercise
-            \end{itemize}
-        \item There will be a mock exam in January
+        \item 90 minutes written 90 points exam (multiple choice format)
+        \item One module, one exam (5 ECTS = lecture + exercises): the exam covers the lecture \emph{and} the
+              exercises -- including the programming exercises, e.g.\ reading and understanding short Python code
+        \item There will be a mock exam in February (which will be shorter compared to the real exam)
+        \item During the exercises, we will show former exam question reformulated to multiple choice to help you practice for the exam.
+        \item We will not hand out solutions!
     \end{itemize}
 
     \vspace{0.3cm}
     \begin{center}
-        \alert{Due to unexpected high demand for the course (over 500 students!) we have to move to a written format!
+        \alert{Due to unexpected high demand for the course (over 500 students!) we have to move to a multiple choice format!
         We will try to find a solution for students who cannot attend an in-person exam.}
     \end{center}
     
 \end{frame}
 
+%> Key point: what background is needed and where to refresh it.
+%>
+%> Left column: most important is probability theory -- joint and conditional probabilities, densities and Bayes' rule
+%> are used from the very next chapter on. Linear algebra (matrix products, eigenvalues, SVD) is needed e.g. for
+%> discriminant analysis. Python and NumPy for the programming exercises. The group is heterogeneous, so refreshers
+%> fill the gaps.
+%>
+%> Right column (all clickable): an SVD refresher video and matrix slides, 3Blue1Brown for visual math, Stephen Boyd's
+%> Convex Optimization book (free online), manually corrected transcripts and Markdown versions of the material on
+%> StudOn -- students can load these into an AI assistant to ask questions and quiz themselves. Textbooks are listed
+%> at the end of the Introduction.
+%>
+%> Bottom line to stress: there are many good resources, but notation and conventions are those of our material.
+\begin{frame}[t]{What You Need -- and Where to Get It}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{.47\textwidth}
+            \structure{Background}
+            \begin{itemize}
+                \item \bluefat{Probability theory and statistics} -- most important: joint and conditional
+                      probabilities, densities, Bayes' rule
+                \item \bluefat{Linear algebra:} matrix products, eigenvalues, SVD
+                \item \bluefat{Python and NumPy} for the programming exercises
+            \end{itemize}
+            \vspace{0.2cm}
+            The group is heterogeneous -- refreshers fill the gaps.
+        \end{column}
+        \begin{column}{.5\textwidth}
+            \structure{Refreshers and self-study}
+            \begin{itemize}
+                \item \href{https://www.youtube.com/watch?v=BLVtanj3JuM}{\bluefat{SVD refresher video}},
+                      \href{https://github.com/akmaier/matrix_slides}{\bluefat{matrix slides}}
+                \item \href{https://www.3blue1brown.com/}{\bluefat{3Blue1Brown}}: very visual math foundations
+                \item Convexity: Stephen Boyd's \href{https://web.stanford.edu/~boyd/cvxbook/}{\bluefat{Convex Optimization}} (Stanford)
+                \item \href{https://lme.tf.fau.de/category/lecture-notes/lecture-notes-pr/}{\bluefat{Manually corrected transcripts}}
+                      of the lecture and Markdown versions of the material (StudOn) --
+                      load them into an AI assistant to ask questions and quiz yourself
+                \item Textbooks: see the end of the Introduction
+            \end{itemize}
+        \end{column}
+    \end{columns}
+    \vspace{0.2cm}
+    \begin{center}
+        \small Many good resources exist -- notation and conventions are defined by \emph{our} material.
+    \end{center}
+\end{frame}
+
+%> Optional Geek Break (about 3 min): why to do the exercises yourself when AI can solve them.
+%>
+%> First bullet: exercises are for learning, not for collecting solutions -- like arithmetic in school with a
+%> calculator on the desk. Second bullet: use AI as a tutor -- ask why each step of a proof holds, let it build a
+%> Monte Carlo demo, argue back and forth, then check it yourself. Third bullet: know the failure modes -- models take
+%> shortcuts and hallucinate (inventing a results table is easier than running experiments), and in self-made
+%> multiple-choice quizzes the correct answer tends to be the longest one, so tell the model to avoid that pattern.
+%>
+%> Step 2 reveals the PR lesson at the bottom: AI makes you productive, but only the basics let you judge its output.
+%> If time is short, read only the PR lesson.
+\begin{frame}[t,geekbreak]{\geekbreak}{AI solves every exercise in minutes -- why bother?}
+    \begin{itemize}
+        \setlength\itemsep{0.2cm}
+        \item Exercises are for \structure{learning}, not for collecting solutions -- like arithmetic in
+              school with a pocket calculator on the desk: you still have to learn the basics yourself
+        \item Use AI as a \structure{tutor}: ask why each step of a proof holds, let it build a Monte Carlo
+              demo, argue back and forth -- then check it yourself
+        \item Know its failure modes: models \structure{take shortcuts and hallucinate} (inventing a results
+              table is easier than running the experiments); in self-made multiple-choice quizzes the correct
+              answer tends to be the \structure{longest} one -- tell the model to avoid that pattern
+    \end{itemize}
+
+    \punchline{\textbf{PR lesson:} AI makes you very productive -- but you can only judge its output if you
+        know the basics yourself.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): pointer to the open-access book "Vibe Coding: Software Engineering in the Age of
+%> AI" (A. Maier, C. Bergler, S. Bayer, M. Zaiss, eds., Springer, appears March 2027). The link/QR code on the right
+%> leads to it.
+%>
+%> Its Geek Boxes tell short stories of successes, failures and AI slop; some Geek Breaks in this lecture (e.g. the
+%> Wi-Fi body pose one in the Introduction) point to the full story there. Same message as the lecture: AI writes the
+%> code, but you must judge whether model, data and evaluation make sense.
+%>
+%> Step 2 reveals the PR lesson: the better the tools, the more the fundamentals matter. Can be skipped entirely.
+\begin{frame}[t,geekbreak]{\geekbreak}{Coding with AI -- what do you still need to know?}
+    \begin{columns}[T,onlytextwidth]
+        \begin{column}{.72\textwidth}
+            \begin{itemize}
+                \setlength\itemsep{0.2cm}
+                \item \structure{Vibe Coding: Software Engineering in the Age of AI} -- A.~Maier, C.~Bergler,
+                      S.~Bayer, M.~Zaiss (eds.), Springer, appears March 2027, \structure{open access}
+                \item Its \structure{Geek Boxes} tell short stories of successes, failures and AI slop -- some
+                      Geek Breaks in this lecture (e.g.\ Wi-Fi body pose) point to the full story in the book
+                \item Same message as here: AI writes the code, but \emph{you} must know whether the model, the data
+                      and the evaluation make sense
+            \end{itemize}
+        \end{column}
+        \begin{column}{.25\textwidth}
+            \centering
+            \geeklink{\vibebookurl}{Vibe Coding (Springer)}
+        \end{column}
+    \end{columns}
+
+    \punchline{\textbf{PR lesson:} the better the tools, the more the fundamentals matter -- they are what lets you
+        check the machine.}
+\end{frame}
+
+%> Key point: students are responsible for their own studies; there are no obligatory submissions or evaluations
+%> during the semester.
+%>
+%> Left: choose your own way to learn and prepare for the exam -- lecture videos, transcripts, exercise sessions,
+%> programming exercises, provided solutions. Right box (academic freedom): build your own rhythm and look at the
+%> material regularly, not two days before the exam; form study groups; watch StudOn for announcements and deadlines
+%> such as exam registration. Note that the StudOn course page moves every year, so students should search for it.
 \begin{frame}[t]{University Code of Conduct}
 
+    \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
     \begin{itemize}
         \setlength\itemsep{0.3cm}
         \item[$\Rightarrow$] We are not responsible for your studies, you are!
@@ -134,16 +310,33 @@
               \vspace{0.3cm}
               \begin{itemize}
                   \setlength\itemsep{0.1cm}
-                  \item Lecture videos
+                  \item Lecture (videos)
                   \item Lecture transcripts
-                  \item Exercise zoom sessions
-                  \item Exercise recordings
+                  \item Exercise sessions
                   \item Programming exercises
-                    \item Provided solutions
+                   \item Provided solutions
               \end{itemize}
     \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+        \begin{block}{Academic freedom}
+            \small
+            With great freedom comes great responsibility:
+            \begin{itemize}
+                \item Build your own rhythm -- look at the material regularly, not two days before the exam
+                \item Form study groups and remind each other
+                \item Watch StudOn (\url{studon.fau.de}, search for the course -- the course page moves every year)
+                      for announcements and deadlines (e.g.\ exam registration)
+            \end{itemize}
+        \end{block}
+    \end{column}
+    \end{columns}
 \end{frame}
 
+%> Key point: a light-hearted close of the organizational part.
+%>
+%> The image is a forum post from a student (pseudonym "The FriendlyHuman") wishing everybody a nice and successful
+%> semester. Pass the wish on to the students, then move on to the Introduction.
 \begin{frame}[t]{So\ldots}
     \begin{figure}[htbp]
         \centering

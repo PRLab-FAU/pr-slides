@@ -1,0 +1,191 @@
+\input{preamble}
+
+\usepackage[]{minted}
+
+\include{output/pygmentsDefs}
+
+\subtitle{Pattern Recognition Toolbox}
+
+\newcommand{\greenbox}{\begin{tikzpicture}\node (linear) [rounded corners, fill=green!60, text width=0.1cm, minimum height=0.3cm] {};\end{tikzpicture}}
+\newcommand{\redbox}{\begin{tikzpicture}\node (linear) [rounded corners, fill=red!60, text width=0.1cm, minimum height=0.3cm] {};\end{tikzpicture}}
+\newcommand{\bluebox}{\begin{tikzpicture}\node (linear) [rounded corners, fill=blue!60, text width=0.1cm, minimum height=0.3cm] {};\end{tikzpicture}}
+\newcommand{\texfigdir}{../texfig_c}
+\newcommand{\texfig}{pdf}
+
+\begin{document}
+
+{
+\frame[plain,c]{\titlepage} % plain-Option deaktiviert Kopf- und Fusszeile
+}
+
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]{\insertsubtitle}
+    \tableofcontents
+\end{frame}
+}
+
+
+
+\begin{frame}
+    \frametitle{Lecture Topics}
+
+    \vspace{-1.5cm}
+    \begin{center}
+        \resizebox{\linewidth}{!}{
+            \alt<3->{
+                \input{\texfigdir/classification3.pstex_t}
+            }{\alt<2>{
+                    \input{\texfigdir/classification2.pstex_t}
+                    %      }{\alt<2>{
+                    %  \copyrightbox[b]{
+                    %      \makebox[.8\linewidth]{
+                    %          \includegraphics[width=.8\linewidth]{\pngdir/pills.\png}
+                    %      }
+                    %  }{\url{https://tenor.com/view/the-matrix-morpheus-red-pill-blue-pill-truth-gif-4825473}}
+                }{
+                    \input{\texfigdir/classification1.pstex_t}
+                }}
+        }
+    \end{center}
+\end{frame}
+
+\begin{frame}[c]{Learning Phase -- fit}
+    \vspace{-1cm}
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.5\textwidth}
+
+            \only<1>{%
+                \input{output/fit.py}
+            }%
+            \only<2->{%
+                \begin{itemize}
+                    \setlength\itemsep{0.3cm}
+                    \item  Training samples: \texttt{X}
+                          \begin{itemize}
+                              \item \input{output/X.py}
+                              \item \texttt{shape = [6, 2]}
+                              \item 6 class labels
+                              \item 2-dimensional features
+                          \end{itemize}
+                    \item<3->  Training labels: \texttt{y}
+                          \begin{itemize}
+                              \item \input{output/y.py}
+                              \item 6 class labels
+                          \end{itemize}
+                \end{itemize}
+            }%
+        \end{column}\begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[width=0.8\textwidth]{images/training_phase_6dots.png}%
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[c]{Classification Phase -- predict}
+    \vspace{-1cm}
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.5\textwidth}
+
+            \only<1>{%
+                \input{output/predict.py}
+            }%
+            \only<2->{%
+                \begin{itemize}
+                    \setlength\itemsep{0.3cm}
+                    \item  Classification samples: \texttt{X}
+                          \begin{itemize}
+                              \item \texttt{X.shape =} \texttt{(769024, 2)}
+                              \item Classification for every pixel on screen!
+                              \item Not the same \texttt{X} as in \texttt{fit}
+                          \end{itemize}
+                    \item<3->  Classification labels: \texttt{y}
+                          \begin{itemize}
+                              \item Classifier calculates prediction \texttt{y}
+                              \item Ground truth unknown
+                          \end{itemize}
+                    \item<4-> Slow algorithm?
+                          \begin{itemize}
+                              \item[$\Rightarrow$] Make window smaller
+                              \item[$\Rightarrow$] Test without GUI first!
+                          \end{itemize}
+                \end{itemize}
+
+            }%
+        \end{column}\begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[width=0.8\textwidth]{images/classification_phase.png}%
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+\begin{frame}[c]{kNearestNeighborClassifier}
+    \vspace{-1cm}
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \setlength\itemsep{0.3cm}
+                \item Very simple classifier
+                \item<2-> $k=1$
+                      \begin{itemize}
+                          \item[$\Rightarrow$] Use class of nearest neighbor
+                      \end{itemize}
+                \item<3-> $k=3$
+                      \begin{itemize}
+                          \item[$\Rightarrow$] Use class of the majority of three closest neighbors
+                      \end{itemize}
+                \item<4-> Why use $k>1$?
+
+            \end{itemize}
+
+        \end{column}\begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \only<1-2>{%
+                    \includegraphics[width=0.8\textwidth]{images/classification_phase.png}%
+                    \caption{k=1}
+                }%
+                \only<3->{%
+                    \includegraphics[width=0.8\textwidth]{images/classification_phase_k3.png}%
+                    \caption{k=3}
+                }%
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+\begin{frame}[c]{kNearestNeighborClassifier}
+    \vspace{-1cm}
+    \begin{columns}[c, onlytextwidth]
+        \begin{column}{0.3\textwidth}
+            \begin{itemize}
+                \setlength\itemsep{0.3cm}
+                \item Very simple classifier
+                \item Often better generalization for higher $k$
+                \item Not the optimal classifier for every situation
+
+            \end{itemize}
+
+        \end{column}\begin{column}{0.6\textwidth}
+            \begin{figure}
+                \only<1>{\includegraphics[width=\textwidth]{images/gauss_nn_classifier.png}}%
+                \only<2>{\includegraphics[width=\textwidth]{images/gauss_nn1_classifier.png}\caption{k=1}}%
+                \only<3>{\includegraphics[width=\textwidth]{images/gauss_nn3_classifier.png}\caption{k=3}}%
+                \only<4>{\includegraphics[width=\textwidth]{images/gauss_nn5_classifier.png}\caption{k=5}}%
+                \only<5>{\includegraphics[width=\textwidth]{images/gauss_nn5_classifier.png}\caption{k=5}}%
+                \only<6>{\includegraphics[width=\textwidth]{images/gauss_nn7_classifier.png}\caption{k=7}}%
+                \only<7>{\includegraphics[width=\textwidth]{images/gauss_nn9_classifier.png}\caption{k=9}}%
+                \only<8>{\includegraphics[width=\textwidth]{images/gauss_nn15_classifier.png}\caption{k=15}}%
+            \end{figure}
+        \end{column}
+    \end{columns}
+
+\end{frame}
+
+\end{document}

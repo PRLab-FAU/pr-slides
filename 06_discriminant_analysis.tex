@@ -1,9 +1,22 @@
+%> This chapter is about generative classifiers with Gaussian class models: the Gaussian classifier, the
+%> Mahalanobis distance, and the whitening transform that leads to linear discriminant analysis (LDA).
+%>
+%> It matters because it connects probability with geometry: a Gaussian classifier is a distance classifier in a
+%> suitably transformed space, and the LDA insight that K classes need only K minus 1 dimensions prepares
+%> dimensionality reduction in the next chapter.
 \section{Discriminant Analysis I}
 
+%> Key point: discriminant analysis is generative modelling: model p(x|y) and p(y), then obtain the posterior and
+%> the decision boundary with Bayes' rule.
+%>
+%> Read the formula: the numerator is prior times class-conditional density, the denominator is the evidence, the
+%> sum of the same expression over all classes, which only normalizes. Contrast with logistic regression from the
+%> previous chapters, which models p(y|x) directly.
 \begin{frame}
   \frametitle{Discriminant Analysis}
 
-  \structure{Discriminant analysis} methods are \emph{discriminative modeling} methods that model the posterior through its factorization 
+  \structure{Discriminant analysis} methods model the class-conditional densities $p(\vec x|y)$ and the priors $p(y)$
+  (\emph{generative modeling}) and obtain the posterior -- and with it the decision boundary -- via Bayes' rule:
   
   \begin{displaymath}
     p(y|\vec x) = \frac{p(y)\cdot p(\vec x|y)}{\sum_y p(y)\cdot p(\vec x|y)}
@@ -11,8 +24,78 @@
 \end{frame}
 
 
+%> Key point: generative and discriminative modelling are two sides of the same coin, connected by Bayes' rule.
+%>
+%> Left: the generative box models the data per class via p(x|y) p(y), e.g. the Gaussian classifier; the
+%> discriminative box models p(y|x) and thus only the boundary, e.g. logistic regression. The orange arrow says
+%> you can always go from generative to discriminative via Bayes' rule (the reverse needs p(x) in addition).
+%>
+%> Step 2 reveals the plot: two 1-D Gaussian class densities (blue class 1 centred at minus 1, orange class 2 at
+%> plus 1, equal variance and priors) and the dashed posterior p(y=2|x), a sigmoid. Where the densities
+%> intersect, the posterior is 50 percent, which is the decision boundary at x = 0. With equal variances the
+%> posterior is exactly a logistic sigmoid of a linear function: the link to logistic regression. Note the
+%> classes are numbered 1 and 2 here.
+\begin{frame}
+  \frametitle{Discriminant Analysis \cont}
+  \demolink{06_discriminant_analysis}{generative-discriminative}
+
+  \structure{Generative and discriminative modeling: two sides of the same coin}\\[.3cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth,
+          box/.style={draw=BaseColor,fill=BaseColor!8,rounded corners=2pt,align=center,
+                      inner sep=3pt,minimum width=2.5cm,minimum height=1.2cm}]
+        \node[box] (gen) at (0,0) {\structure{generative}\\[2pt] $p(\vec x|y)\,p(y)$\\[1pt]
+          {\scriptsize models the data}};
+        \node[box] (dis) at (4.3,0) {\structure{discriminative}\\[2pt] $p(y|\vec x)$\\[1pt]
+          {\scriptsize models the boundary}};
+        \draw[<->,very thick,PhilOrange] (gen) -- node[above,font=\scriptsize,text=black]{Bayes rule} (dis);
+        \node[font=\scriptsize,gray,align=center,below=1pt] at (gen.south) {e.\,g.\ Gaussian classifier};
+        \node[font=\scriptsize,gray,align=center,below=1pt] at (dis.south) {e.\,g.\ logistic regression};
+      \end{tikzpicture}\\[.3cm]
+      \raggedright
+      \begin{itemize}
+        \item Generative: describe each class, \\ the boundary ``falls out''
+        \item Discriminative: describe the \\ boundary directly
+      \end{itemize}
+    \end{column}
+    \pause
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.4cm, height=4.2cm, axis lines=left, xmin=-3.2, xmax=3.2, ymin=0, ymax=1.1,
+            xtick=\empty, ytick={0.5,1}, yticklabel style={font=\tiny}, xlabel={$x$},
+            xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=81, domain=-3.2:3.2]
+          \addplot[very thick, BaseColor] {exp(-(x+1)^2/1.28)/2.005};
+          \addplot[very thick, PhilOrange] {exp(-(x-1)^2/1.28)/2.005};
+          \addplot[thick, dashed, gray] {1/(1+exp(-3.125*x))};
+          \draw[thick] (axis cs:0,0) -- (axis cs:0,1.05);
+          \fill (axis cs:0,0.5) circle (1.5pt);
+          \node[font=\tiny, BaseColor, align=center] at (axis cs:-1.9,0.55) {$p(x|y{=}1)$};
+          \node[font=\tiny, PhilOrange, align=center] at (axis cs:2.0,0.55) {$p(x|y{=}2)$};
+          \node[font=\tiny, gray, anchor=east] at (axis cs:-0.15,0.95) {$p(y{=}2|x)$};
+          \node[font=\tiny, anchor=north] at (axis cs:0,0) {boundary};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize Equal priors and variances: the densities intersect \\ where the posterior is $50\,\%$ $\Rightarrow$ decision boundary}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsection{Gaussian Classifier}
 
+%> Key point: a Bayes classifier is called Gaussian if every class-conditional density is a multivariate normal
+%> distribution.
+%>
+%> Walk through the formula: mean vector mu_y of class y, covariance matrix Sigma_y, the normalizer 1 over square
+%> root of det(2 pi Sigma_y), and the exponent with the quadratic form (x minus mu_y)^T Sigma_y^(-1) (x minus
+%> mu_y). Each class has its own mean and its own covariance.
+%>
+%> Pitfall: det(2 pi Sigma) means the determinant of the matrix 2 pi Sigma, which equals (2 pi)^d det Sigma.
+%> Sigma must be positive definite so that the inverse exists.
 \begin{frame}
   \frametitle{Gaussian Classifier}
 
@@ -38,6 +121,67 @@
 \end{frame}
 
 
+%> Key point: the Gaussian density is a little pipeline of geometric steps, and its negative log is a distance.
+%>
+%> Walk down the boxes on the left: subtract the class mean (shift the centroid to zero); multiply by
+%> Sigma^(-1/2) to normalize the spread; take the squared Euclidean norm of the result, which is the squared
+%> Mahalanobis distance d_y squared; map it to (0,1] with e to the minus half d squared; finally divide by the
+%> normalizer so the density integrates to 1.
+%>
+%> Step 2 reveals "read it backwards": minus log p(x|y) is one half d_y squared plus a constant term from the
+%> normalizer. So maximizing a Gaussian likelihood means minimizing a squared distance. This is the reason why
+%> least-squares (L2), L1 (which corresponds to a Laplace distribution) or Mahalanobis distances appear as
+%> objective functions: each one is a negative log-likelihood of some distribution.
+\begin{frame}
+  \frametitle{The Gaussian Is an Algorithm}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth,
+          stp/.style={draw=BaseColor,fill=BaseColor!8,rounded corners=2pt,minimum width=4.5cm,
+                       minimum height=.55cm,inner sep=2pt,font=\small},
+          note/.style={font=\scriptsize,anchor=west,align=left}]
+        \node (in) at (0,0) {$\vec x$};
+        \node[stp] (s1) at (0,-.75) {$\vec x-\vec\mu_y$};
+        \node[stp] (s2) at (0,-1.7) {$\mat\Sigma_y^{-\frac{1}{2}}(\vec x-\vec\mu_y)$};
+        \node[stp] (s3) at (0,-2.65) {$d_y^2=(\vec x-\vec\mu_y)^T\mat\Sigma_y^{-1}(\vec x-\vec\mu_y)$};
+        \node[stp] (s4) at (0,-3.6) {$e^{-\frac{1}{2}d_y^2}$};
+        \node[stp,fill=PhilOrange!15,draw=PhilOrange] (s5) at (0,-4.6)
+          {$\frac{1}{\sqrt{\det 2\pi\mat\Sigma_y}}\,e^{-\frac{1}{2}d_y^2}=p(\vec x|y)$};
+        \foreach \a/\b in {in/s1,s1/s2,s2/s3,s3/s4,s4/s5} \draw[->,thick] (\a) -- (\b);
+        \node[note] at (2.25,-.75) {~shift: class centroid to $\vec 0$};
+        \node[note] at (2.25,-1.7) {~normalize the spread};
+        \node[note] at (2.25,-2.65) {~squared $L_2$ norm $\geq 0$\\~(Mahalanobis distance)};
+        \node[note] at (2.25,-3.6) {~distance $\mapsto (0,1]$};
+        \node[note] at (2.25,-4.6) {~integrates to $1$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \pause
+      \structure{Read it backwards:} negative log-likelihood
+      \begin{displaymath}
+        -\log p(\vec x|y) = \frac{1}{2}d_y^2 + \frac{1}{2}\log\det 2\pi\mat\Sigma_y
+      \end{displaymath}
+      \begin{itemize}
+        \item turns probabilities back into \structure{distances}
+        \item this is why we can optimize $L_2$, $L_1$, or Mahalanobis distances
+        \item connects statistics with geometry
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the covariance structure determines the shape of the decision boundary.
+%>
+%> Three facts: with class-specific covariance matrices the boundary is quadratic in x. If all classes share the
+%> same covariance matrix, the quadratic terms x^T Sigma^(-1) x are identical for all classes and cancel, so the
+%> boundary is linear. If all covariance matrices are diagonal, we are back at naive Bayes from the previous
+%> chapter.
+%>
+%> Possible question: "Why does a shared covariance give a linear boundary?" Expand the quadratic form: the term
+%> x^T Sigma^(-1) x does not depend on y and cancels when comparing classes; what remains is linear in x.
 \begin{frame}
   \frametitle{Gaussian Classifier \cont}
 
@@ -54,6 +198,16 @@
 \end{frame}
 
 
+%> Key point: special cases of the Gaussian classifier are distance classifiers: Mahalanobis distance for a
+%> shared covariance, Euclidean nearest mean for identity covariance.
+%>
+%> First bullet: with a shared covariance Sigma and equal priors, the normalizers and priors are the same for all
+%> classes, so the decision only compares the Mahalanobis distances to the class means; pick the class with the
+%> smallest one.
+%>
+%> Step 2 reveals the second bullet: if Sigma is the identity, the Mahalanobis distance becomes the Euclidean
+%> distance, and the classifier assigns x to the nearest class mean: a nearest-mean (nearest prototype)
+%> classifier -- not the k-nearest-neighbour classifier on all training samples.
 \begin{frame}
   \frametitle{Gaussian Classifier \cont}
 
@@ -67,7 +221,7 @@
       \end{eqnarray*}
       \pause 
     \item If all covariance matrices are the identity matrix, we get the \\
-      \structure{Nearest Neighbor} classifier based on the $L_2$-norm:
+      \structure{nearest mean} (minimum distance) classifier based on the $L_2$-norm:
       \begin{eqnarray*}
         y^* &=& \argmin_{y} \frac{1}{2} (\vec x-\vec\mu_y)^T(\vec x-\vec\mu_y)
       \end{eqnarray*}
@@ -76,31 +230,200 @@
 \end{frame}
 
 
+%> Key point: the nearest mean in Euclidean distance and the most likely class under a Gaussian model can
+%> disagree.
+%>
+%> Figure: two classes with the same tilted covariance (1 sigma solid, 2 sigma dashed), equal priors, centres
+%> mu_0 (blue) and mu_1 (orange). The star is the test point x. The gray dashed line is the Euclidean boundary
+%> (perpendicular bisector of the means), the black line the Mahalanobis (Gaussian classifier) boundary.
+%>
+%> Read the table: Euclidean, x is closer to mu_1 (1.77 versus 2.33), so nearest mean says class 1. Mahalanobis,
+%> x is much closer to mu_0 (1.17 versus 3.45), because x lies along the long axis of class 0, where this class
+%> has a large spread. So the Gaussian classifier says class 0.
+%>
+%> Step 2 reveals the link: Mahalanobis distance is the Euclidean distance after whitening, which is exactly the
+%> feature transform coming in this chapter. The citation at the bottom refers to Mahalanobis' original paper
+%> from 1936.
+\begin{frame}
+  \frametitle{Euclid or Mahalanobis?}
+  \demolink{06_discriminant_analysis}{mahalanobis}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.68, >=stealth]
+        \begin{scope}
+          \clip (-2.6,-2.6) rectangle (4.6,2.6);
+          % shared Sigma = R(30) diag(2^2,0.5^2) R(30)^T: 1sigma solid, 2sigma dashed
+          \draw[thick,BaseColor,rotate around={30:(0,0)}] (0,0) ellipse (2 and .5);
+          \draw[BaseColor,dashed,rotate around={30:(0,0)}] (0,0) ellipse (4 and 1);
+          \draw[thick,PhilOrange,rotate around={30:(2.5,-.5)}] (2.5,-.5) ellipse (2 and .5);
+          \draw[PhilOrange,dashed,rotate around={30:(2.5,-.5)}] (2.5,-.5) ellipse (4 and 1);
+          % boundaries: Mahalanobis (linear, black) and Euclidean bisector (gray dashed)
+          \draw[very thick,black] (-1.5,-2.110) -- (4.5,1.948);
+          \draw[thick,gray,dashed] (0.8,-2.5) -- (1.8,2.5);
+        \end{scope}
+        \draw[gray] (-2.6,-2.6) rectangle (4.6,2.6);
+        \fill[BaseColor] (0,0) circle (2.5pt) node[below left,font=\scriptsize] {$\vec\mu_0$};
+        \fill[PhilOrange] (2.5,-.5) circle (2.5pt) node[below right,font=\scriptsize] {$\vec\mu_1$};
+        \draw[thick,BaseColor,densely dashed] (0,0) -- (2,1.2);
+        \draw[thick,PhilOrange,densely dashed] (2.5,-.5) -- (2,1.2);
+        \node[inner sep=0pt] at (2,1.2) {\Large$\star$};
+        \node[font=\scriptsize,anchor=south] at (2,1.3) {$\vec x$};
+        \node[font=\tiny,gray,anchor=south west] at (1.75,2.0) {Euclid};
+        \node[font=\tiny,anchor=north west] at (3.4,1.0) {Mahalanobis};
+      \end{tikzpicture}\\
+      {\scriptsize shared $\mat\Sigma$ ($1\sigma$/$2\sigma$), equal priors}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \small
+      \begin{tabular}{@{}lcc@{}}
+        distance of $\vec x$ to & \textcolor{BaseColor}{$\vec\mu_0$} & \textcolor{PhilOrange}{$\vec\mu_1$} \\ \hline
+        Euclidean   & $2.33$ & $\mathbf{1.77}$ \\
+        Mahalanobis & $\mathbf{1.17}$ & $3.45$
+      \end{tabular}\\[.3cm]
+      \begin{itemize}
+        \item Nearest mean (Euclid): \textcolor{PhilOrange}{class 1}
+        \item Gaussian classifier (Mahalanobis): \textcolor{BaseColor}{class 0} --
+          $\vec x$ lies along the long axis of class 0 \pause
+        \item Mahalanobis = Euclidean distance after \structure{whitening} (see \emph{Feature Transform} below)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vfill
+  {\tiny\textcolor{gray}{P.\,C.\ Mahalanobis, 1936}}
+\end{frame}
+
+
+%> Key point: the three models differ only in the structure of the covariance matrix.
+%>
+%> Walk through the figure from left to right: Sigma = I gives circles of the same size, the nearest-neighbour or
+%> prototype classifier. A diagonal Sigma gives axis-aligned ellipses, naive Bayes. A full Sigma gives
+%> arbitrarily tilted ellipses, the general Gaussian classifier. Each step to the right adds parameters.
+%>
+%> Step 2 reveals the second dimension of the design: if one Sigma is shared by all classes, we compare
+%> Mahalanobis distances and get linear boundaries; with class-wise Sigma_y we compare class-specific distances
+%> and get quadratic boundaries. Which type of conic (ellipse, parabola, hyperbola) arises was discussed in the
+%> logistic regression chapter.
 \begin{frame}
   \frametitle{Gaussian Classifier \cont}
-  
-  \structure{From linear to quadratic decision boundaries:} \\[.5cm]
-  
-  A compromise between linear and quadratic decision boundaries \\
-  can be achieved by using \structure{regularized covariance matrices}:
-%  
-  \begin{eqnarray*}
-    \mat\Sigma_y (\alpha)= \alpha \mat\Sigma_y + (1-\alpha)\mat\Sigma
-  \end{eqnarray*}
-%  
-  where $\alpha\in [0,1]$ and $\mat\Sigma$ denotes the joint covariance.
-  \spread
-  
-  Obviously we have the extremes:
+  \demolink{06_discriminant_analysis}{covariance-structure}
+
+  \structure{Same model, different structure of the covariance matrix:}\\[.2cm]
+
+  \centering
+  \begin{tikzpicture}[>=stealth, c1/.style={thick,BaseColor}, c2/.style={thick,PhilOrange},
+      lab/.style={font=\small,align=center}]
+    % Sigma = I
+    \begin{scope}
+      \draw[c1] (0,0) circle (.45); \fill[BaseColor] (0,0) circle (1.2pt);
+      \draw[c2] (1.5,.4) circle (.45); \fill[PhilOrange] (1.5,.4) circle (1.2pt);
+      \node[lab] at (.75,-1.0) {$\mat\Sigma=\mat I$};
+      \node[lab] at (.75,-1.5) {\structure{nearest neighbor} /\\ prototype classifier};
+    \end{scope}
+    \draw[->,gray,thick] (2.4,.2) -- (3.2,.2);
+    % Sigma diagonal
+    \begin{scope}[xshift=4.3cm]
+      \draw[c1] (0,0) ellipse (.75 and .3); \fill[BaseColor] (0,0) circle (1.2pt);
+      \draw[c2] (1.5,.5) ellipse (.75 and .3); \fill[PhilOrange] (1.5,.5) circle (1.2pt);
+      \node[lab] at (.75,-1.0) {$\mat\Sigma$ diagonal};
+      \node[lab] at (.75,-1.5) {\structure{na{\"i}ve Bayes}\\ \phantom{g}};
+    \end{scope}
+    \draw[->,gray,thick] (6.9,.2) -- (7.7,.2);
+    % Sigma full
+    \begin{scope}[xshift=8.8cm]
+      \draw[c1,rotate around={35:(0,0)}] (0,0) ellipse (.75 and .3); \fill[BaseColor] (0,0) circle (1.2pt);
+      \draw[c2,rotate around={35:(1.5,.3)}] (1.5,.3) ellipse (.75 and .3); \fill[PhilOrange] (1.5,.3) circle (1.2pt);
+      \node[lab] at (.75,-1.0) {$\mat\Sigma$ full};
+      \node[lab] at (.75,-1.5) {\structure{Gaussian classifier}\\ \phantom{g}};
+    \end{scope}
+  \end{tikzpicture}\\[.3cm]
+  \pause
+  \raggedright
   \begin{itemize}
-    \item Linear decision boundary: $\quad ~~\alpha = 0$
-    \item Quadratic decision boundary: $\alpha =1$
+    \item \structure{One shared} $\mat\Sigma$ for all classes: Mahalanobis distance $\Rightarrow$ \structure{linear} boundaries
+    \item \structure{Class-wise} $\mat\Sigma_y$: class-wise Mahalanobis distance $\Rightarrow$ \structure{quadratic} boundaries (which conic: see \emph{Logistic Regression})
   \end{itemize}
+\end{frame}
+
+
+%> Key point: regularized covariance matrices interpolate between the linear (shared covariance) and the
+%> quadratic (class-wise covariance) boundary.
+%>
+%> Formula: Sigma_y(alpha) = alpha Sigma_y + (1 minus alpha) Sigma, with Sigma the joint (pooled) covariance.
+%> Step 2 reveals the cases: alpha = 0 gives the shared covariance and a linear boundary; any alpha greater than
+%> 0 gives a quadratic boundary whose curvature grows with alpha; alpha = 1 uses the fully class-wise
+%> covariances.
+%>
+%> Figure: blue class with a round covariance, orange class with an elongated tilted one, equal priors. The
+%> boundaries are labelled at the top: dashed straight line for alpha = 0, then increasingly curved lines for
+%> 0.3, 0.7 and 1.
+%>
+%> Emphasize the last bullet: alpha is a modelling choice, a hyperparameter typically chosen by cross-validation.
+%> It trades bias against variance: the shared covariance has fewer parameters and is estimated more reliably.
+\begin{frame}
+  \frametitle{Gaussian Classifier \cont}
+  \demolink{06_discriminant_analysis}{regularized-covariance}
+  
+  \structure{From linear to quadratic decision boundaries:} \\[.1cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      A compromise between linear and quadratic decision boundaries 
+      can be achieved by using \structure{regularized covariance matrices}:
+%  
+      \[
+        \mat\Sigma_y (\alpha)= \alpha \mat\Sigma_y + (1-\alpha)\mat\Sigma
+      \]
+%  
+      where $\alpha\in [0,1]$ and $\mat\Sigma$ denotes the joint covariance.
+      \pause
+      \begin{itemize}
+        \item $\alpha = 0$: shared $\mat\Sigma$ $\Rightarrow$ \structure{linear} boundary
+        \item $\alpha > 0$: \structure{quadratic} boundary; \\ $\alpha$ tunes its curvature
+        \item $\alpha = 1$: fully class-wise $\mat\Sigma_y$
+        \item $\alpha$ is a modeling choice, not a property of the data
+      \end{itemize}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.62]
+        \begin{scope}
+          \clip (-3,-2.4) rectangle (3.6,2.4);
+          \begin{scope}[thick]
+            \draw[BaseColor,rotate around={0.0:(-1.00,0.00)}] (-1.00,0.00) ellipse (0.592 and 0.592);
+            \draw[PhilOrange,rotate around={31.7:(1.30,0.20)}] (1.30,0.20) ellipse (1.426 and 0.684);
+            \fill[BaseColor] (-1,0) circle (2pt); \fill[PhilOrange] (1.3,.2) circle (2pt);
+          \end{scope}
+          \draw[thick,black!30,dashed] (-0.97,-2.40) -- (1.18,2.40);
+          \draw[thick,black!50] plot coordinates {(-1.41,-2.40) (-1.35,-2.34) (-1.30,-2.28) (-1.24,-2.21) (-1.19,-2.15) (-1.14,-2.08) (-1.08,-2.02) (-1.03,-1.95) (-0.98,-1.89) (-0.93,-1.82) (-0.88,-1.75) (-0.83,-1.69) (-0.78,-1.62) (-0.74,-1.55) (-0.69,-1.48) (-0.64,-1.41) (-0.60,-1.34) (-0.56,-1.28) (-0.51,-1.21) (-0.47,-1.14) (-0.43,-1.07) (-0.39,-1.00) (-0.34,-0.92) (-0.30,-0.85) (-0.26,-0.78) (-0.22,-0.70) (-0.18,-0.63) (-0.14,-0.56) (-0.11,-0.48) (-0.07,-0.41) (-0.03,-0.33) (0.00,-0.26) (0.04,-0.18) (0.07,-0.11) (0.10,-0.03) (0.14,0.04) (0.17,0.12) (0.20,0.20) (0.23,0.27) (0.26,0.35) (0.29,0.42) (0.32,0.50) (0.35,0.57) (0.37,0.65) (0.40,0.72) (0.43,0.81) (0.45,0.89) (0.48,0.97) (0.50,1.05) (0.53,1.13) (0.55,1.21) (0.58,1.29) (0.60,1.37) (0.62,1.45) (0.64,1.53) (0.66,1.62) (0.68,1.70) (0.70,1.78) (0.72,1.86) (0.74,1.95) (0.76,2.03) (0.78,2.11) (0.79,2.19) (0.81,2.28) (0.82,2.36) (0.83,2.40)};
+          \draw[thick,black!70] plot coordinates {(-3.00,-2.14) (-2.92,-2.14) (-2.84,-2.15) (-2.76,-2.15) (-2.68,-2.15) (-2.60,-2.15) (-2.52,-2.14) (-2.43,-2.14) (-2.35,-2.13) (-2.27,-2.12) (-2.19,-2.10) (-2.11,-2.09) (-2.03,-2.07) (-1.95,-2.05) (-1.87,-2.03) (-1.79,-2.01) (-1.71,-1.98) (-1.63,-1.95) (-1.55,-1.92) (-1.47,-1.88) (-1.40,-1.85) (-1.33,-1.81) (-1.25,-1.77) (-1.18,-1.73) (-1.11,-1.68) (-1.03,-1.63) (-0.97,-1.58) (-0.90,-1.53) (-0.84,-1.48) (-0.78,-1.42) (-0.72,-1.37) (-0.66,-1.31) (-0.60,-1.25) (-0.55,-1.19) (-0.49,-1.13) (-0.44,-1.06) (-0.39,-0.99) (-0.34,-0.92) (-0.29,-0.86) (-0.25,-0.79) (-0.20,-0.72) (-0.16,-0.64) (-0.12,-0.57) (-0.09,-0.50) (-0.05,-0.42) (-0.02,-0.35) (0.02,-0.27) (0.05,-0.20) (0.08,-0.12) (0.10,-0.04) (0.13,0.03) (0.15,0.11) (0.17,0.20) (0.20,0.28) (0.22,0.36) (0.23,0.44) (0.25,0.52) (0.26,0.60) (0.28,0.68) (0.29,0.77) (0.30,0.85) (0.31,0.93) (0.32,1.01) (0.33,1.10) (0.33,1.18) (0.33,1.26) (0.34,1.34) (0.34,1.42) (0.34,1.51) (0.34,1.59) (0.34,1.67) (0.33,1.75) (0.33,1.84) (0.33,1.92) (0.32,2.00) (0.31,2.08) (0.30,2.17) (0.29,2.25) (0.28,2.33) (0.27,2.40)};
+          \draw[thick,black] plot coordinates {(-3.00,-1.01) (-2.93,-1.06) (-2.85,-1.10) (-2.78,-1.14) (-2.71,-1.18) (-2.63,-1.22) (-2.56,-1.26) (-2.49,-1.29) (-2.41,-1.32) (-2.33,-1.35) (-2.25,-1.38) (-2.17,-1.41) (-2.09,-1.43) (-2.01,-1.46) (-1.93,-1.48) (-1.85,-1.49) (-1.77,-1.50) (-1.69,-1.51) (-1.61,-1.52) (-1.52,-1.53) (-1.44,-1.53) (-1.36,-1.52) (-1.28,-1.52) (-1.20,-1.50) (-1.12,-1.49) (-1.04,-1.47) (-0.96,-1.44) (-0.88,-1.41) (-0.80,-1.38) (-0.73,-1.34) (-0.67,-1.30) (-0.60,-1.26) (-0.54,-1.21) (-0.47,-1.15) (-0.42,-1.09) (-0.36,-1.03) (-0.31,-0.96) (-0.26,-0.89) (-0.21,-0.82) (-0.17,-0.75) (-0.13,-0.67) (-0.10,-0.59) (-0.07,-0.52) (-0.04,-0.44) (-0.02,-0.36) (0.01,-0.28) (0.02,-0.20) (0.04,-0.11) (0.06,-0.03) (0.07,0.05) (0.08,0.13) (0.08,0.22) (0.09,0.30) (0.09,0.38) (0.09,0.46) (0.09,0.55) (0.09,0.63) (0.08,0.71) (0.08,0.79) (0.07,0.88) (0.06,0.96) (0.05,1.04) (0.04,1.12) (0.03,1.21) (0.01,1.29) (-0.00,1.37) (-0.02,1.45) (-0.04,1.53) (-0.06,1.62) (-0.08,1.70) (-0.10,1.78) (-0.12,1.86) (-0.15,1.94) (-0.17,2.02) (-0.20,2.10) (-0.22,2.18) (-0.25,2.26) (-0.28,2.34) (-0.30,2.40)};
+        \end{scope}
+        \draw[gray] (-3,-2.4) rectangle (3.6,2.4);
+        \node[font=\tiny,anchor=south] at (1.18,2.4) {$0$};
+        \node[font=\tiny,anchor=south] at (0.83,2.4) {$.3$};
+        \node[font=\tiny,anchor=south] at (0.27,2.4) {$.7$};
+        \node[font=\tiny,anchor=south] at (-0.30,2.4) {$1$};
+        \node[font=\tiny,anchor=south east] at (-0.55,2.4) {$\alpha=$};
+        \node[font=\scriptsize,BaseColor] at (-1,-.9) {$\mat\Sigma_1$};
+        \node[font=\scriptsize,PhilOrange] at (2.6,-.6) {$\mat\Sigma_2$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize Two Gaussians, equal priors, $\mat\Sigma=\frac{1}{2}(\mat\Sigma_1+\mat\Sigma_2)$;\\
+        ellipses: $1\sigma$ contours of the class covariances}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 
 \subsection{Feature Transform}
 
+%> Key point: the question of this section: can we transform the features so that all classes have the same
+%> covariance?
+%>
+%> Motivation: if all classes share one covariance, the boundary becomes linear and the classifier reduces to a
+%> distance classifier. Let students think briefly; the answer needs the decomposition of Sigma on the next
+%> slide.
 \begin{frame}
   \frametitle{Feature Transform}
 
@@ -114,6 +437,18 @@
 \end{frame}
 
 
+%> Key point: decomposing Sigma = U D U^T gives determinant, inverse and square roots almost for free.
+%>
+%> Overlay steps: Sigma is written as U D U^T; then split D into D^(1/2) D^(1/2), giving (U D^(1/2))(U
+%> D^(1/2))^T; then insert the identity in the middle. This form says: Sigma is the identity covariance,
+%> transformed by U D^(1/2). U is orthonormal, D diagonal.
+%>
+%> Next steps reveal the consequences: the determinant is the product of the diagonal entries of D (the singular
+%> values, which for a covariance matrix are the eigenvalues); the inverse is U D^(-1) U^T, which again can be
+%> written around an identity. The box on the right summarizes what is cheap once the decomposition is known:
+%> inverting D, taking square roots and the determinant all act only on the diagonal entries.
+%>
+%> The following orange Geek Breaks explain where the SVD comes from; skip them if time is short.
 \begin{frame}
   \frametitle{Feature Transform \cont}
 
@@ -127,22 +462,251 @@
 %
   where $\mat{I}\in \real^{d\times d}$ is the identity matrix.
   \pause
-   
-  \begin{itemize}
-    \item \structure{Determinant:}  
-      \begin{displaymath}
-        \det \mat\Sigma = \prod_{i=1}^d d_{i,i},
-      \end{displaymath}
-      where $d_{i,i}$ are the diagonal elements of $\mat D$, i.\,e.\ the \structure{singular values}. \pause
-    \item \structure{Inverse:}
-      \begin{displaymath}
-        \mat\Sigma^{-1} = \mat{U}\mat{D}^{-1}\mat{U}^T
-                          = (\mat{U}\mat{D}^{-\frac{1}{2}})\cdot \mat{I} \cdot(\mat{U}\mat{D}^{-\frac{1}{2}})^T
-      \end{displaymath}
-  \end{itemize}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \begin{itemize}
+        \item \structure{Determinant:}
+          \(\displaystyle \det \mat\Sigma = \prod_{i=1}^d d_{i,i}\),\\
+          where $d_{i,i}$ are the diagonal elements of $\mat D$, \\ i.\,e.\ the \structure{singular values}. \\[.2cm] \pause
+        \item \structure{Inverse:}
+          \begin{displaymath}
+            \mat\Sigma^{-1} = \mat{U}\mat{D}^{-1}\mat{U}^T
+                              = (\mat{U}\mat{D}^{-\frac{1}{2}})\cdot \mat{I} \cdot(\mat{U}\mat{D}^{-\frac{1}{2}})^T
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \pause
+      \begin{tcolorbox}[colback=BaseColor!8,colframe=BaseColor,boxrule=0.6pt,arc=2pt,
+          left=4pt,right=4pt,top=2pt,bottom=2pt]
+        \small \structure{For free} once $\mat\Sigma=\mat U\mat D\mat U^T$ is computed:
+        \begin{itemize}
+          \item $\mat D^{-1}$: only $1/d_{i,i}$ \\ -- no general matrix inverse
+          \item $\mat D^{\pm\frac{1}{2}}$: only $d_{i,i}^{\pm\frac{1}{2}}$
+          \item $\det\mat\Sigma$: product of $d_{i,i}$
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Optional Geek Break (about 10 min for all four SVD slides; skippable, or show only 3/4 for the eigenvector
+%> link): builds intuition for the SVD.
+%>
+%> Key point: every matrix maps the unit circle to an ellipse.
+%>
+%> Walk through: the 2 by 2 example matrix A maps the unit vector e_1 to its first column (1.5, 0.5) and e_2 to
+%> its second column (0.8, 1.4). The figure shows six coloured points on the dashed unit circle and their images
+%> on the solid ellipse; same colour means same point before and after. The longest semi-axis has length 2.11 and
+%> the shortest 0.81. These lengths are the singular values, and the next slide explains how the SVD describes
+%> this ellipse.
+\begin{frame}[t,geekbreak]{\geekbreak}{The SVD (1/4) What a matrix does to a circle}
+  \demolink{06_discriminant_analysis}{svd}
+
+  % A = [[1.5, 0.8], [0.5, 1.4]] (also used in "Linear maps of Gaussians"); numpy.linalg.svd:
+  % singular values 2.11, 0.81; v_1 at 45.8 deg, v_2 at 135.8 deg; u_1 at 39.8 deg, u_2 at 129.8 deg
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the feature transform writes the covariance matrix $\mat\Sigma = \mat U\mat D\mat U^T$
+          and needs $\mat D^{-\frac12}$. Where does this decomposition come from? First for any matrix.
+        \item A matrix $\mat A\in\real^{2\times 2}$ maps each vector $\vec x\in\real^2$ to $\mat A\vec x\in\real^2$.
+          Example:
+          \begin{displaymath}
+            \mat A = \begin{pmatrix} 1.5 & 0.8 \\ 0.5 & 1.4 \end{pmatrix}, \quad
+            \begin{pmatrix}1\\0\end{pmatrix}\mapsto\begin{pmatrix}1.5\\0.5\end{pmatrix}, \quad
+            \begin{pmatrix}0\\1\end{pmatrix}\mapsto\begin{pmatrix}0.8\\1.4\end{pmatrix}
+          \end{displaymath}
+        \item All unit vectors (the circle) land on an \structure{ellipse}: longest semi-axis $2.11$, shortest $0.81$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.68, >=stealth, font=\scriptsize]
+        \draw[->, gray!60] (-2.4,0) -- (2.6,0); \draw[->, gray!60] (0,-2.4) -- (0,2.4);
+        \draw[gray, dashed] (0,0) circle (1);
+        \draw[BaseColor, thick] plot[domain=0:360, samples=90, smooth] ({1.5*cos(\x)+0.8*sin(\x)}, {0.5*cos(\x)+1.4*sin(\x)});
+        \foreach \t/\c in {0/PhilOrange, 60/NatGreen!70!black, 120/RWRed, 180/FAUBlue, 240/gray, 300/BaseColor} {
+          \fill[\c] (\t:1) circle (2.2pt);
+          \fill[\c] ({1.5*cos(\t)+0.8*sin(\t)}, {0.5*cos(\t)+1.4*sin(\t)}) circle (2.2pt);
+          \draw[->, \c!70, thin] (\t:1.08) -- ({0.92*(1.5*cos(\t)+0.8*sin(\t))}, {0.92*(0.5*cos(\t)+1.4*sin(\t))});
+        }
+        \draw[->, very thick, PhilOrange!80!black] (0,0) -- (39.8:2.11) node[pos=.6, below right, inner sep=1pt] {$2.11$};
+        \draw[->, very thick, NatGreen!70!black] (0,0) -- (129.8:0.81) node[pos=.5, below left, inner sep=1pt] {$0.81$};
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize dashed: unit circle; solid: its image under $\mat A$; \\ same color = same point before/after}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} every matrix turns the unit circle into an ellipse -- the SVD names its axes and their lengths.}
+\end{frame}
+
+
+%> Key point: the SVD writes every matrix as rotate, scale, rotate: A = U D V^T.
+%>
+%> Walk through the definitions: V and U are orthonormal (columns of unit length and pairwise perpendicular), so
+%> they are rotations or reflections and keep lengths and angles. D is diagonal with non-negative singular values
+%> in decreasing order; it stretches along the coordinate axes. For a non-square A, D is rectangular.
+%>
+%> Then read the picture from left to right, which is A x read from right to left: V^T rotates by minus 45.8
+%> degrees so that v_1 lands on the first axis; D stretches by 2.11 and 0.81; U rotates by plus 39.8 degrees onto
+%> u_1 and u_2. In one formula: A v_j = d_jj u_j. The v_j are input directions, the u_j output directions, the
+%> d_jj stretch factors.
+\begin{frame}[t,geekbreak]{\geekbreak}{The SVD (2/4) Rotate -- scale -- rotate}
+
+  % same A as in (1/4): V^T rotates by -45.8 deg, D = diag(2.11, 0.81), U rotates by +39.8 deg
+  \small
+  \structure{Singular value decomposition:} every matrix $\mat A\in\real^{m\times d}$ can be written as
+  $\mat A = \mat U\mat D\mat V^T$ with
+  \begin{itemize}
+    \item $\mat V\in\real^{d\times d}$, $\mat U\in\real^{m\times m}$ \structure{orthonormal}: $\mat V^T\mat V = \mat I$,
+      $\mat U^T\mat U = \mat I$ (columns of unit length, pairwise perpendicular) -- rotations (or reflections):
+      they keep lengths and angles
+    \item $\mat D\in\real^{m\times d}$ diagonal with the \structure{singular values} $d_{1,1}\ge d_{2,2}\ge\dots\ge 0$:
+      stretches along the coordinate axes
+    \item Read from right to left: $\mat V^T$ turns $\vec v_1$ onto the first axis, $\mat D$ stretches by $d_{1,1}$,
+      $\mat U$ turns it onto $\vec u_1$: \ $\mat A\vec v_j = d_{j,j}\,\vec u_j$ \
+      {\footnotesize (from $\mat A\mat V = \mat U\mat D$)}
+  \end{itemize}
+  \centering
+  \begin{tikzpicture}[scale=.5, >=stealth, ax/.style={->,thick}, lab/.style={font=\scriptsize}]
+    \begin{scope}
+      \draw[gray] (0,0) circle (1);
+      \draw[ax,BaseColor] (0,0) -- (45.8:1) node[above right, lab, inner sep=1pt] {$\vec v_1$};
+      \draw[ax,PhilOrange] (0,0) -- (135.8:1) node[above left, lab, inner sep=1pt] {$\vec v_2$};
+    \end{scope}
+    \draw[->,gray] (1.5,0) -- node[above,lab]{$\mat V^T$} node[below,lab]{rotate $-45.8^\circ$} (3.3,0);
+    \begin{scope}[xshift=4.8cm]
+      \draw[gray] (0,0) circle (1);
+      \draw[ax,BaseColor] (0,0) -- (1,0); \draw[ax,PhilOrange] (0,0) -- (0,1);
+    \end{scope}
+    \draw[->,gray] (6.3,0) -- node[above,lab]{$\mat D$} node[below,lab]{scale} (8.1,0);
+    \begin{scope}[xshift=10.6cm]
+      \draw[gray] (0,0) ellipse (2.11 and .81);
+      \draw[ax,BaseColor] (0,0) -- (2.11,0) node[pos=.5,below,lab,black]{$2.11$};
+      \draw[ax,PhilOrange] (0,0) -- (0,.81) node[pos=.6,right,lab,black]{$0.81$};
+    \end{scope}
+    \draw[->,gray] (13.1,0) -- node[above,lab]{$\mat U$} node[below,lab]{rotate $+39.8^\circ$} (14.9,0);
+    \begin{scope}[xshift=17.2cm, rotate=39.8]
+      \draw[gray] (0,0) ellipse (2.11 and .81);
+      \draw[ax,BaseColor] (0,0) -- (2.11,0) node[right,lab,inner sep=1pt]{$2.11\,\vec u_1$};
+      \draw[ax,PhilOrange] (0,0) -- (0,.81) node[left,lab,inner sep=1pt]{$0.81\,\vec u_2$};
+    \end{scope}
+  \end{tikzpicture}
+
+  \punchline{\textbf{Idea:} $\vec v_j$ are the input directions, $\vec u_j$ the output directions, $d_{j,j}$ the
+    stretch factors -- $\mat A$ of \emph{(1/4)}: $2.11$ and $0.81$.}
+\end{frame}
+
+
+%> Key point: for a symmetric positive semidefinite matrix such as a covariance, the SVD is the
+%> eigendecomposition: Sigma = U D U^T.
+%>
+%> Walk through: for symmetric positive semidefinite matrices, V equals U. Then Sigma u_j = d_jj u_j, so the u_j
+%> are eigenvectors, only stretched and not turned, with eigenvalues d_jj. And d_jj = u_j^T Sigma u_j is the
+%> variance of the data along u_j.
+%>
+%> Example: Sigma = (2 1; 1 2). Multiply by (1,1): you get (3,3), eigenvalue 3. Multiply by (1,-1): you get
+%> (1,-1), eigenvalue 1. Determinant 3. In the plot, 60 samples from this Gaussian: the sample variance is 2.95
+%> along u_1 and 1.01 along u_2, close to 3 and 1. The arrows have the lengths of the standard deviations, square
+%> root of 3 and 1.
+%>
+%> Pitfall: for a general (non-symmetric) matrix, singular values and eigenvalues are different things; they
+%> coincide only for symmetric positive semidefinite matrices.
+\begin{frame}[t,geekbreak]{\geekbreak}{The SVD (3/4) Symmetric matrices: eigenvectors}
+
+  % Sigma = [[2, 1], [1, 2]]: d_11 = 3 along u_1 = (1,1)/sqrt2, d_22 = 1 along u_2 = (1,-1)/sqrt2;
+  % 60 samples of N(0, Sigma) (numpy default_rng(73)): sample variance 2.95 along u_1, 1.01 along u_2
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item A covariance matrix $\mat\Sigma\in\real^{d\times d}$ is symmetric ($\mat\Sigma^T = \mat\Sigma$) and positive
+          semidefinite (no negative variances) $\Rightarrow$ $\mat V = \mat U$:
+          \ $\mat\Sigma = \mat U\mat D\mat U^T$
+        \item Then $\mat\Sigma\vec u_j = \mat U\mat D\mat U^T\vec u_j = d_{j,j}\,\vec u_j$: \ $\vec u_j$ is only stretched,
+          not turned -- an \structure{eigenvector} with \structure{eigenvalue} $d_{j,j}$
+        \item $d_{j,j} = \vec u_j^T\mat\Sigma\vec u_j$ is the \structure{variance} of the data along $\vec u_j$
+        \item Example $\mat\Sigma = \begin{pmatrix}2&1\\1&2\end{pmatrix}$: \
+          $\mat\Sigma\begin{pmatrix}1\\1\end{pmatrix} = 3\begin{pmatrix}1\\1\end{pmatrix}$, \
+          $\mat\Sigma\begin{pmatrix}1\\-1\end{pmatrix} = 1\begin{pmatrix}1\\-1\end{pmatrix}$ \\
+          $\Rightarrow$ $d_{1,1} = 3$, $d_{2,2} = 1$, $\det\mat\Sigma = 3\cdot 1 = 3$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.55, >=stealth, font=\scriptsize]
+        \draw[->, gray!60] (-3.4,0) -- (3.6,0) node[below left, inner sep=1pt] {$x_1$};
+        \draw[->, gray!60] (0,-3.4) -- (0,3.4) node[below left, inner sep=1pt] {$x_2$};
+        \foreach \p in {(-1.55,0.18),(-0.54,0.09),(0.48,-2.15),(0.71,-0.83),(-1.76,0.49),(-2.28,-3.09),(-1.19,1.13),
+            (1.31,0.45),(2.56,0.35),(-2.54,-0.45),(0.31,0.58),(-1.55,-0.08),(0.43,-1.32),(0.76,0.72),(2.01,0.52),
+            (0.36,1.32),(-1.74,-1.51),(-1.39,-1.37),(1.90,1.81),(0.58,0.69),(0.78,2.13),(0.91,2.27),(0.38,0.25),
+            (0.50,-0.08),(0.74,-2.74),(-0.60,-1.00),(-1.37,0.13),(1.44,2.09),(-1.17,0.01),(-2.29,-1.66),(-0.28,-0.35),
+            (-0.35,0.87),(-2.59,-1.09),(-0.98,-0.75),(2.00,2.53),(0.25,3.02),(0.11,0.53),(1.51,0.15),(-0.50,0.82),
+            (-2.14,-1.80),(-2.75,1.35),(-0.67,0.38),(-1.89,1.52),(-1.86,-1.42),(3.34,2.55),(-0.49,1.35),(0.25,0.18),
+            (-0.83,-1.58),(-1.22,-1.57),(-0.92,-0.23),(0.16,-0.07),(0.06,-0.31),(1.10,1.05),(2.25,0.80),(3.28,2.03),
+            (0.44,1.41),(-0.67,0.26),(1.01,0.93),(0.60,-1.33),(2.55,1.10)}
+          \fill[gray!50] \p circle (2pt);
+        \draw[->, very thick, BaseColor] (0,0) -- (45:1.732) node[above right, inner sep=0pt] {$\sqrt{3}\,\vec u_1$};
+        \draw[->, very thick, PhilOrange] (0,0) -- (-45:1) node[below right, inner sep=1pt] {$1\cdot\vec u_2$};
+      \end{tikzpicture}\\[.05cm]
+      {\scriptsize 60 samples of $\mathcal N(\vec 0,\mat\Sigma)$: variance $2.95$ along $\vec u_1$, $1.01$ along
+        $\vec u_2$ (arrows: standard deviations $\sqrt{d_{j,j}}$)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} for a covariance matrix, SVD = eigendecomposition: principal axes $\vec u_j$, variances $d_{j,j}$.}
+\end{frame}
+
+
+%> Key point: in practice the SVD is computed with a library call, once per training.
+%>
+%> Point at the two NumPy calls: svd for any matrix, eigh for symmetric matrices; note that eigh returns the
+%> eigenvalues in ascending order, so reverse them if you need the largest first. The cost is roughly d cubed
+%> operations for a d by d matrix, but it is computed once during training, not for every test sample. Afterwards
+%> inverse, determinant and the square roots of D are cheap.
+%>
+%> The links on the right lead to a video introduction to the SVD and the LaTeX sources of those slides; point
+%> students to them for self-study.
+\begin{frame}[t,geekbreak]{\geekbreak}{The SVD (4/4) Computing it and learning more}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.66\textwidth}
+      \small
+      \begin{itemize}
+        \item Never by hand: \texttt{U, s, Vt = numpy.linalg.svd(A)} (any matrix), \\
+          \texttt{d, U = numpy.linalg.eigh(Sigma)} (symmetric; eigenvalues in ascending order)
+        \item Cost for a $d\times d$ matrix: about $d^3$ operations -- once per training, not per sample
+        \item Once $\mat\Sigma = \mat U\mat D\mat U^T$ is known, inverse, determinant and $\mat D^{\pm\frac12}$ are cheap
+          (see \emph{Feature Transform \cont})
+        \item Video \emph{Math Basics -- Enter the Matrix: Introduction to Singular Value Decomposition}; slide sources
+          (\LaTeX) on GitHub: \texttt{akmaier/matrix\_slides}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.32\textwidth}
+      \centering
+      \geeklink{https://www.youtube.com/watch?v=BLVtanj3JuM}{Video}\hspace{.2cm}%
+      \geeklink{https://github.com/akmaier/matrix_slides}{Slides}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} rotate -- scale -- rotate: whitening, PCA and LDA are all read off this one
+    decomposition.}
+\end{frame}
+
+
+%> Key point: inserting the decomposition of Sigma^(-1) into the Gaussian shows that the exponent is a squared
+%> Euclidean distance of transformed vectors.
+%>
+%> Walk through the overlay steps: first the normal density as usual. Step 2 replaces Sigma^(-1) by (U D^(-1/2))
+%> I (U D^(-1/2))^T. Step 3 regroups: the transpose of (U D^(-1/2)) applied to x minus mu is D^(-1/2) U^T x minus
+%> D^(-1/2) U^T mu. So the exponent is the squared Euclidean norm of the difference between the transformed x and
+%> the transformed mean, with identity covariance in between.
+%>
+%> Point out: the normalizer still contains det Sigma of the original space; it is a constant per class.
 \begin{frame}
   \frametitle{Feature Transform \cont}
  
@@ -161,6 +725,13 @@
 \end{frame}
 
 
+%> Key point: the transform phi_y(x) = D_y^(-1/2) U_y^T x is linear and maps class y to a Gaussian with identity
+%> covariance.
+%>
+%> The transform is class-specific, because U_y and D_y come from the covariance of class y. Step 2 reveals the
+%> result: x' is normally distributed with mean D_y^(-1/2) U_y^T mu_y and covariance I. The slide says
+%> "straightforward to show"; the following three Geek Breaks show it. If you skip them, just state the rule: a
+%> linear map A turns N(mu, Sigma) into N(A mu, A Sigma A^T), and here A Sigma A^T = I.
 \begin{frame}
   \frametitle{Feature Transform \cont}
  
@@ -174,11 +745,245 @@
   It is straight forward  to show that $\vec x'$ is normally distributed
   \begin{displaymath}
      p(\vec x' | y) \quad = \quad \mathcal {N} (\vec x' ; \vec {\mu}'_y, \mat\Sigma'_y) 
-                    \quad = \quad \mathcal {N} (\vec x' ; \mat{D}_y^{-\frac{1}{2}}\mat{U}^T_y\vec {\mu}_y, \mat{I}) 
+                    \quad = \quad \mathcal {N} (\vec x' ; \mat{D}_y^{-\frac{1}{2}}\mat{U}^T_y\vec {\mu}_y, \mat{I})
   \end{displaymath}
 \end{frame}
 
 
+%> Optional Geek Break (about 8 min for the three "Linear maps of Gaussians" slides): proves that a linear map of
+%> a Gaussian is again Gaussian. Can be skipped; the result is stated on the previous slide.
+%>
+%> Key point: probability is conserved under a change of variables, so stretching the axis by a divides the
+%> density by |a|.
+%>
+%> Walk through: x follows a standard normal; x' = 2x. The interval from 0.5 to 1 is mapped to the interval from
+%> 1 to 2. Both shaded areas in the plot hold the same probability 0.15, but the orange interval is twice as
+%> wide, so the orange density must be half as high: the peak drops from 0.399 to 0.199. In general p'(x') =
+%> (1/|a|) p(x'/a), so x' is N(0, a squared) = N(0, 4).
+\begin{frame}[t,geekbreak]{\geekbreak}{Linear maps of Gaussians (1/3) Stretching in 1-D}
+  \demolink{06_discriminant_analysis}{linear-maps}
+
+  % x ~ N(0,1), x' = 2x ~ N(0,4); P(0.5 <= x <= 1) = P(1 <= x' <= 2) = 0.150; peaks 0.399 and 0.199
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the feature transform claims that $\vec x' = \mat D^{-\frac12}\mat U^T\vec x$ is again
+          Gaussian, with covariance $\mat I$. Why?
+        \item 1-D first: $x\sim\mathcal N(0,1)$, stretched by $a = 2$: $x' = ax$
+        \item The interval $[0.5, 1]$ becomes $[1, 2]$: same probability $0.15$, but twice as wide $\Rightarrow$ the
+          density must be half as high:
+      \end{itemize}
+      \begin{displaymath}
+        p'(x') = \frac{1}{|a|}\,p\Big(\frac{x'}{a}\Big) \qquad\Rightarrow\qquad x'\sim\mathcal N(0, a^2) = \mathcal N(0,4)
+      \end{displaymath}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6cm, height=4.6cm, xmin=-4.5, xmax=4.5, ymin=0, ymax=0.45, axis lines=left,
+            tick label style={font=\tiny}, xtick={-4,-2,0,0.5,1,2,4}, xticklabels={$-4$,$-2$,$0$,,$1$,$2$,$4$},
+            ytick={0,0.2,0.4}, samples=120, domain=-4.5:4.5,
+            legend style={font=\tiny, at={(0.0,1.0)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, BaseColor] {exp(-x^2/2)/sqrt(2*pi)};
+          \addlegendentry{$p(x)$: $\mathcal N(0,1)$}
+          \addplot[very thick, PhilOrange] {exp(-x^2/8)/sqrt(8*pi)};
+          \addlegendentry{$p'(x')$: $\mathcal N(0,4)$}
+          \addplot[draw=none, fill=BaseColor!35, domain=0.5:1, samples=20] {exp(-x^2/2)/sqrt(2*pi)} \closedcycle;
+          \addplot[draw=none, fill=PhilOrange!35, domain=1:2, samples=20] {exp(-x^2/8)/sqrt(8*pi)} \closedcycle;
+          \node[font=\tiny, anchor=south, align=center] at (axis cs:3.1,0.21) {both areas\\$0.15$};
+          \draw[gray, thin] (axis cs:2.5,0.24) -- (axis cs:0.8,0.15);
+          \draw[gray, thin] (axis cs:2.6,0.215) -- (axis cs:1.5,0.11);
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} probability is conserved -- stretching the axis by $a$ divides the density by $|a|$.}
+\end{frame}
+
+
+%> Key point: in d dimensions the stretch factor is the absolute value of the determinant.
+%>
+%> Walk through: a small box of volume V around x is mapped by A to a parallelepiped of volume |det A| times V.
+%> Equating the probabilities before and after gives p'(x') = p(A^(-1) x') divided by |det A|, the d-dimensional
+%> version of the 1-D rule.
+%>
+%> Example: the matrix A from the SVD Geek Break has determinant 1.5 times 1.4 minus 0.8 times 0.5 = 1.7. The
+%> figure shows the unit square (area 1) and the parallelogram spanned by the columns of A (area 1.7). Note that
+%> 1.7 equals the product of the singular values, 2.11 times 0.81: the rotations do not change volume, only D
+%> does.
+\begin{frame}[t,geekbreak]{\geekbreak}{Linear maps of Gaussians (2/3) In $d$-D: the determinant}
+
+  % A = [[1.5, 0.8], [0.5, 1.4]]: det A = 1.5 * 1.4 - 0.8 * 0.5 = 1.7 = 2.11 * 0.81 (singular values)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \small
+      \begin{itemize}
+        \item Invertible matrix $\mat A\in\real^{d\times d}$, $\vec x' = \mat A\vec x$. A tiny box of volume $V$ around
+          $\vec x$ becomes a parallelepiped of volume $|\det\mat A|\,V$ around $\vec x'$.
+        \item Same probability before and after: $p'(\vec x')\,|\det\mat A|\,V = p(\vec x)\,V$, so
+          \begin{displaymath}
+            p'(\vec x') = \frac{1}{|\det\mat A|}\;p(\mat A^{-1}\vec x') \qquad \text{(1-D: the rule of \emph{(1/3)})}
+          \end{displaymath}
+        \item Example $\mat A$ of \emph{The SVD (1/4)}: $\det\mat A = 1.5\cdot 1.4 - 0.8\cdot 0.5 = 1.7$
+          $= d_{1,1}\,d_{2,2} = 2.11\cdot 0.81$: rotations keep volume, only $\mat D$ changes it
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.05, >=stealth]
+        \draw[->,gray] (-.2,0) -- (2.7,0) node[below, font=\scriptsize] {$x_1$};
+        \draw[->,gray] (0,-.2) -- (0,2.1) node[left, font=\scriptsize] {$x_2$};
+        \fill[BaseColor!30,draw=BaseColor,thick] (0,0) rectangle (1,1);
+        \node[font=\scriptsize,BaseColor] at (.5,.5) {$1$};
+        \fill[PhilOrange!30,draw=PhilOrange,thick,opacity=.8] (0,0) -- (1.5,.5) -- (2.3,1.9) -- (.8,1.4) -- cycle;
+        \node[font=\scriptsize,PhilOrange!70!black] at (1.45,1.0) {$1.7$};
+        \node[font=\scriptsize,align=center] at (1.2,-.6) {$\mat A=\begin{pmatrix}1.5&.8\\.5&1.4\end{pmatrix}$};
+      \end{tikzpicture}\\
+      {\scriptsize unit square $\mapsto$ parallelogram spanned by the columns of $\mat A$, area $|\det\mat A|$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} $|\det\mat A|$ is the volume factor of $\mat A$ -- the density is divided by it.}
+\end{frame}
+
+
+%> Key point: a linear map A sends N(mu, Sigma) to N(A mu, A Sigma A^T).
+%>
+%> Walk through the four steps: (1) in the exponent, rewrite A^(-1) x' minus mu as A^(-1)(x' minus A mu); the
+%> matrices in the middle combine to the inverse of A Sigma A^T. (2) For the normalizer, det(A Sigma A^T) = (det
+%> A) squared times det Sigma, so the factor |det A| from the previous slide fits exactly into the new
+%> normalizer. (3) Together the result is again a Gaussian with mean A mu and covariance A Sigma A^T. (4) For the
+%> whitening matrix A = D^(-1/2) U^T the new covariance is the identity.
+%>
+%> Figure: 40 samples from a standard normal (left) mapped by A (right). Their sample covariance (2.86, 1.79;
+%> 1.79, 2.19) is close to A A^T (2.89, 1.87; 1.87, 2.21); the difference is sampling noise.
+%>
+%> Lesson: Gaussians stay Gaussian under linear maps; LDA, PCA and Kalman filters rely on this.
+\begin{frame}[t,geekbreak]{\geekbreak}{Linear maps of Gaussians (3/3) Plug in the Gaussian}
+
+  % 40 samples z ~ N(0, I) (numpy default_rng(82), sample covariance [[1.04,-0.06],[-0.06,1.03]]), mapped by
+  % A = [[1.5, 0.8], [0.5, 1.4]]: sample covariance [[2.86,1.79],[1.79,2.19]] vs. A A^T = [[2.89,1.87],[1.87,2.21]]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      $p(\vec x) = \mathcal N(\vec x;\vec\mu,\mat\Sigma)$ with mean $\vec\mu\in\real^d$, covariance matrix
+      $\mat\Sigma\in\real^{d\times d}$; insert $\vec x = \mat A^{-1}\vec x'$:
+      \begin{enumerate}
+        \item \structure{Exponent:} $\mat A^{-1}\vec x' - \vec\mu = \mat A^{-1}(\vec x' - \mat A\vec\mu)$ and
+          $\mat A^{-T}\mat\Sigma^{-1}\mat A^{-1} = (\mat A\mat\Sigma\mat A^T)^{-1}$: the quadratic form becomes
+          $(\vec x'-\mat A\vec\mu)^T(\mat A\mat\Sigma\mat A^T)^{-1}(\vec x'-\mat A\vec\mu)$
+        \item \structure{Normalizer:} $\det(\mat A\mat\Sigma\mat A^T) = (\det\mat A)^2\det\mat\Sigma$, so
+          $|\det\mat A|\sqrt{\det 2\pi\mat\Sigma} = \sqrt{\det 2\pi\mat A\mat\Sigma\mat A^T}$
+        \item Together: $\vec x'\sim\mathcal N(\mat A\vec\mu,\;\mat A\mat\Sigma\mat A^T)$
+        \item Whitening $\mat A = \mat D^{-\frac12}\mat U^T$:
+          $\mat A\mat\Sigma\mat A^T = \mat D^{-\frac12}\mat U^T\mat U\mat D\mat U^T\mat U\mat D^{-\frac12} = \mat I$
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.4, >=stealth, font=\scriptsize]
+        \begin{scope}
+          \foreach \p in {(1.73,1.03),(1.11,-0.97),(-0.60,-0.76),(-1.71,-0.41),(0.86,0.19),(-0.22,-1.54),(1.84,-1.48),
+              (1.13,-0.82),(0.16,0.10),(-0.85,-0.68),(-1.58,-1.01),(-0.11,0.03),(0.68,1.32),(-2.05,-0.28),(-0.19,2.18),
+              (-0.37,0.32),(0.86,0.06),(-0.80,-0.11),(0.45,-0.08),(-1.08,1.03),(-0.53,0.76),(-0.47,2.26),(0.56,-0.63),
+              (0.59,0.36),(-1.79,-0.97),(0.80,-2.16),(1.47,1.07),(0.51,1.05),(-0.38,-0.74),(0.18,1.26),(0.06,-1.34),
+              (-0.51,0.68),(-2.10,1.94),(-0.30,0.88),(1.75,0.29),(-0.81,0.09),(-0.25,-0.09),(1.13,0.38),(0.02,0.78),
+              (0.58,-0.56)}
+            \fill[BaseColor!70] \p circle (3pt);
+          \draw[BaseColor, thick] (0,0) circle (1);
+          \node at (0,-3.2) {$\vec z\sim\mathcal N(\vec 0,\mat I)$};
+        \end{scope}
+        \draw[->, thick, gray] (2.6,0) -- node[above] {$\mat A$} (4.0,0);
+        \begin{scope}[xshift=7.6cm]
+          \foreach \p in {(3.41,2.30),(0.89,-0.81),(-1.51,-1.37),(-2.89,-1.43),(1.45,0.70),(-1.56,-2.27),(1.58,-1.15),
+              (1.04,-0.58),(0.33,0.22),(-1.82,-1.38),(-3.18,-2.21),(-0.15,-0.02),(2.07,2.19),(-3.30,-1.42),(1.46,2.96),
+              (-0.29,0.27),(1.34,0.51),(-1.28,-0.55),(0.60,0.11),(-0.80,0.90),(-0.19,0.79),(1.10,2.93),(0.33,-0.60),
+              (1.17,0.80),(-3.46,-2.25),(-0.53,-2.62),(3.07,2.23),(1.61,1.73),(-1.16,-1.23),(1.28,1.85),(-0.98,-1.84),
+              (-0.23,0.69),(-1.61,1.66),(0.26,1.08),(2.85,1.27),(-1.14,-0.28),(-0.45,-0.25),(2.00,1.10),(0.66,1.10),
+              (0.42,-0.49)}
+            \fill[PhilOrange!80] \p circle (3pt);
+          \draw[PhilOrange!70!black, thick] plot[domain=0:360, samples=90, smooth] ({1.5*cos(\x)+0.8*sin(\x)}, {0.5*cos(\x)+1.4*sin(\x)});
+          \node at (0,-3.2) {$\mat A\vec z\sim\mathcal N(\vec 0,\mat A\mat A^T)$};
+        \end{scope}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $\mat A$ of \emph{The SVD (1/4)}, $1\sigma$ contours; sample covariance of the right cloud:
+        $\begin{pmatrix}2.86&1.79\\1.79&2.19\end{pmatrix}$, \
+        $\mat A\mat A^T = \begin{pmatrix}2.89&1.87\\1.87&2.21\end{pmatrix}$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} Gaussians are closed under linear maps -- LDA, PCA and Kalman filters rely on it.}
+\end{frame}
+
+
+%> Key point: whitening is rotate, then scale: U^T rotates the principal axes onto the coordinate axes, D^(-1/2)
+%> scales every axis to unit variance.
+%>
+%> Walk through the figure from left to right: the tilted ellipse is the covariance Sigma with principal axes
+%> square root of d_1 times u_1 and square root of d_2 times u_2. After U^T the ellipse is axis-aligned with
+%> covariance D. After scaling each axis by 1 over square root of d_ii it is the unit circle, covariance I.
+%>
+%> Step 2 reveals why the square root exists: Sigma is symmetric positive semidefinite, so all d_ii are
+%> non-negative and the element-wise square root is defined. For D^(-1/2) all d_ii must be strictly positive,
+%> i.e. Sigma must be positive definite; with too few samples (m at most d) this fails, the problem known from
+%> the naive Bayes chapter.
+\begin{frame}
+  \frametitle{Feature Transform \cont}
+  \demolink{06_discriminant_analysis}{feature-transform}
+
+  \structure{Whitening intuition:} $\phi(\vec x) = \mat D^{-\frac{1}{2}}\mat U^T\vec x$ \quad -- \quad rotate, then scale\\[.2cm]
+
+  \centering
+  \begin{tikzpicture}[>=stealth, ax/.style={->,thick}, lab/.style={font=\scriptsize}]
+    % class covariance: rotated ellipse
+    \begin{scope}[rotate=30]
+      \draw[thick,gray] (0,0) ellipse (1.2 and .5);
+      \draw[ax,BaseColor] (0,0) -- (1.2,0);
+      \draw[ax,PhilOrange] (0,0) -- (0,.5);
+    \end{scope}
+    \node[lab,anchor=south west,inner sep=1pt] at (1.04,0.6) {$\sqrt{d_1}\,\vec u_1$};
+    \node[lab,anchor=south east,inner sep=1pt] at (-0.25,0.433) {$\sqrt{d_2}\,\vec u_2$};
+    \node[lab,align=center] at (0,-1.45) {$\mat\Sigma = \mat U\mat D\mat U^T$};
+    \draw[->,gray,thick] (1.6,0) -- node[above,lab,black]{$\mat U^T$} node[below,lab]{rotate} (2.8,0);
+    % rotated onto the axes
+    \begin{scope}[xshift=4.2cm]
+      \draw[thick,gray] (0,0) ellipse (1.2 and .5);
+      \draw[ax,BaseColor] (0,0) -- (1.2,0);
+      \draw[decorate,decoration={brace,mirror,amplitude=3pt}] (0,-.58) -- (1.2,-.58) node[midway,below=1pt,lab,inner sep=1pt]{$\sqrt{d_1}$};
+      \draw[ax,PhilOrange] (0,0) -- (0,.5) node[above,lab,black]{$\sqrt{d_2}$};
+      \node[lab,align=center] at (0,-1.45) {covariance $\mat D$};
+    \end{scope}
+    \draw[->,gray,thick] (5.6,0) -- node[above,lab,black]{$\mat D^{-\frac{1}{2}}$} node[below,lab,align=center]{scale by\\ $1/\sqrt{d_{i,i}}$} (6.9,0);
+    % unit circle
+    \begin{scope}[xshift=8.1cm]
+      \draw[thick,gray] (0,0) circle (1);
+      \draw[ax,BaseColor] (0,0) -- (1,0); \draw[ax,PhilOrange] (0,0) -- (0,1);
+      \node[lab,align=center] at (0,-1.45) {covariance $\mat I$};
+    \end{scope}
+  \end{tikzpicture}\\[.1cm]
+  \raggedright
+  \pause
+  \structure{Why does $\mat D^{\frac{1}{2}}$ exist?}
+  \begin{itemize}
+    \item $\mat\Sigma$ symmetric positive semidefinite $\Rightarrow$ $\mat D$ diagonal with $d_{i,i}\geq 0$
+    \item $\mat D^{\frac{1}{2}}=\mathrm{diag}(\sqrt{d_{i,i}})$: element-wise square root, $\mat D^{\frac{1}{2}}\mat D^{\frac{1}{2}}=\mat D$
+    \item $\mat D^{-\frac{1}{2}}$ needs $d_{i,i}>0$, i.\,e.\ $\mat\Sigma$ positive definite
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: after the class-wise transform every class has identity covariance and the boundary would be
+%> linear, but the transform depends on the class.
+%>
+%> The first two bullets state the positive result. Step 2 reveals the catch: phi_y depends on the class index y.
+%> To classify a new x we would have to apply a different transform for each class hypothesis, so the classes no
+%> longer live in one common feature space and comparing their distances directly is not the simple linear
+%> classifier we hoped for.
+%>
+%> Transition: LDA avoids this by using one joint covariance matrix for all classes, i.e. one transform for all.
 \begin{frame}
   \frametitle{Feature Transform \cont}
 
@@ -199,8 +1004,21 @@
 
 \subsection{Linear Discriminant Analysis}
 
+%> Key point: LDA estimates one joint covariance for all classes, whitens with it, and transforms the class
+%> means.
+%>
+%> Walk through the algorithm step by step with the overlays: input is the labelled training set. Step 1: ML
+%> estimate of the joint (pooled within-class) covariance; each sample is centred with the mean of its own class,
+%> then all outer products are averaged over all m samples. Step 2: decompose it as U D U^T. Step 3: the
+%> transform phi = D^(-1/2) U^T, now the same for all classes. Step 4: transform the class means. Output: phi and
+%> the transformed means.
+%>
+%> Likely question: "Why the class mean and not the global mean in step 1?" Because we want the spread within the
+%> classes, not the spread between them; centring with the global mean would mix in the separation of the
+%> classes.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis}
+  \demolink{06_discriminant_analysis}{lda}
 
   \begin{algorithmic}
     \STATE \structure{Input:} training data:  $S = \{ (\vec x_1, y_1), (\vec x_2, y_2), (\vec x_3, y_3), \dots, (\vec x_m, y_m) \}$
@@ -226,6 +1044,15 @@
 \end{frame}
 
 
+%> Key point: in the sphered space the LDA decision is: smallest Euclidean distance to the transformed class
+%> mean, corrected by the log prior.
+%>
+%> Overlay steps: start from the MAP rule in the transformed space. Step 2 inserts the Gaussian with identity
+%> covariance: log prior minus one half of the squared distance; the normalizer is the same for all classes and
+%> drops out. Step 3 rewrites the argmax as an argmin of one half the squared L2 distance minus log prior.
+%>
+%> Interpretation: a class with a larger prior gets a bonus, its region grows. Without priors this is plain
+%> nearest-mean classification in the whitened space.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
@@ -244,6 +1071,11 @@
 \end{frame}
 
 
+%> Key point: with equal priors, LDA is a nearest-mean classifier in the whitened space, and the transform keeps
+%> the dimension.
+%>
+%> The transformed class means act as prototypes. The second bullet sets up the next slides: phi maps R^d to R^d,
+%> so no dimension is saved yet. We will now see that most of these dimensions are irrelevant for the decision.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
@@ -251,25 +1083,46 @@
   
   \begin{itemize}
     \item If all classes share the \structure{same prior}, \\ the decision rule is the
-      \structure{Nearest Neighbor} decision rule, \\ 
+      \structure{nearest mean} decision rule, \\ 
       where transformed mean vectors serve as prototypes. \\[.5cm]
     \item The feature transform $\phi$ does not change the dimension of features.
   \end{itemize}
 \end{frame}
 
 
+%> Key point: for two classes, the decision depends only on the projection of phi(x) onto the line through the
+%> two transformed means.
+%>
+%> Walk through the figure: a = phi(mu_1) minus phi(mu_0) is the vector between the centroids, b = phi(x) minus
+%> phi(mu_0) the vector to the sample. The green vector is the orthogonal projection of b onto a, b^T a over a^T
+%> a times a. The gray samples phi(x) on the dashed line perpendicular to a all have the same projection, hence
+%> the same distance difference to the two centroids, hence the same decision.
+%>
+%> Transition: the next slide turns this into a decision rule.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
   \begin{figure}
-    \resizebox{0.35\linewidth}{!}{
+    \resizebox{!}{.64\textheight}{
       \input{\texfigdir/lda_nearest_neighbor.pstex_t}
-    }
-    \caption{Nearest Neighbor classification for two classes}
+    }\hspace*{.7cm}% labels overflow the picture box on the right
+    \caption{Nearest mean classification for two classes}
   \end{figure}
 \end{frame}
 
 
+%> Key point: the two-class nearest-mean rule in the sphered space is a linear threshold on the projection onto
+%> the centroid difference.
+%>
+%> Derivation if asked: x is closer to mu_0 than to mu_1 exactly if the squared distances satisfy this
+%> inequality; expanding them, the term phi(x)^T phi(x) cancels, leaving phi(x)^T (phi(mu_1) minus phi(mu_0))
+%> compared with one half of (|phi(mu_1)| squared minus |phi(mu_0)| squared). Below the threshold: class 0,
+%> otherwise class 1. This rule assumes equal priors; with unequal priors the threshold shifts by the log prior
+%> ratio.
+%>
+%> First bullet: the slide speaks of the angle between phi(x) and the difference vector; what is actually used is
+%> the inner product, i.e. the projection onto that direction. Third bullet: all coordinates orthogonal to this
+%> direction do not change the relative distances.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
@@ -301,20 +1154,116 @@
 \end{frame}
 
 
+%> Key point: for two classes one dimension, the projection onto the line between the centroids, suffices.
+%>
+%> Figure: in the sphered space both classes have identity covariance, so the 1 sigma contours are circles of
+%> equal size. The decision boundary is the perpendicular bisector through the midpoint of the centroids; unequal
+%> priors would shift it along the connecting line.
+%>
+%> Step 2 reveals a sample x' and its projection (red) onto the connecting line. Moving x' parallel to the
+%> boundary does not change the projection and therefore not the decision. So we can reduce d dimensions to 1
+%> without losing anything for classification.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
-  \structure{$K$ classes:} insights from geometrical analysis of sphered data \\[.3cm]
+  \structure{2 classes:} only the projection onto the line between the centroids matters\\[.2cm]
 
-  \begin{itemize}
-    \item Class centroids span $(K-1)$-dimensional subspace. \\[.5cm]
-    \item Relative differences are not affected by coordinates in the $(d-K+1)$-dimensional
-          subspace that is orthogonal to the  $(K-1)$-dimensional subspace spanned 
-          by class centroids.
-  \end{itemize}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.82, >=stealth, lab/.style={font=\footnotesize}]
+        % sphered classes: unit covariance -> circles
+        \draw[thick,BaseColor] (0,0) circle (1);
+        \draw[thick,PhilOrange] (3.2,1.2) circle (1);
+        \fill[BaseColor] (0,0) circle (2pt) node[below left,lab]{$\vec\mu'_0$};
+        \fill[PhilOrange] (3.2,1.2) circle (2pt) node[below right,lab]{$\vec\mu'_1$};
+        % connecting line (extended)
+        \draw[gray] (-0.94,-0.35) -- (4.14,1.55);
+        % decision boundary: perpendicular bisector through the midpoint
+        \draw[very thick] (2.179,-0.945) -- (1.021,2.145);
+        \fill (1.6,0.6) circle (1.5pt);
+        \node[lab,anchor=south] at (1.021,2.145) {decision boundary};
+        \uncover<2->{
+        % sample and its orthogonal projection onto the connecting line
+        \draw[dashed] (2.4,2.3) -- (2.860,1.0725);
+        \draw[dashed,gray] (3.07,0.51) -- (2.86,1.0725);
+        \draw (2.691,1.0093) -- (2.628,1.178) -- (2.797,1.241);
+        \fill (2.4,2.3) circle (2pt) node[above right,lab]{$\vec x'$};
+        \fill[RWRed] (2.860,1.0725) circle (2pt);
+        }
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \begin{itemize}
+        \item Sphered data: both classes have covariance $\mat I$ $\Rightarrow$ circles
+        \item Boundary $\perp$ to $\vec\mu'_1-\vec\mu'_0$ through the midpoint \\ {\scriptsize (unequal priors shift it along the line)}
+        \item<2-> Moving $\vec x'$ parallel to the boundary does not change the decision
+        \item<2-> Only the \structure{projection} onto the connecting line counts: 1 dimension suffices
+      \end{itemize}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 
+%> Key point: for K classes the centroids span a subspace of at most K minus 1 dimensions, and only the
+%> projection onto it matters.
+%>
+%> First bullet: K points span an affine subspace of dimension at most K minus 1 (two points a line, three points
+%> a plane). Second bullet: the remaining d minus K plus 1 orthogonal dimensions add the same amount to all
+%> distances and do not change which centroid is closest.
+%>
+%> Step 2 reveals the example: three centroids in a 3-D sphered space lie in a plane (shaded). The sample x'
+%> above the plane is projected onto it (red point); the distance from x' to the plane is the same for all three
+%> classes, so only the projection decides. Two dimensions suffice instead of three.
+\begin{frame}
+  \frametitle{Linear Discriminant Analysis \cont}
+  \demolink{06_discriminant_analysis}{k-minus-1}
+
+  \structure{$K$ classes:} insights from geometrical analysis of sphered data \\[.3cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \begin{itemize}
+        \item Class centroids span $(K-1)$-dimensional subspace. \\[.5cm]
+        \item Relative differences are not affected by coordinates in the $(d-K+1)$-dimensional
+              subspace that is orthogonal to the  $(K-1)$-dimensional subspace spanned 
+              by class centroids. \\[.5cm]
+        \item<2-> Example: $K=3$ centroids in $\real^3$ lie in a plane \\
+              $\Rightarrow$ 2 dimensions suffice for the decision
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}[x={(1cm,0cm)}, y={(.5cm,.4cm)}, z={(0cm,1cm)}, scale=1, >=stealth,
+          lab/.style={font=\scriptsize}]
+        % coordinate axes
+        \draw[->,gray] (0,0,0) -- (3.4,0,0) node[right,lab]{$x'_1$};
+        \draw[->,gray] (0,0,0) -- (0,0,2.8) node[above,lab]{$x'_3$};
+        % plane through the three centroids
+        \filldraw[fill=BaseColor!15,fill opacity=.7,draw=BaseColor!50] (-0.52,-0.34,0.74) -- (3.08,-0.04,1.65) -- (3.16,3.21,1.81) -- (-0.44,2.91,0.91) -- cycle;
+        \draw[thick,gray] (0.4,0.3,1.0) -- (2.8,0.5,1.6) -- (1.2,2.6,1.3) -- cycle;
+        \draw[->,gray] (0,0,0) -- (0,3.4,0) node[pos=.4,below right,lab]{$x'_2$};
+        \fill[BaseColor] (0.4,0.3,1.0) circle (2pt) node[below,lab]{$\vec\mu'_1$};
+        \fill[PhilOrange] (2.8,0.5,1.6) circle (2pt) node[below right,lab]{$\vec\mu'_2$};
+        \fill[NatDarkGreen] (1.2,2.6,1.3) circle (2pt) node[above left,lab]{$\vec\mu'_3$};
+        % a sample and its projection onto the plane
+        \uncover<2->{
+        \draw[dashed] (1.18,1.08,2.46) -- (1.467,1.133,1.3);
+        \fill (1.18,1.08,2.46) circle (1.8pt) node[left,lab]{$\vec x'$};
+        \fill[RWRed] (1.467,1.133,1.3) circle (1.8pt);
+        }
+      \end{tikzpicture}\\
+      \uncover<2->{\scriptsize only the projection onto the plane matters}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the open question: does it help to map features into more or into fewer dimensions?
+%>
+%> Let students discuss briefly. Both directions have a point: more dimensions can make classes separable, fewer
+%> dimensions make estimation easier and classification cheaper. The following Geek Breaks illustrate both; the
+%> systematic answer for fewer dimensions follows in the next chapter on LDA dimensionality reduction and PCA.
 \begin{frame}
   \frametitle{Linear Discriminant Analysis \cont}
 
@@ -324,36 +1273,188 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 6 min for both "Lift, then compress" slides): lifting can help separate classes,
+%> and LDA shows how far one can compress afterwards. Skippable.
+%>
+%> Key point: mapping to a higher dimension can make classes linearly separable.
+%>
+%> Walk through the figure: at the bottom the original 1-D data: blue class A near 0, orange class B on both
+%> sides. No single threshold on x separates them. Lift with phi(x) = (x, x squared): every point moves up onto
+%> the parabola. Now the horizontal line x squared = 1.6 separates them, which is a linear boundary in the lifted
+%> space.
+%>
+%> The price is the curse of dimensionality: with 10 bins per feature, k features already give 10 to the k cells
+%> that need training samples, e.g. 10 billion cells for k = 10.
+\begin{frame}[t,geekbreak]{\geekbreak}{Lift, then compress (1/2) Lifting separates}
+  \demolink{06_discriminant_analysis}{lift-compress}
+
+  % class A: x in {-0.8, -0.4, 0, 0.5, 0.9} (x^2 <= 0.81), class B: x in {-2.0, -1.6, 1.7, 2.2} (x^2 >= 2.56);
+  % lifted by phi(x) = (x, x^2), separated by the line x^2 = 1.6
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the question above -- map $\phi:\real^d\to\real^k$ to more ($k > d$) or fewer
+          ($k < d$) dimensions?
+        \item 1-D example ($d = 1$): class A near $0$, class B on both sides -- no single threshold on $x$ separates them
+        \item Lift to $k = 2$: $\phi(x) = (x, x^2)^T$. Now the straight line $x^2 = 1.6$ separates the classes.
+        \item Price: the \structure{curse of dimensionality} -- with $10$ bins per feature, $k$ features give $10^k$
+          cells to fill with training samples ($k = 10$: $10^{10}$)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[x=1.05cm, y=.62cm, >=stealth, font=\scriptsize]
+        \draw[->, gray] (-2.5,0) -- (2.6,0) node[below left] {$x$};
+        \draw[->, gray] (0,-.2) -- (0,5.2) node[below right] {$x^2$};
+        \draw[gray!50, domain=-2.25:2.25, samples=50] plot (\x, {\x*\x});
+        \draw[thick, NatGreen!70!black] (-2.4,1.6) -- (2.5,1.6) node[above left, inner sep=1pt] {$x^2 = 1.6$};
+        \foreach \x in {-0.8,-0.4,0,0.5,0.9} {
+          \fill[BaseColor] (\x,{\x*\x}) circle (2.2pt);
+          \draw[BaseColor!50, densely dotted] (\x,0) -- (\x,{\x*\x});
+          \fill[BaseColor] (\x,-.75) circle (2.2pt); }
+        \foreach \x in {-2.0,-1.6,1.7,2.2} {
+          \fill[PhilOrange] (\x,{\x*\x}) ++(-2pt,-2pt) rectangle ++(4pt,4pt);
+          \draw[PhilOrange!50, densely dotted] (\x,-.75) -- (\x,{\x*\x});
+          \fill[PhilOrange] (\x,-.75) ++(-2pt,-2pt) rectangle ++(4pt,4pt); }
+        \draw[gray] (-2.4,-.75) -- (2.5,-.75);
+        \node[anchor=north, align=center] at (0,-.95) {before: one feature $x$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} lifting can make classes linearly separable -- but every new dimension needs more data.}
+\end{frame}
+
+
+%> Key point: after any lifting, the nearest-centroid decision in sphered space only needs the K minus 1
+%> dimensions spanned by the centroids.
+%>
+%> Walk through: the decision only uses distances to the K centroids. K points span at most K minus 1 dimensions.
+%> Split x' into a part in that subspace and a part perpendicular to it. By Pythagoras the squared distance to
+%> each centroid is the in-subspace distance plus the squared length of the perpendicular part, and the latter is
+%> the same for all classes, so it drops out of the argmin.
+%>
+%> Example: even with thousands of lifted features, 50 classes need only 49 dimensions. Preview: kernel methods
+%> follow this "lift, then find a subspace" idea. The figure on the right summarizes: d dimensions, lift to k
+%> much larger than d, compress to K minus 1.
+%>
+%> Lesson: understanding the problem structure makes the classifier small enough for embedded devices such as
+%> hearing aids.
+\begin{frame}[t,geekbreak]{\geekbreak}{Lift, then compress (2/2) Only $K-1$ directions matter}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \small
+      \begin{itemize}
+        \item In sphered data the decision only uses the distances to the $K$ class centroids
+          $\vec\mu'_1,\dots,\vec\mu'_K\in\real^k$
+        \item $K$ points span at most $K-1$ dimensions: the $K-1$ differences $\vec\mu'_j-\vec\mu'_1$
+          ($K = 2$: a line, $K = 3$: a plane, see \emph{Linear Discriminant Analysis \cont})
+        \item Split $\vec x' = \vec x'_\parallel + \vec x'_\perp$ (in and perpendicular to that subspace). Pythagoras:
+          $\|\vec x'-\vec\mu'_j\|_2^2 = \|\vec x'_\parallel-\vec\mu'_j\|_2^2 + \|\vec x'_\perp\|_2^2$ -- the last term is
+          the same for every class and drops out of the $\argmin$
+        \item Thousands of lifted features, $50$ classes $\Rightarrow$ $49$ dimensions. Preview: \structure{kernel
+          methods} lift first, then find such a subspace
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, lab/.style={font=\scriptsize,align=center}]
+        \draw[thick,BaseColor,fill=BaseColor!10] (0,-.4) rectangle (.35,.4);
+        \node[lab] at (.175,-.75) {$d$};
+        \draw[->,thick,gray] (.5,0) -- node[above,lab]{lift} (1.2,0);
+        \draw[thick,PhilOrange,fill=PhilOrange!10] (1.35,-1.1) rectangle (1.7,1.1);
+        \node[lab] at (1.525,-1.45) {$k\gg d$};
+        \draw[->,thick,gray] (1.85,0) -- node[above,lab]{compress} (2.75,0);
+        \draw[thick,BaseColor,fill=BaseColor!10] (2.9,-.2) rectangle (3.25,.2);
+        \node[lab] at (3.075,-.55) {$K-1$};
+      \end{tikzpicture}\\[.2cm]
+      {\scriptsize box height = number of dimensions}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} understand the structure of the problem and the decision gets cheap --
+    a $(K-1)$-dimensional linear classifier runs on embedded devices such as hearing aids or body-worn
+    sensors, where a deep network would not fit.}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Summarize: the Gaussian classifier is the Bayes classifier with Gaussian class models; with shared identity
+%> covariance it becomes a nearest-mean (prototype) classifier. The Mahalanobis distance is the Euclidean
+%> distance after whitening. LDA is a nearest-mean classifier in the whitened space, with one covariance shared
+%> by all classes, which can be seen as a regularized (fewer parameters) Gaussian classifier. And K class
+%> centroids span only a K minus 1 dimensional subspace, which is all the decision needs.
 \begin{frame}
   \frametitle{Lessons Learned}
  
  \begin{itemize}
     \item Relationship between Bayesian classifier, Gaussian classifier, and \\
-      Nearest Neighbor classifier. \\[.5cm]
+      nearest mean classifier. \\[.5cm]
     \item Mahalanobis distance \\[.5cm]
-    \item Linear Discriminant Analysis is a regularized Nearest Neighbor classifier \\[.5cm]
+    \item Linear Discriminant Analysis is a regularized nearest mean classifier \\[.5cm]
     \item Class centroids span $(K-1)$-dimensional subspace 
   \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 1 min): a light-hearted closing slide.
+%>
+%> Tell the anecdote as written: a rumour from Prof. Joachim Hornegger's oral pattern recognition exams says that
+%> if you have no idea what the examiner is hinting at, answer "SVD". The lecturer's added joke concerns FAU's
+%> president (Hornegger is the president of FAU), so keep it light.
+%>
+%> The serious message is in the right column and the punchline: in this chapter alone, SVD was behind whitening,
+%> the inverse and determinant of Sigma and LDA, and PCA comes next. Students should know the SVD and
+%> eigendecomposition, together with Lagrange multipliers, really well.
+\begin{frame}[t,geekbreak]{\geekbreak}{No idea what the examiner is hinting at?}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \begin{itemize}
+        \item Rumor among students in Prof.\ Joachim Hornegger's oral PR exams: \\
+          if you cannot tell what the examiner is hinting at, \\
+          the right answer is probably \structure{``SVD''}.
+        \item Lecturer's bonus tip: also works when talking to FAU's president.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \structure{SVD in this chapter alone:}
+      \begin{itemize}
+        \item whitening $\phi=\mat D^{-\frac{1}{2}}\mat U^T$
+        \item $\mat\Sigma^{-1}=\mat U\mat D^{-1}\mat U^T$, $\det\mat\Sigma=\prod_i d_{i,i}$
+        \item LDA; soon: PCA
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the joke works because it is true -- SVD/eigendecomposition is everywhere
+    in PR: whitening, determinant and inverse, PCA, LDA. Know it (together with Lagrange multipliers).}
 \end{frame}
 
 \input{nextTime.tex}
 
 \subsection{Further Readings}
 
+%> Point to the references: Trefethen and Bau for numerical linear algebra including the SVD, the Matrix Cookbook
+%> as the standard reference for matrix derivatives, and Hastie, Tibshirani and Friedman (Elements of Statistical
+%> Learning) for discriminant analysis, including regularized discriminant analysis. Stress that linear algebra
+%> and matrix calculus are required for the rest of the lecture.
 \begin{frame}
   \frametitle{Further Readings}
  
   You are required to be familiar with \structure{linear algebra} and \structure{matrix calculus}:
 
   \begin{itemize}
-    \item SIAMS best selling book in the last decade:\\[.15cm]
+    \item SIAM's best selling book in the last decade:\\[.15cm]
       Lloyd N. Trefethen, David Bau III: \\
       \structure{Numerical Linear Algebra}, \\
       SIAM, Philadelphia, 1997. \\[0.15cm]
-    \item All about matrix derivatives and related problems is described in the Matrix Cookbook:
-      \structure{\url{http://www.matrixcookbook.com}} \\[.3cm]
+    \item All about matrix derivatives and related problems is described in the Matrix Cookbook: \\
+      K.\,B.\ Petersen, M.\,S.\ Pedersen: \structure{The Matrix Cookbook}, version 2012-11-15, \\
+      \structure{\url{https://www2.imm.dtu.dk/pubdb/pubs/3274-full.html}} \\[.1cm]
   \end{itemize}
 
   Basics on \structure{discriminant analysis} can be found in
@@ -369,6 +1470,10 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation. Short answers if needed: a Gaussian classifier is the Bayes
+%> classifier with Gaussian class-conditional densities; the LDA feature transform whitens the data with the
+%> joint covariance so that all classes have identity covariance; LDA then classifies by the nearest transformed
+%> mean, corrected by the log prior; the LDA subspace has dimension K minus 1 (at most, and at most d).
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

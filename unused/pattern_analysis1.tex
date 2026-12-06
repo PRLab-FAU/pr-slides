@@ -1,0 +1,571 @@
+% DT 20051028:
+% Beispiel für eine LME beamer Präsentation, basierend auf einem
+% Solution aus der beamer-Distribution
+\def\argmax{\mathop{\rm argmax}}
+\def\argmin{\mathop{\rm argmin}}
+\documentclass{beamer}
+% Die xcolor-Option wird wegen pstricks benötigt, s.u.
+
+% Diese Datei enthält eine Lösungsvorlage für:
+
+% - Vorträge über ein beliebiges Thema.
+% - Vortragslänge zwischen 15 und 45 Minuten.
+% - Aussehen des Vortrags ist verschnörkelt/dekorativ.
+
+% Copyright der ursprünglichen Solution:
+%
+% Copyright 2004 by Till Tantau <tantau@users.sourceforge.net>.
+%
+% In principle, this file can be redistributed and/or modified under
+% the terms of the GNU Public License, version 2.
+%
+% However, this file is supposed to be a template to be modified
+% for your own needs. For this reason, if you use this file as a
+% template and not specifically distribute it as part of a another
+% package/program, I grant the extra permission to freely copy and
+% modify this file as you see fit and even to delete this copyright
+% notice.
+
+\mode<presentation>
+{
+  \usetheme{LME}
+  % oder ...
+
+  %\setbeamercovered{transparent}
+  % oder auch nicht
+}
+
+
+
+\usepackage[german]{babel}
+% oder was auch immer
+
+\usepackage[latin1]{inputenc}
+% oder was auch immer
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{times}
+\usepackage{pstricks}
+\usepackage[T1]{fontenc}
+\usepackage{math}
+
+\usepackage{graphicx}
+
+% Oder was auch immer. Zu beachten ist, das Font und Encoding passen
+% müssen. Falls T1 nicht funktioniert, kann man versuchen, die Zeile
+% mit fontenc zu löschen.
+
+\title[Supertitel] % (optional, nur bei langen Titeln nötig)
+{Pattern Analysis}
+
+%\subtitle {Untertitel} % (optional)
+
+\author[J. Hornegger] % (optional, wird in Fusszeile verwendet)
+{Joachim Hornegger}
+% Für mehrere Institute siehe man die Standard-Solutions von beamer
+
+\institute[Pattern Recognition] % (optional, aber oft nötig)
+{
+ Chair of Pattern Recognition\\
+  Erlangen University
+}
+
+\date% (optional)
+{20. April  }
+
+
+\subject{Informatik}
+% Dies wird lediglich in den PDF Informationskatalog einfügt. Kann gut
+% weggelassen werden.
+
+% Das LME-logo wird automatisch an die richtigen Stellen eingefügt,
+% allerdings nicht mit dem \logo Befehl von beamer. \logo also bitte
+% nicht setzen
+
+% Folgendes sollte gelöscht werden, wenn man nicht am Anfang jedes
+% Unterabschnitts die Gliederung nochmal sehen möchte.
+\AtBeginSubsection[]
+{
+  \begin{frame}<beamer>
+    \frametitle{Pattern Analysis}
+    \tableofcontents[currentsection,currentsubsection]
+  \end{frame}
+}
+
+
+% Falls Aufzählungen immer schrittweise gezeigt werden sollen, kann
+% folgendes Kommando benutzt werden:
+
+%\beamerdefaultoverlayspecification{<+->}
+
+
+
+\begin{document}
+
+% WICHTIG:
+% Die folgenden Zeilen sollte man übernehmen, um das korrekte
+% Titelbild (und danach den korrekten Hintergrund) zu
+% erhalten. Für den Inhalt der Titelseite sollte man die
+% Definitionen von oben ändern.
+\setbeamertemplate{background canvas}[LME title]
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+\setbeamertemplate{background canvas}[default]
+% Ende feste Zeilen für Titelblatt
+
+
+\begin{frame}
+  \frametitle{Pattern Analysis}
+  \tableofcontents
+  % Die Option [pausesections] könnte nützlich sein.
+\end{frame}
+
+
+
+% Da dies ein Vorlage für beliebige Vorträge ist, lassen sich kaum
+% allgemeine Regeln zur Strukturierung angeben. Da die Vorlage für
+% einen Vortrag zwischen 15 und 45 Minuten gedacht ist, fährt man aber
+% mit folgenden Regeln oft gut.
+
+% - Es sollte genau zwei oder drei Abschnitte geben (neben der
+%   Zusammenfassung).
+% - *Höchstens* drei Unterabschnitte pro Abschnitt.
+% - Pro Rahmen sollte man zwischen 30s und 2min reden. Es sollte also
+%   15 bis 30 Rahmen geben.
+
+
+
+%\section{Einleitung}
+
+\section[Pattern Recognition Revisited]
+{Pattern Recognition Revisited}
+
+\subsection[Classification of Simple Patterns]
+{Classification of Simple Patterns}
+\begin{frame}
+  \frametitle{Classification of Simple Patterns}
+ % \framesubtitle{Untertitel sind optional.}
+  % - Eine Überschrift fasst einen Rahmen verständlich zusammen. Man
+  %   muss sie verstehen können, selbst wenn man nicht den Rest des
+  %   Rahmens versteht.
+        The system for the classification of simple patterns has the following generic structure\\
+        \vspace{2cm}
+%  \begin{math}
+   $ \overset{\vec f}{\longrightarrow}\fbox{Preprocessing}\overset{\vec g}{\longrightarrow}\fbox{Feature Extraction} \overset{\vec x}{\longrightarrow}\fbox{Classification} \overset{y}{\longrightarrow}$\\
+   $\hspace{10cm} \uparrow $\\
+    $\hspace{5cm} \fbox{Training Samples}\longrightarrow \fbox{Learning}$
+%  \end{math}
+%  \begin{itemize}
+%  \item
+%    Viel \texttt{itemize} benutzen.
+%  \item
+%    Sehr kurze Sätze oder Satzglieder verwenden.
+%  \end{itemize}
+\end{frame}
+
+\subsection{Bayesian Classifier}
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+Notes on notation:
+\vspace{1cm}
+  \begin{center}
+  \begin{minipage}{0.7\textwidth}
+  \begin{itemize}
+    \item[ $ \vec x \in \real^d:$]  $d$-dimensional feature vector
+    \item[ $y:$] class number(usually $y\in\{0,1\}$ or $y\in\{-1,+1\}$)
+    \item[$p(y):$] prior probability of pattern class $y$
+     \item[$p(\vec x , y):$] joint probability density function (pdf)
+     \item[$p(\vec x |y):$] class conditional density
+     \item[$p(y| \vec x):$] posterior probability
+   \end{itemize}
+   \end{minipage}
+  \end{center}   
+\end{frame}
+
+
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+
+     Bayes rule:\\
+     \hspace{2cm} $\underbrace{p(\vec x , y)}_{joint\ pdf} = \underbrace{p(y)}_{prior\ prob.} 
+     \cdot \underbrace{p(\vec x | y)}_{class\ conditional\ pdf} =\underbrace{ p(\vec x)}_{feature\ pdf} \cdot \underbrace{ p(y| \vec x)}_{posterior\ prob.}$
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+
+    Now we get the posterior as follows: \\
+\begin{eqnarray*}
+    p(y| \vec x)&=& \frac{p(y) \cdot p(\vec x | y)}{p(\vec x)}\\
+                       &=& \frac{p(y) \cdot p(\vec x | y)}{\sum\limits_{y'}p(\vec x , y')}\\
+                       &=& \frac{p(y) \cdot p(\vec x | y)}{\sum\limits_{y'}p(y') \cdot p(\vec x | y')}\\
+\end{eqnarray*}
+\end{frame}
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+
+    Note:
+    \begin{eqnarray*}
+      p(\vec x) = \sum\limits_{y}p(y) \cdot p(\vec x | y)
+    \end{eqnarray*}
+     is a  {\bf marginal} of $p(\vec x , y)$.
+    
+  \begin{itemize}
+    \item We get $p(\vec{x})$ by marginalizing $p(\vec{x}, y)$ over $y$.
+    \item Accordingly we get $p(y)$ by marginalizing $p(\vec{x}, y)$ over $\vec{x}$,i.e.
+             \begin{eqnarray*}
+             p(y)&=& \int p(\vec{x}, y) d\vec{x}
+             \end{eqnarray*}
+ \end{itemize}
+ Did you notice: $y$ is a discrete random variable whereas $\vec{x}$ is a continuous random vector (summation vs. integration).
+\end{frame}
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+    Now let us summarize the Bayesian decision rule:
+    \vspace{1cm}
+    We decide for the class $y^*$ according to the decision rule
+    \begin{eqnarray*}
+      y^* &=& \argmax\limits_{y} p(y | \vec x)\ \\
+             &= &\argmax\limits_{y} \frac{p(y) \cdot p(\vec x | y)}{p(\vec x)} \\
+             &=& \argmax\limits_{y} p(y) \cdot p(\vec x | y)\\
+             &=& \argmax\limits_{y} \{log\ p(y)\ +\ log\ p(\vec x | y)\}
+    \end{eqnarray*}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+\begin{definition}
+    $l(y_{1},y_{2})$ is the loss if a feature vector belonging to class $y_{2}$
+     is assigned to class $y_{1}$. The $(0,1)$-loss function is defined by
+    \begin{eqnarray*}
+       l(y_{1},y_{2}) &= &\left\{ \begin{array}{cc}
+                                       0 & ,\ if\ y_{1}=y_{2}\\
+                                       1 & ,\ otherwise
+                                       \end{array} \right.
+     \end{eqnarray*}
+\end{definition}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+    The best (or optimal) decision rule according to classification loss minimizes the average loss $al$:
+    \begin{eqnarray*}
+       al(\vec x , y) &=& \sum\limits_{y'}l(y',y)p(y'|\vec x) 
+    \end{eqnarray*}
+
+\end{frame}
+
+
+
+\begin{frame}
+\frametitle{Bayesian Classifier}
+    The class decision is thus based on:
+    
+    \begin{eqnarray*}
+     y^* &=& \argmin\limits_{y} AL(\vec x, y)\\
+            &=& \argmin\limits_{y} \sum\limits_{y'} l(y',y) \cdot p(y'|\vec x)\\
+            &=& \argmin\limits_{y} (1-p(y|\vec x))\\
+            &=& \argmax\limits_{y} p(y|\vec x)\\
+     \end{eqnarray*}
+    {\bf Conclusion:}
+    The optimal classifier acording to the (0,1)-loss function applies the Bayesian decision rule. 
+    This classifier is called {\em Bayesian classifier}.
+\end{frame}
+
+
+\subsection[Na{i}ve Bayes]
+{Naive Bayes}
+\begin{frame}
+  \frametitle{Na{i}ve Bayes}
+ 
+  
+  For the class dependent pdf we can do the following factorization:
+  \begin{eqnarray*}
+    p(\vec x| y) &=& p(x_1, x_2, \dots, x_d |y) \\
+                        &=& p(x_1|y)p(x_2, x_3,\dots, x_d | y, x_1)\\
+                        &=& p(x_1|y)p(x_2|y,x_1)p(x_3,x_4,\dots, x_d | y, x_1, x_2)\\
+                        &=& p(x_1|y)\prod_{i=2}^d p(x_i|y, x_1,\dots,x_{i-1})
+  \end{eqnarray*}
+\end{frame}
+ 
+\begin{frame} 
+ \frametitle{Naive Bayes}
+   The na{i}ve Bayes classifier makes a very strong --- so to call naive --- 
+   independency assumption: 
+   All $d$ components
+   of the feature vector $\vec x$ are assumed to be mutually independent.
+   This independency assumption implies:
+     \begin{eqnarray*}
+    p(\vec x| y) &=&    \prod_{i=1}^d p(x_i|y)
+  \end{eqnarray*}
+   
+\end{frame}
+
+\begin{frame}
+\frametitle{Na{i}ve Bayes}
+The decision rule of na{i}ve Bayes reads as follows:
+
+   \begin{eqnarray*}
+     y^*  &=& \argmax\limits_{y} p(y|\vec x) \\
+             &=& \argmax\limits_{y} p(y) p(\vec x| y)\\
+             &=& \argmax\limits_{y} p(y) \prod_{i=1}^d p(x_i | y)
+   \end{eqnarray*}
+   
+\begin{example}
+ Na{i}ve Bayes using univariate Gaussians
+\end{example}
+\end{frame}
+
+\subsection[Gaussian Classifier, QDA, LDA, NN]
+{Gaussian Classifier, QDA, LDA, NN}
+\begin{frame}
+  \frametitle{Gaussian Classifier, QDA, LDA, NN}
+  We call the Baysian classifier Gaussian, if the class conditional density is Gaussian.\\
+  \hspace{2cm}$ p(\vec x , y) = \mathcal {N} (\vec x ,\vec {\mu_y}, \sum_y)  $\\
+
+  \hspace{3.3cm}$ =\frac{1}{\sqrt{det(2\pi \sum_y}} e^{-\frac{1}{2}(\vec x -\vec{\mu}_y)^T \sum_y^{-1}(\vec x - \vec{\mu}_y)}$\\
+  where\\
+  \hspace{2cm}$\vec x \in \mathbb {R}^n$ is the feature vector\\
+  \hspace{2cm}$\vec {\mu_y} \in \mathbb R^n $ is the mean vector of class y\\
+  \hspace{2cm}$\sum_y \in \mathbb {R}^{nxm}$ is the positive definite covariance matrix.
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Gaussian Classifier, QDA, LDA, NN}
+    The Gaussian classifier applies the following decision rule:\\
+    \hspace{2cm}$y^*=\argmax\limits_y p(y)\cdot  \mathcal {N} (\vec x ,\vec {\mu_y}, \sum_y)$ \\
+    \hspace{2.5cm}$ =\argmax\limits_y log\ p(y) + log\ \mathcal {N} (\vec x ,\vec {\mu_y}, \sum_y)$ \\
+    where\\
+    $log \mathcal {N} (\vec x ,\vec {\mu_y}, \sum_y) = -\frac{1}{2}log\ det(2\pi \sum_y) - \frac{1}{2}(\vec x - \vec {\mu_y})^T \sum_{y}^{-1}(\vec x - \vec {\mu_y})$\\
+    $ =-\frac{1}{2} log\ det(2\pi \sum_y) - \underbrace{\frac{1}{2}(\vec {x}^T \sum_y^{-1}\vec x - 2 \vec {x}^T \sum^{-1}\vec {\mu}_y + \vec {\mu}_{y}^{T} \sum_{y}^{-1}\vec {\mu}_y)}_{(*)}$
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Gaussian Classifier, QDA, LDA, NN}
+Oberservation: 
+\begin{minipage}[t]{8cm}
+1) The funktion (*) is quadratic in the components of the feature vector $\vec x$. In the literature this classifier with a quadratic decision boundary is called QDA ($\underline {quadratic\ discriminant\ analysis}$).\\
+2) In (*) the quadratic term $\vec {x}^T \sum_y^{-1}\vec x$ is constant for classes if $\sum_y = \sum_{y'}$ for all y,y! In this case the decision boundary is $\underline{linear}$.
+\end{minipage}\\
+
+$\underline{Note:}$
+\begin{minipage}[t]{10cm}
+If the class conditional densities are Gaussians and if they share one ande the same covariance matrix, the Baysian classifier has linear decision boundaries.
+\end{minipage}\\
+\end{frame}
+
+\begin{frame}
+\frametitle{LDA: Linear Discriminant Analysis}
+       The LDA with no rank reduction makes use of the following decision rule:\\
+   \hspace{2cm}$y^*=\argmax\limits_y \underbrace{\log{p(y)}}_{affine\ part} + \overbrace{\vec {x}^T \sum^{-1}\vec {\mu}_y - \frac{1}{2} \vec {\mu}_{y}^{T}\sum^{-1}\vec {\mu}_y}_{affine\ part}$\\
+   \hspace{2.5cm}$=\argmax \vec {a}_{y}^{T} \vec x + b_y$\\
+   \underline{Exercice:} 
+   \begin{minipage}[t]{10cm}
+   Compute $\vec {a}_y , b_y$ given the joint covariance $\sum$, the class\\ specific mean vectors $\vec {\mu}_y$, and the priors p(y).
+    \end{minipage}
+\end{frame}
+\iffalse
+\begin{frame}
+    \begin{figure}
+        \includegraphics[width=12cm]{./Achim02}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \includegraphics[width=12cm]{./Achim01}
+    \end{figure}
+\end{frame}
+\fi
+
+\begin{frame}
+    $\underline{A\ few\ marks:}$\\
+    \hspace{0.5cm}1) 
+    \begin{minipage}[t]{10cm}The QDA and LDA parameters can be estimated using standard parameter estimation techniques known from statistics.\end{minipage}\\
+    \hspace{0.5cm}2) \begin{minipage}[t]{10cm}Introduction of a joint covariance matrix is quite common in pattern recognition. This is also called $\underline{paramtertying}$.\end{minipage}\\
+    \hspace{0.5cm}3) \begin{minipage}[t]{10cm} From linear to quadratic decision boundaries: J. Friedman introduce in 1989 a compromise between LDA and QDA by using regularized covariance matrices:\\
+    \hspace{2cm}   $\sum_y (d)= \alpha \sum_y + (1-\alpha)\sum$\\
+    where $\sum$ denotes the joint covariance.\\
+    $\alpha = 0\ :\ LDA$\\
+    $\alpha =1 \ : \ QDA$
+    \end{minipage}
+\end{frame}
+
+\begin{frame}
+
+From Gaussian classifier to nearest neighbor classifier:\\
+\hspace{1cm}let us assume:\\
+\hspace{2cm}$1.\ \sum_y = \sum=\mathcal {I}d$ for all y\\
+\hspace{2cm}$2. p(y)=\frac{1}{N}$ where N denotes the number of classes\\
+\hspace{1cm}Decision rule:\\
+\hspace{2.5cm}$y^* = argmax (-\underbrace{\frac{1}{2}(\vec x - \vec {\mu}_{y})^T(\vec x - \vec{\mu}_y)}_{\begin{minipage}{4cm}Euclidean\ distance\ between\ feature\ vector \ and\ mean\ vector\end{minipage}}) $\\
+Conclusion:
+\begin{minipage}[t]{8cm}
+Gaussian classifier decides for the class with the smallest distance between feature vector $\vec x$ and mean vector $\vec {\mu}_y$.\\
+This is the nearest neighbor classifier where the prototypes are defined by class means $\vec {\mu}_y$.
+\end{minipage}
+\end{frame}
+\section[Parameter Estimation Revisited]
+{Parameter Estimation Revisited}
+
+\subsection[Norms]
+{Norms}
+\subsection[Maximum Likelihood Estimation (MLE)]
+{Maximum Likelihood Estimation (MLE)}
+
+\begin{frame}
+\frametitle{Maximum Likelihood Estimation (MLE)}
+    Assume that the random measures $\vec {x}_1 , \vec {x}_2 , \cdots , \vec {x}_{\mu}$ underly a parametric pdf$p(\vec {x}_i; \vec {\Theta} )$, where $\vec {\Theta}$ denotes the paramter vector of the pdf.\\
+    If we assume $\vec {x}_i\ , i=1\cdots M$, to be mutually independent, we estimate $\vec {\Theta}$ as follows:\\
+    \hspace{3.5cm}$\hat{\vec {\Theta}} = \argmax\limits_{\vec {\Theta}} \prod\limits_{i=1}^{M} p(\vec {x}_i ; \vec {\Theta})$
+\end{frame}
+
+\begin{frame}
+    $\underline{Example:}$ assume normally distributed measurements. We estimate the mean vector by ML:\\
+    \hspace{3cm}$\hat{\vec {\mu}} =  \argmax\limits_{\vec {\mu}} \prod_{i=1}^{M} \mathcal {N} (\vec{x}_i ; \vec{\mu}; \sum)$\\
+    \hspace{3.3cm}$=\argmax_{\vec {\mu}} \underbrace{\sum\limits_{i=1}^{M} -\frac{1}{2}(\vec {x}_i - \vec{\mu})^T \sum^{-1} (\vec{x}_i)- \vec{\mu}}_{quadratic\ (concave)\ function\ in\ components\ of\ \vec{x}_i \ .}$
+    Optimization: Compute zero crossings of gradient vector\\
+    \hspace{3cm}$\nabla_{}\vec {\mu} f(\vec{x}_1 \cdots \vec{x}_M ; \vec{\mu} ) \stackrel{!}{=}0$\\
+    
+\end{frame}
+
+\begin{frame}
+\begin{center}
+\begin{minipage}[t]{8cm}
+ \fbox{$\vec{\mu}=\frac{1}{M} \sum_{i=1}^{M} \vec{x}_i$}
+    ML-estimate of mean vector
+\end{minipage}
+\end{center}
+\end{frame}
+%%%%%
+\subsection{Logistic Regression}
+\begin{frame}
+ \frametitle{Logistic Regression}
+ For two classes $y\in\{0,1\}$ we get:
+\begin{eqnarray*}
+    p(y=0| \vec x)&=& \frac{p(y=0) \cdot p(\vec x | y=0)}{p(\vec x)}\\ \\ \\
+                       &=& \frac{p(y=0) \cdot p(\vec x | y=0)}{p(y=0)p(\vec x |y=0)+p(y=1)p(\vec x| y=1)}\\ \\ \\
+                       &=& \frac{1}{1+\frac{p(y=1)p(\vec x| y=1)}{p(y=0)p(\vec x| y=0)}}
+ \end{eqnarray*}
+ \end{frame}
+ 
+ \begin{frame}
+ \frametitle{Logistic Regression}
+
+\begin{eqnarray*}
+    p(y=0| \vec x)&=&  \frac{1}{1+e^{
+                                                                  \log \frac{p(y=1)p(\vec x| y=1)}{p(y=0)p(\vec x| y=0)}   
+                                                         }}\\ \\ \\
+                       &=& \frac{1}{1+e^{-\log\frac{p(y=0)}{p(y=1)} - 
+                                                         \log\frac{p(\vec x| y=0)}{p(\vec x|y=1)}}}
+ \end{eqnarray*}
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Logistic Regression}
+
+We see that the posterior can be written in terms of a {logistic function}:
+\begin{eqnarray*}
+  p(y=0| \vec x) &=& \frac{1}{1+e^{F(\vec{x})}}
+\end{eqnarray*}
+and thus for the other prior
+\begin{eqnarray*}
+ p(y=1| \vec x) &=& 1- p(y| \vec x)\\ \\
+                         &=& \frac{e^{F(\vec x)}}{1+e^{F(\vec{x})}} \\ \\
+                          &=&  \frac{1}{1+e^{-F(\vec{x})}}
+\end{eqnarray*}
+\end{frame}
+
+\begin{frame}
+\frametitle{Logistic Regression}
+%
+\begin{definition}
+The {\em logistic function} (also called {\em sigmoid function}) is defined by
+\begin{eqnarray*}
+ f(t) &=& \frac{1}{1+e^{-t}}
+\end{eqnarray*}
+where $t\in \real$.
+\end{definition}
+\end{frame}
+
+\begin{frame}
+\frametitle{Logistic Regression}
+BILD
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Logistic Regression}
+\begin{example}
+ Let us assume both class conditionals are Gaussians with identical covariances:
+ \begin{eqnarray*}
+  p(\vec x | y) &=& \frac{1}{ \sqrt{ \det {2\pi\mat{\Sigma}}} } 
+                               e^{    -\frac{1}{2} (\vec x-\vec\mu_y)^T\mat \Sigma^{-1}(\vec x-\vec\mu_y)  }
+ \end{eqnarray*}
+ then we can write the posterior of $y=0$ in terms of a logistic function:
+ \begin{eqnarray*}
+  p(y=0|\vec x) &=& \frac{1}{1+e^{\vec \alpha^T\vec x + \alpha_0}}
+ \end{eqnarray*}
+ \end{example}
+ \end{frame}
+
+ \begin{frame}
+ \frametitle{Logistic Regression}
+ \begin{example}[cont.]
+ Some basic computations yield:
+ \begin{eqnarray*}
+   \vec\alpha &=& \mat \Sigma^{-1}(\mat\mu_0-\mat\mu_1)
+ \end{eqnarray*}
+ and 
+ \begin{eqnarray*}
+   \alpha_0 &=&  \frac{1}{2}(\vec \mu_1-\vec\mu_0)^T\mat \Sigma^{-1}(\vec\mu_1-\vec\mu_0) + \log\frac{p(y=0)}{p(y=1)}
+ \end{eqnarray*}
+\end{example}
+\end{frame}
+
+\begin{frame}
+\frametitle{Logistic Regression}
+ {\bf Note:}
+ \begin{itemize}
+  \item  If the class conditionals are Gaussians , the argument of the exponential function is affine.
+  \item  This result is even true for a more general family of pdfs, the exponential family of densities.
+ \end{itemize}
+\end{frame}
+
+\begin{frame}
+\frametitle{Logistic Regression}
+\begin{definition}
+            The {\em exponential family} is a class of pdf's that can be written in the following canonical form
+             \begin{eqnarray*}
+               p(\vec x) &=& h(\vec x)e^{\vec\theta^T \cdot T(\vec x)-A(\vec \theta)}
+             \end{eqnarray*}
+             where $\vec \theta\in \real^d$ is the {\em canonical parameter vector}, $A(\vec\theta)$ the
+             cumulative generating function, $h(\vec x)$ the base measure.
+\end{definition}
+\end{frame}
+
+%%%%%%%%
+
+\subsection[Maximum a posteriori Estimation (MAP)]
+{Maximum a posteriori Estimation (MAP)}
+\begin{frame}
+\frametitle{Maximum a posteriori Estimation (MAP)}
+\end{frame}
+\iffalse
+\fi
+\end{document}
+
+

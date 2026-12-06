@@ -1,0 +1,154 @@
+\input{header}
+
+%\documentclass{beamer}
+%\documentclass[handout]{beamer}
+%\documentclass[draft,handout]{beamer}
+
+% Skalierung auf DIN A4 beim Handout und mehrere Folien auf ein Blatt
+%\mode<handout>{
+%  \usepackage{pgfpages}
+%  \pgfpagesuselayout{resize to}[a4paper,border shrink=5mm,landscape]
+%  \pgfpagesuselayout{2 on 1}[a4paper,border shrink=3mm]
+%  \pgfpagesuselayout{4 on 1}[a4paper,border shrink=3mm,landscape]
+%  \setbeamercolor{background canvas}{bg=black!5}
+%  \def\shadow{false}
+%}
+
+\mode<presentation>{
+  \setbeamertemplate{blocks}[rounded][shadow=true]
+}
+\mode<handout>{
+  \setbeamertemplate{blocks}[rounded]
+}
+%\setbeamertemplate{items}[square]
+%\setbeamertemplate{sections/subsections in toc}[square]
+
+\usepackage{ngerman}
+\usepackage[latin1]{inputenc}   % Umlaute in vrb/*  
+\usepackage[T1]{fontenc} 
+
+\usepackage{graphicx,color}
+\usepackage{epic}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{movie15}
+% \usepackage{multimedia}
+\usepackage{array,colortbl,multirow}
+\usepackage{chappg}
+\usepackage{ifpdf}
+\usepackage{subfig}
+\usepackage{algorithmic}
+\usepackage{strukto}
+
+\usepackage{latexsym}
+\usepackage{eurosym}
+\usepackage{pifont}
+\usepackage[sans]{dsfont}
+\usepackage{bm}
+
+
+%\setbeameroption{hide notes}
+%\setbeameroption{show notes}
+
+%\hypersetup{pdftex=true, colorlinks=true, breaklinks=true, linkcolor=black, menucolor=black, pagecolor=black, urlcolor=black}
+
+ 
+% Verwendung des pdf-Formats bei ps-Bildern, wenn mit pdflatex übersetzt wird
+\ifpdf
+  \def\jpg{jpg} \def\jpgdir{./jpg}
+  \def\png{png} \def\pngdir{./png}
+  \def\texfig{pdf} \def\texfigdir{./texfig_c}
+  \def\ps{pdf}  \def\psdir{./eps_c}
+%  \def\gif{jpg} \def\gifdir{./gif_c}
+%  \def\fig{pdf} \def\figdir{./fig_c}
+\else
+  \def\jpg{eps} \def\jpgdir{./jpg_c}
+  \def\png{eps} \def\pngdir{./png_c}
+  \def\texfig{pstex} \def\texfigdir{./texfig_c}
+   \def\ps{eps}  \def\psdir{./eps}
+%   \def\gif{eps} \def\gifdir{./gif_c}
+%   \def\fig{eps} \def\figdir{./fig_c}
+\fi
+
+
+% Zähler
+\newcounter{chapter}
+
+% Folienstil
+\usetheme{fau-4-3}
+
+
+%\setbeamertemplate{navigation symbols}{
+%  \insertslidenavigationsymbol
+%  \insertsubsectionnavigationsymbol
+%  \insertbackfindforwardnavigationsymbol
+%}
+%\mode<handout>{
+%  \setbeamertemplate{navigation symbols}{}
+%}
+%\setbeamertemplate{frametitle continuation}[from second][{\tiny (cont.)}]{}
+
+
+%\AtBeginPart{%
+%  \setcounter{framenumber}{0}
+%  \setcounter{chapter}{\thepart}
+%  \pagenumbering[\Roman{part}]{bychapter}
+%  \setcounter{page}{0}
+%  \frame{\partpage}
+%}
+
+%\AtBeginSection{%
+%  \setcounter{framenumber}{0}
+%%  \setcounter{page}{0}
+%  \frame{\frametitle{Overview}\tableofcontents[sectionstyle=show,hideothersubsections]}
+%%  \frame{\frametitle{\"Uberblick}\tableofcontents[hideothersubsections]}
+%%  \frame{\frametitle{\"Uberblick}\tableofcontents[sectionstyle=show/hide,subsectionstyle=show/show/hide]}
+%}
+
+   
+\input{commands}
+
+
+\title[Lecture \emph{Pattern Recognition}]{Pattern Recognition (PR)}
+\subtitle{Winter Term 2011/12}
+
+%\pgfdeclareimage[height=.5cm]{logo}{lme}
+%\logo{\pgfuseimage{logo}}
+
+\author[\symb{227}~2005-2012 Hornegger, Hahn, Steidl]{Stefan Steidl}
+
+\institute[CS\,5]{
+  Computer Science Dept.\ 5 \\
+  \href{http://www5.informatik.uni-erlangen.de}{(Pattern Recognition)}
+}
+
+
+%\date[WS\,2011/12]{WS\,2011/12}
+
+
+\begin{document}
+  \input{00_cover}
+%  \twoemptyslides
+
+%  \setcounter{section}{0} \input{01_introduction}
+%  \setcounter{section}{1} \input{02_bayes_classifier} 
+%  \setcounter{section}{2} \input{03_logistic_regression}
+%  \setcounter{section}{3} \input{04_logistic_regression_2}
+%  \setcounter{section}{4} \input{05_naive_bayes}
+%  \setcounter{section}{5} \input{06_discriminant_analysis}
+%  \setcounter{section}{6} \input{07_discriminant_analysis_2}
+%  \setcounter{section}{7} \input{08_norms}
+%  \setcounter{section}{8} \input{09_perceptron}
+%  \setcounter{section}{9} \input{10_mlp}
+  \setcounter{section}{10} \input{11_optimization}
+%  \setcounter{section}{11} \input{12_svm}
+%  \setcounter{section}{12} \input{13_optimization_2}
+%  \setcounter{section}{13} \input{14_svm_2}
+%  \setcounter{section}{14} \input{15_kernels}
+%  \setcounter{section}{15} \input{16_em}
+%  \setcounter{section}{16} \input{17_em_applications}
+%  \setcounter{section}{17} \input{18_ica}
+%  \setcounter{section}{18} \input{19_model_assessment}
+%  \setcounter{section}{19} \input{20_adaboost}
+
+\end{document}

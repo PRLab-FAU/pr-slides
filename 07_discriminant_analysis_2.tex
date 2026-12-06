@@ -1,14 +1,28 @@
+%> Chapter overview: the second part of discriminant analysis. First we reduce the LDA space further, to L ≤
+%> K-1 dimensions, by a PCA of the class centroids; then Fisher's original derivation via the (generalized)
+%> Rayleigh quotient; then PCA versus LDA for dimensionality reduction with two applications (the adidas_1 shoe
+%> and shape models); finally linear, ridge and lasso regression. It matters because PCA, LDA and ridge
+%> regression all come down to an eigenvalue problem, a pattern that keeps coming back in this lecture.
 \section{Discriminant Analysis II}
 
 \subsection{Rank Reduced Linear Discriminant Analysis}
 
+%> Key point: after sphering, the K class centroids span at most a (K-1)-dimensional space; if we want even
+%> fewer dimensions L, we keep the subspace in which the projected centroids are spread out most, and that is a
+%> PCA of the centroids.
+%>
+%> Walk through Problem, Idea, Solution. μ'_y = φ(μ_y) are the class means after the sphering transform from
+%> Discriminant Analysis I (within-class covariance becomes the identity); they live in R^(K-1).
+%>
+%> Likely question: why K-1? K points always lie in an affine subspace of dimension at most K-1 (two points on
+%> a line, three in a plane). Transition: the next slide shows the idea for K = 3, L = 1.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis}
 
 	\begin{center}
 		\begin{minipage}{0.8\textwidth}
 			\begin{itemize}
-				\item[{\bf Problem}:] How to choose an $L$-dimensional subspace with $L=K-1$ that is good for  LDA? \\[.5cm]
+				\item[{\bf Problem}:] How to choose an $L$-dimensional subspace with $L\le K-1$ that is good for  LDA? \\[.5cm]
 				\item[{\bf Idea}:] Maximize the spread of the $L$-dimensional projection of centroids. \\[.5cm]
 				\item[{\bf Solution}:] Principal component analysis, i.\,e.\ \\
 				      we compute the principal components of the \\
@@ -21,10 +35,95 @@
 \end{frame}
 
 
+%> Key point: in sphered space all classes have identity covariance, so the only thing that matters is how far
+%> apart the projected centroids are; the best line is the principal axis of the centroids' covariance Σ_inter.
+%>
+%> Step 1: three classes with circular 1-sigma contours and centroids μ'_1, μ'_2, μ'_3; the small + is their
+%> mean. Three centroids span a plane, we want to keep only one line. Step 2: the blue line is the principal
+%> axis of Σ_inter; the dotted lines project the centroids onto it, and they stay well apart (variance 1.03,
+%> the largest eigenvalue). Step 3: the dashed gray line is a poor direction: μ'_2 and μ'_3 project onto the
+%> same point, so classes 2 and 3 can no longer be separated.
+%>
+%> Pitfall: this is a PCA of the K centroids only, not of all samples. Because the classes are spherical,
+%> distances along any line are directly comparable, which is why maximizing the centroid spread is the right
+%> criterion here.
+\begin{frame}
+	\frametitle{Keeping the Centroids Apart}
+	\demolink{07_discriminant_analysis_2}{rank-reduced-lda}
+
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.48\textwidth}
+			\centering
+			% sphered space: K = 3 centroids, shared covariance I (1-sigma circles)
+			% centroid mean (1.133,0.733); principal axis of Sigma_inter at -162.8 deg (eigenvalues 1.025, 0.379)
+			\begin{tikzpicture}[scale=1.05, >=stealth]
+				\draw[BaseColor!50] (0,0) circle (1);
+				\draw[PhilOrange!60] (2.4,0.6) circle (1);
+				\draw[NatGreen!60] (1.0,1.6) circle (1);
+				\onslide<2->{
+					\draw[FAUBlue, thick] (-0.97,0.08) -- (3.24,1.38);
+					\draw[gray, densely dotted] (0,0) -- (-0.11,0.35);
+					\draw[gray, densely dotted] (2.4,0.6) -- (2.25,1.08);
+					\draw[gray, densely dotted] (1.0,1.6) -- (1.26,0.77);
+					\fill[BaseColor] (-0.11,0.35) circle (2.2pt);
+					\fill[PhilOrange] (2.25,1.08) circle (2.2pt);
+					\fill[NatGreen] (1.26,0.77) circle (2.2pt);
+				}
+				\onslide<3->{
+					\draw[gray, thick, dashed] (-0.03,-0.89) -- (2.30,2.36);
+					\draw[gray, densely dotted] (0,0) -- (0.40,-0.29);
+					\draw[gray, densely dotted] (2.4,0.6) -- (1.50,1.24);
+					\draw[gray, densely dotted] (1.0,1.6) -- (1.50,1.24);
+					\fill[BaseColor] (0.40,-0.29) circle (2.2pt);
+					\fill[PhilOrange] (1.50,1.24) circle (3pt);
+					\fill[NatGreen] (1.50,1.24) circle (1.6pt);
+				}
+				\fill[BaseColor] (0,0) circle (1.8pt) node[below left, font=\scriptsize] {$\vec\mu'_1$};
+				\fill[PhilOrange] (2.4,0.6) circle (1.8pt) node[below right, font=\scriptsize] {$\vec\mu'_2$};
+				\fill[NatGreen] (1.0,1.6) circle (1.8pt) node[above left, font=\scriptsize] {$\vec\mu'_3$};
+				\draw[gray] (1.133,0.733) node {\tiny$+$};
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.5\textwidth}
+			\small
+			\begin{itemize}
+				\item After sphering, every class has covariance $\mat I$: \\
+				      only the centroids $\vec\mu'_y$ still differ.
+				\item $K=3$ centroids span a plane; keep only $L=1$ line.
+				      \onslide<2->{
+				\item \textcolor{FAUBlue}{Principal axis} of $\mat\Sigma_{\mbox{inter}}$: projected centroids
+				      spread maximally (variance $1.03$).
+				      }
+				      \onslide<3->{
+				\item \textcolor{gray}{Poor direction}: $\vec\mu'_2$ and $\vec\mu'_3$ project onto the same point --
+				      classes 2 and 3 can no longer be separated.
+				      }
+			\end{itemize}
+		\end{column}
+	\end{columns}
+
+	\vfill
+	\centering
+	\structure{Maximize the spread of the projected centroids = PCA of $\mat\Sigma_{\mbox{inter}}$.}
+\end{frame}
+
+
+%> Key point: the PCA objective as a constrained maximization: maximize the spread of the projected centroids
+%> with rows of unit length.
+%>
+%> Step 1: Φ ∈ R^(L x (K-1)) maps the sphered centroids to L dimensions. Step 2 reveals the objective: the
+%> first term is the average squared distance of the projected centroids Φ μ'_y to the projected overall mean,
+%> i.e. the spread; the second term adds a Lagrange multiplier λ_i for each row Φ_i with the constraint ‖Φ_i‖₂²
+%> = 1.
+%>
+%> Why the constraint: without it we could scale Φ up and make the spread arbitrarily large. Orthogonality of
+%> the rows is not imposed; it comes out automatically because the eigenvectors of a symmetric matrix are
+%> orthogonal. The sign in front of the λ term is a convention; on a later slide it is written with a minus,
+%> which does not change anything. Transition: a short reminder of how Lagrange multipliers work.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis \cont}
 
-	In \structure{Principle Component Analysis (PCA)} we compute a linear mapping $\mat\Phi \in \real^{L \times (K-1)}$ that
+	In \structure{Principal Component Analysis (PCA)} we compute a linear mapping $\mat\Phi \in \real^{L \times (K-1)}$ that
 	results in the highest spread of projected features:
 	\pause
 
@@ -40,15 +139,27 @@
 	where we applied the \structure{Lagrange multiplier} method to allow for the maximization of the spread subject to
 	%
 	\begin{displaymath}
-		\| \mat {\Phi}_i \|_2^2 = 1 ~, \quad i = 1, \ldots, K-1 ~.
+		\| \mat {\Phi}_i \|_2^2 = 1 ~, \quad i = 1, \ldots, L ~.
 	\end{displaymath}
 	%
 	Here $\| \mat{\Phi}_i \|_2^2$ denotes the $L_2$ norm of the $i$-th row vector of $\mat{\Phi}$.
 \end{frame}
 
 
+%> Key point: a Lagrange multiplier turns a constrained problem into an unconstrained one with one extra
+%> unknown.
+%>
+%> Step 1: maximize f(x,y) = x + y; the plot shows f as a tilted plane, it has no maximum on its own. Step 2:
+%> add the constraint x² + y² = 1; the red circle in the x-y plane. Step 3: the blue curve is the circle lifted
+%> onto the plane, i.e. the values of f along the constraint; we look for its highest point. Step 4: the
+%> Lagrange function L = x + y + λ (x² + y² - 1). Step 5: set all partial derivatives to zero.
+%>
+%> If you want to finish it on the board: 1 + 2λx = 0 and 1 + 2λy = 0 give x = y = -1/(2λ); the λ-derivative
+%> gives back the constraint, so x = y = ±1/sqrt(2). The maximum is at x = y = 1/sqrt(2) with value sqrt(2) (λ
+%> = -1/sqrt(2)), the other point is the minimum.
 \begin{frame}
 	\frametitle{Excursus: Optimization with Constraints}
+	\demolink{07_discriminant_analysis_2}{lagrange-multipliers}
 
 	\structure{Lagrange Multipliers:} simple example
 
@@ -91,13 +202,162 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 3 min): can be skipped completely; if short on time, only read the PR lesson.
+%>
+%> Key point: ML uses the letter λ for two different things. A Lagrange multiplier is an extra unknown that we
+%> solve for; setting the derivative with respect to λ to zero gives back the constraint, so the constraint
+%> holds exactly. A regularization weight is a hyperparameter we choose; it only trades the penalty off against
+%> the objective.
+%>
+%> Plot: minimize x² subject to x = 1 (orange dashed line) versus minimize x² + λ (x - 1)². Gray curve λ = 0,
+%> blue curves λ = 1, 4, 16; the orange dots are their minima at x* = λ/(1+λ) = 0.5, 0.8, 0.94. The penalty
+%> reaches x = 1 only in the limit λ → ∞. This distinction comes back at the end of the chapter: in ridge
+%> regression λ is a regularization weight, not a Lagrange multiplier. The QR codes link to the video and
+%> transcript of the Optimization Primer.
+\begin{frame}[t,geekbreak]{\geekbreak}{Is $\lambda$ a Lagrange multiplier or a regularization weight?}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.47\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Constrained optimization:} minimize $f(\vec x)$ subject to $g(\vec x) = 0$
+				      ($\vec x\in\real^d$, $f, g:\real^d\to\real$). Lagrangian
+				      $L(\vec x,\lambda) = f(\vec x) + \lambda\,g(\vec x)$: $\lambda\in\real$ is an extra \emph{unknown}
+				      (the search space grows from $\real^d$ to $\real^{d+1}$). An extremum of $L$ needs
+				      $\frac{\partial L}{\partial \lambda} = g(\vec x) = 0$ -- exactly the constraint
+				      $\Rightarrow$ it is guaranteed to hold.
+				\item \structure{Regularization:} $\lambda$ is a \emph{hyperparameter}, an engineering choice that
+				      brings in prior knowledge.
+				\item ML uses the letter $\lambda$ for both -- this hides the difference.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.35\textwidth}
+			\centering
+			{\scriptsize $\min x^2$ s.\,t.\ $x=1$ \quad vs.\quad $\min x^2 + \lambda(x-1)^2$}\\[.1cm]
+			\begin{tikzpicture}
+				\begin{axis}[width=4.9cm, height=3.9cm, xmin=-.6, xmax=1.6, ymin=0, ymax=2.6,
+						axis lines=left, xtick={0,1}, ytick={0,1,2}, tick label style={font=\tiny},
+						xlabel={\scriptsize $x$}, every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+						samples=60, domain=-.6:1.6, clip=true]
+					\addplot[gray, thick] {x^2};
+					\addplot[BaseColor!45, thick] {x^2 + 1*(x-1)^2};
+					\addplot[BaseColor!75, thick] {x^2 + 4*(x-1)^2};
+					\addplot[BaseColor, thick] {x^2 + 16*(x-1)^2};
+					\draw[PhilOrange, dashed, thick] (axis cs:1,0) -- (axis cs:1,2.6);
+					\addplot[only marks, mark=*, mark size=1.3pt, PhilOrange]
+						coordinates {(0,0) (0.5,0.5) (0.8,0.8) (0.941,0.941)};
+					\node[font=\tiny, gray, anchor=east] at (axis cs:-.05,.45) {$\lambda{=}0$};
+					\node[font=\tiny, BaseColor, anchor=east] at (axis cs:.55,2.3) {$\lambda{=}1,4,16$};
+				\end{axis}
+			\end{tikzpicture}\\
+			{\scriptsize minimum at $x^* = \frac{\lambda}{1+\lambda}$: reaches $x=1$ only for $\lambda\to\infty$}
+		\end{column}
+		\begin{column}{.15\textwidth}
+			\centering
+			\geeklink{https://www.youtube.com/watch?v=1kiKF1p6btY}{Video}\\[.2cm]
+			\geeklink{https://lme.tf.fau.de/lecture-notes/lecture-notes-pr/lecture-notes-in-pattern-recognition-optimization-primer/}{Transcript}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} a Lagrange multiplier \emph{enforces} a constraint, a regularization weight
+		only \emph{trades it off} -- the penalty meets $x=1$ only in the limit $\lambda\to\infty$
+		(video: \emph{Pattern Recognition -- Optimization Primer}).}
+\end{frame}
+
+
+%> Key point: for one row r of Φ, maximizing r^T Σ r on the unit circle gives the eigenvalue problem Σ r = λ r,
+%> and the Lagrange multiplier is the eigenvalue, i.e. the spread.
+%>
+%> Left: gray points are data with covariance Σ (eigenvalues 2.5 along u_1 at 30 degrees, 0.4 along u_2 at 120
+%> degrees). The blue ellipses are level sets r^T Σ r = 0.4, 1, 2.5, the orange dashed circle is the constraint
+%> r^T r = 1. Pitfall: these level sets are narrow along u_1 and long along u_2, perpendicular to the data
+%> cloud; they are level sets of the quadratic form, not density contours. The circle touches the 2.5 level set
+%> at u_1 (maximum) and the 0.4 level set at u_2 (minimum).
+%>
+%> Right plot: r^T Σ r as a function of the direction angle: maximum 2.5 at 30 degrees, minimum 0.4 at 120
+%> degrees. Step 2 reveals the derivative: 2 Σ r - 2 λ r = 0, so Σ r = λ r. Step 3: multiply by r^T: the spread
+%> r^T Σ r equals λ, so we take the eigenvector of the largest eigenvalue. The next slides do this for all rows
+%> of Φ at once.
+\begin{frame}
+	\frametitle{PCA: Spread on the Unit Circle}
+	\demolink{07_discriminant_analysis_2}{pca-unit-circle}
+
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.45\textwidth}
+			\centering
+			% covariance Sigma with eigenvalues 2.5 (u_1 at 30 deg) and 0.4 (u_2 at 120 deg)
+			% level sets r^T Sigma r = c: semi-axes sqrt(c/2.5) along u_1, sqrt(c/0.4) along u_2
+			\begin{tikzpicture}[scale=.85, >=stealth]
+				\clip (-2.6,-2.35) rectangle (2.6,2.35);
+				\foreach \p in {(1.72,0.01),(0.34,-0.01),(-0.39,-0.29),(-1.72,-1.04),(-0.74,0.86),(0.18,-0.02),
+						(-0.25,-0.38),(-0.91,-0.64),(0.40,0.15),(0.80,0.39),(0.01,0.61),(0.45,0.08),(-0.17,0.13),
+						(1.63,0.83),(-0.22,0.27),(-0.76,-0.52),(0.74,0.65),(0.07,0.31),(-2.41,-0.95),(-0.82,-1.08),
+						(0.22,0.41),(-0.39,-0.61),(0.01,0.00),(1.18,0.96),(0.15,0.52),(-0.18,-0.44),(0.49,0.51),
+						(-0.19,-0.39),(0.18,-0.83),(0.58,0.53)}
+					\fill[gray!55] \p circle (1.3pt);
+				\begin{scope}[rotate=30]
+					\draw[BaseColor!40] (0,0) ellipse (0.4 and 1.0);
+					\draw[BaseColor!65] (0,0) ellipse (0.632 and 1.581);
+					\draw[BaseColor] (0,0) ellipse (1.0 and 2.5);
+				\end{scope}
+				\draw[PhilOrange, thick, dashed] (0,0) circle (1);
+				\draw[->, very thick, BaseColor] (0,0) -- (30:1);
+				\draw[->, very thick, BaseColor] (0,0) -- (210:1);
+				\draw[->, thick, gray] (0,0) -- (120:1);
+				\draw[->, thick, gray] (0,0) -- (300:1);
+				\node[font=\scriptsize, BaseColor, anchor=south west] at (30:1) {$\vec u_1$ (max)};
+				\node[font=\scriptsize, gray, anchor=west] at (300:1.05) {$\vec u_2$ (min)};
+				\node[font=\scriptsize, PhilOrange, anchor=north east] at (225:1.05) {$\vec r^T\vec r=1$};
+				\node[font=\scriptsize, BaseColor, anchor=north east, align=right] at (2.6,2.35) {level sets\\ $\vec r^T\mat\Sigma\vec r = 0.4,\,1,\,2.5$};
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.53\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6.4cm, height=3.6cm, xmin=0, xmax=180, ymin=0, ymax=2.9,
+						axis lines=left, xtick={0,30,60,90,120,150,180}, ytick={0,0.4,1,2,2.5},
+						tick label style={font=\tiny}, samples=91, domain=0:180,
+						xlabel={\scriptsize direction $\varphi$ of $\vec r$ [$^\circ$]},
+						ylabel={\scriptsize $\vec r^T\mat\Sigma\vec r$}]
+					\addplot[BaseColor, thick] {2.5*cos(x-30)^2 + 0.4*sin(x-30)^2};
+					\addplot[only marks, mark=*, mark size=1.6pt, BaseColor] coordinates {(30,2.5)};
+					\addplot[only marks, mark=*, mark size=1.6pt, gray] coordinates {(120,0.4)};
+					\node[font=\tiny, BaseColor, anchor=west] at (axis cs:33,2.6) {$\lambda_1=2.5$ at $\vec u_1$};
+					\node[font=\tiny, gray, anchor=south] at (axis cs:120,0.45) {$\lambda_2=0.4$ at $\vec u_2$};
+				\end{axis}
+			\end{tikzpicture}\\[.1cm]
+			\raggedright\small
+			One row $\vec r$ of $\mat\Phi$: maximize $\vec r^T\mat\Sigma\vec r$ subject to $\vec r^T\vec r = 1$.
+			\pause
+			\begin{displaymath}
+				\frac{\partial}{\partial\vec r}\Big(\vec r^T\mat\Sigma\vec r - \lambda(\vec r^T\vec r-1)\Big)
+				= 2\mat\Sigma\vec r - 2\lambda\vec r = \vec 0
+				\;\Rightarrow\; \mat\Sigma\vec r = \lambda\vec r
+			\end{displaymath}
+			\pause
+			\par The Lagrange multiplier \emph{is} the eigenvalue: the spread is $\vec r^T\mat\Sigma\vec r = \lambda$.
+			The level set touches the circle at the eigenvectors -- the next slides show this for all rows of
+			$\mat\Phi$ at once.\par
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: two identities from the Matrix Cookbook that we need for the derivation.
+%>
+%> Identity 1: for a random vector x with mean μ and covariance Σ, E[(Ax)^T (Ax)] = tr(A Σ A^T) + (Aμ)^T (Aμ);
+%> this is "mean square = variance + squared mean" for vectors. We will apply it to the K centroids, each with
+%> probability 1/K; after centering the mean term vanishes. After the pause, identity 2: the derivative of tr(X
+%> B X^T) with respect to X is X B^T + X B, which is 2 X B for symmetric B.
+%>
+%> The link now points to the copy in the DTU repository; the next Geek Break explains why.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis \cont}
 
 	We need some facts from matrix calculus: \\
-	\point \structure{\url{www.matrixcookbook.com}}%
-	\footnote{website currently off-line -- you can still download it \point\href{http://www2.imm.dtu.dk/pubdb/views/publication_details.php?id=3274}{\structure{here}}} \\
-	%  
+	\point \structure{\href{https://www2.imm.dtu.dk/pubdb/pubs/3274-full.html}{The Matrix Cookbook}}
+	{\small (K.\,B.\ Petersen, M.\,S.\ Pedersen, version 2012-11-15)} \\
+	%
 	\spread
 
 	\begin{enumerate}
@@ -116,6 +376,58 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 1 min): an anecdote, skip if time is short.
+%>
+%> The Matrix Cookbook by Petersen and Pedersen is a very popular collection of matrix identities. Its private
+%> domain lapsed after the authors left the university, was taken over and for a while served a phishing site,
+%> which these slides linked to for years; today the domain is for sale. Walk along the chain of boxes at the
+%> bottom. The fix is to link the copy in the DTU repository. Lesson: put research resources on institutional,
+%> persistent addresses (repository, DOI), and be careful with old links.
+\begin{frame}[t,geekbreak]{\geekbreak}{Whatever happened to \texttt{matrixcookbook.com}?}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.78\textwidth}
+			\begin{itemize}
+				\item \structure{The Matrix Cookbook} (Petersen \& Pedersen) became a hugely popular collection of
+				      matrix identities -- its authors registered the catchy domain \texttt{matrixcookbook.com}. \\[.2cm]
+				\item The researchers left the university, and someone asked: \emph{``Do we really need to pay
+				      this domain fee every year?''} -- the domain lapsed. \\[.2cm]
+				\item It was taken over and for a while served a \structure{phishing website} -- linked from these
+				      very slides for years. Today the domain is simply for sale.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.2\textwidth}
+			\centering
+			\geeklink{https://www2.imm.dtu.dk/pubdb/pubs/3274-full.html}{Matrix Cookbook (DTU)}
+		\end{column}
+	\end{columns}
+
+	\vspace{.3cm}
+	\centering
+	\begin{tikzpicture}[font=\scriptsize, node distance=.35cm,
+			st/.style={draw=BaseColor, fill=BaseColor!8, rounded corners=2pt, align=center, minimum height=.75cm,
+					text width=2.25cm, inner sep=2pt},
+			bad/.style={st, draw=RWRed, fill=RWRed!8}]
+		\node[st] (a) {Cookbook PDF on\\\texttt{matrixcookbook.com}};
+		\node[st, right=of a] (b) {authors leave,\\domain fee not paid};
+		\node[bad, right=of b] (c) {phishing site --\\linked from the slides};
+		\node[st, right=of c] (d) {domain\\for sale};
+		\node[st, draw=NatGreen, fill=NatGreen!10, right=of d] (e) {fix: link the\\DTU repository copy};
+		\foreach \u/\v in {a/b, b/c, c/d} \draw[->, thick, gray] (\u) -- (\v);
+		\draw[->, thick, NatGreen, dashed] (d) -- (e);
+	\end{tikzpicture}
+
+	\punchline{\textbf{PR lesson:} host research resources on institutional, persistent addresses
+		(university repository, DOI), not on private vanity domains -- and be careful when following old links.}
+\end{frame}
+
+
+%> Key point: the objective can be written as a trace, tr(Φ Σ_inter Φ^T), plus the constraint terms.
+%>
+%> Step 1: the derivative of the Lagrangian with respect to Φ. Step 2: pull Φ out of the difference: Φ μ'_y - Φ
+%> μ̄' = Φ (μ'_y - μ̄'). Step 3: apply identity 1 with A = Φ to the centered centroids (mean zero, covariance
+%> Σ_inter with the 1/K normalization defined on the algorithm slide): the average of the squared projected
+%> lengths is tr(Φ Σ_inter Φ^T). Then set the derivative to the zero matrix.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis \cont}
 
@@ -144,6 +456,19 @@
 \end{frame}
 
 
+%> Key point: setting the derivative to zero gives an eigenvalue problem of Σ_inter; the rows of Φ are
+%> eigenvectors.
+%>
+%> Identity 2 with B = Σ_inter (symmetric) gives 2 Φ Σ_inter. The constraint term for row i gives 2 λ_i Φ_i, so
+%> for all rows together 2 Λ Φ with Λ = diag(λ_1, ..., λ_L); the bold λ on the slide is this diagonal matrix.
+%> Transposing gives the eigenvalue problem.
+%>
+%> Notation caution: strictly it reads Σ_inter Φ^T = Φ^T Λ' with Λ' = -Λ (the diagonal matrix multiplies from
+%> the right); column by column this is Σ_inter φ_i = λ'_i φ_i, which is what is meant by the slide's λ' Φ^T.
+%> Which eigenvectors? The spread along an eigenvector equals its eigenvalue, so take the L largest.
+%>
+%> Note at the bottom: ordinary PCA is the same equation with the covariance Σ of all features instead of the
+%> covariance of the K centroids.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis \cont}
 
@@ -172,6 +497,14 @@
 \end{frame}
 
 
+%> Key point: the rank-reduced LDA as a three-step algorithm.
+%>
+%> Step 1: compute Σ_inter, the covariance of the transformed (sphered) class means, around their average μ̄'.
+%> Step 2 (after the pause): compute the L eigenvectors with the largest eigenvalues. Step 3: stack them as
+%> rows of Φ, which maps from K-1 to L dimensions.
+%>
+%> Remark if asked: Σ_inter is built from K centroids around their mean, so its rank is at most K-1; for L
+%> larger than that, the extra eigenvalues are zero and the directions carry no class information.
 \begin{frame}
 	\frametitle{Rank Reduced Linear Discriminant Analysis \cont}
 
@@ -191,10 +524,79 @@
 	\end{algorithmic}
 \end{frame}
 
+
+%> Key point: LDA is two linear steps: whiten the within-class scatter, then do a PCA of the class centroids.
+%>
+%> Left: original features, two classes sharing one tilted, elongated covariance. Step 1 (Φ_1):
+%> eigendecomposition of the joint class-centred covariance, Σ = U D U^T, and Φ_1 = D^(-1/2) U^T; afterwards
+%> the classes are circles (intra-class scatter = identity). Step 2 (Φ_2): PCA of the transformed centroids;
+%> keep L ≤ K-1 leading eigenvectors; here K = 2, so we project onto the line through the two centroids (right
+%> picture, the thick segments are the projected classes). Overall transform: Φ = Φ_2 D^(-1/2) U^T.
+%>
+%> Preview at the bottom: Fisher's derivation, done projection by projection, and a joint optimization lead to
+%> the same LDA; this is the next part.
+\begin{frame}
+	\frametitle{LDA as a Two-Step Pipeline}
+	\demolink{07_discriminant_analysis_2}{lda-pipeline}
+
+	\centering
+	\begin{tikzpicture}[>=stealth, font=\scriptsize,
+			stepbox/.style={draw=BaseColor, fill=BaseColor!8, rounded corners=2pt, text width=4.3cm, align=left, inner sep=3pt},
+			flow/.style={->, very thick, BaseColor}]
+		% (a) original features: both classes share one (tilted) covariance
+		\begin{scope}
+			\draw[BaseColor, thick, rotate around={30:(0.7,0.5)}] (0.7,0.5) ellipse (1.0 and .32);
+			\draw[PhilOrange, thick, rotate around={30:(1.5,1.5)}] (1.5,1.5) ellipse (1.0 and .32);
+			\fill[BaseColor] (0.7,0.5) circle (1.5pt); \fill[PhilOrange] (1.5,1.5) circle (1.5pt);
+			\node at (1.1,2.35) {features $\vec x \in \real^d$};
+		\end{scope}
+		\draw[flow] (2.5,1) -- node[above, black] {$\mat\Phi_1$} (4.3,1);
+		% (b) after within-class whitening: spherical classes
+		\begin{scope}[xshift=4.6cm]
+			\draw[BaseColor, thick] (0.6,0.6) circle (.42);
+			\draw[PhilOrange, thick] (1.5,1.4) circle (.42);
+			\fill[BaseColor] (0.6,0.6) circle (1.5pt); \fill[PhilOrange] (1.5,1.4) circle (1.5pt);
+			\node at (1.05,2.35) {$\vec x' = \mat\Phi_1 \vec x$};
+		\end{scope}
+		\draw[flow] (6.9,1) -- node[above, black] {$\mat\Phi_2$} (8.7,1);
+		% (c) PCA of the centroids: project onto the line through the centroids
+		\begin{scope}[xshift=9.0cm]
+			\draw[gray!60] (0.6,0.6) circle (.42); \draw[gray!60] (1.5,1.4) circle (.42);
+			\draw[gray, thick] (-0.075,0) -- (2.175,2.0);
+			\draw[BaseColor, line width=2.5pt] (0.285,0.32) -- (0.915,0.88);
+			\draw[PhilOrange, line width=2.5pt] (1.185,1.12) -- (1.815,1.68);
+			\fill[BaseColor] (0.6,0.6) circle (1.5pt); \fill[PhilOrange] (1.5,1.4) circle (1.5pt);
+			\node at (1.05,2.35) {$\vec x'' = \mat\Phi_2 \vec x' \in \real^{L}$};
+		\end{scope}
+		% step descriptions
+		\node[stepbox, anchor=north] at (3.4,-.3) {%
+			\structure{Step 1: within-class whitening} (``sphering'')\\
+			joint class-centred covariance $\widehat{\mat\Sigma} = \mat U \mat D \mat U^T$\\
+			$\mat\Phi_1 = \mat D^{-\frac12}\mat U^T$ \;$\Rightarrow$\; intra-class scatter $= \mat I$};
+		\node[stepbox, anchor=north] at (8.2,-.3) {%
+			\structure{Step 2: PCA of the class centroids}\\
+			inter-class scatter of the $\vec\mu'_y = \mat\Phi_1\vec\mu_y$\\
+			keep $L \le K-1$ leading eigenvectors as rows of $\mat\Phi_2$};
+		\node[font=\normalsize, anchor=north] at (5.8,-1.75) {overall LDA transform: \quad
+			$\mat\Phi = \mat\Phi_2\,\mat\Phi_1 = \mat\Phi_2\,\mat D^{-\frac12}\mat U^T$};
+	\end{tikzpicture}
+
+	\vfill
+	\raggedright
+	\structure{Preview:} the \structure{Fisher transform} (projection by projection, dimension by dimension) and a single
+	\structure{joint optimization} of intra- and inter-class scatter lead to the same LDA.
+\end{frame}
+
 \input{nextTime.tex}
 
 \subsection{Fisher Transform}
 
+%> Key point: Fisher's original derivation of LDA looks for one projection line on which the two classes are
+%> best separated.
+%>
+%> The method of the previous slides is not how LDA was originally derived. The figure shows two classes in 2-D
+%> (crosses and circles) and their orthogonal projections onto a line: each sample becomes one number on that
+%> line. The question for the next slides is which line direction separates the projected classes best.
 \begin{frame}
 	\frametitle{Fisher Transform}
 
@@ -203,12 +605,21 @@
 	\structure{Original method}
 
 	\begin{center}
-		\resizebox{0.6\linewidth}{!}{
+		\resizebox{!}{.56\textheight}{
 			\input{\texfigdir/lda.pstex_t}
 		}
 	\end{center}
 \end{frame}
 
+%> Key point: the Fisher criterion is the squared distance of the projected class means divided by the sum of
+%> the projected within-class scatters.
+%>
+%> Step 1: project each sample onto a unit vector r: x̃_i = x_i^T r. Step 2: maximize J(r) = |μ̃_1 - μ̃_2|² /
+%> (s̃_1² + s̃_2²). Step 3: classify by a threshold on x̃.
+%>
+%> Why not just maximize the distance of the means? Because if the classes are wide along that direction they
+%> still overlap; the denominator penalizes that (the slide "Mean Difference vs. Fisher Direction" shows it).
+%> Note that s̃_k² are scatters (sums of squared deviations), not variances.
 \begin{frame}
 	\frametitle{Fisher Transform}
 
@@ -251,6 +662,13 @@
 \end{frame}
 
 
+%> Key point: the ingredients: class means, class scatter matrices, within-class scatter S_W and between-class
+%> scatter S_B.
+%>
+%> μ_k is the mean of the m_k samples of class k; S_k is the sum of the outer products of the centered samples
+%> of class k (a scatter, not normalized). S_W = S_1 + S_2. S_B = (μ_1 - μ_2)(μ_1 - μ_2)^T is an outer product,
+%> so it has rank one. The sum notation "i = 1 with y_i = k up to m_k" just means: sum over the samples of
+%> class k.
 \begin{frame}
 	\frametitle{Fisher Transform \cont}
 
@@ -280,6 +698,15 @@
 \end{frame}
 
 
+%> Key point: projected means and scatters can be written with r, μ_k and S_k, and J becomes the generalized
+%> Rayleigh quotient r^T S_B r / r^T S_W r.
+%>
+%> Steps 1 to 3: μ̃_k is the mean of the projections r^T x_i, which by linearity is r^T μ_k. Steps 4 and 5:
+%> s̃_k² is the sum of (r^T x_i - r^T μ_k)² = r^T (x_i - μ_k)(x_i - μ_k)^T r, summed gives r^T S_k r. Step 6:
+%> plug into J. Step 7: numerator (r^T (μ_1 - μ_2))² = r^T S_B r, denominator r^T S_W r: the generalized
+%> Rayleigh quotient.
+%>
+%> Point out: J does not change if r is scaled, so the length of r does not matter, only its direction.
 \begin{frame}
 	\frametitle{Fisher Transform \cont}
 
@@ -321,6 +748,16 @@
 \end{frame}
 
 
+%> Key point: maximizing the generalized Rayleigh quotient is a generalized eigenvalue problem, but for two
+%> classes the solution is simply r* ∝ S_W^(-1) (μ_1 - μ_2).
+%>
+%> Item 6: S_B r = λ S_W r, or, if S_W is invertible, S_W^(-1) S_B r = λ r. Item 7: S_B r is always a multiple
+%> of μ_1 - μ_2 because S_B has rank one; so S_W r* must point along μ_1 - μ_2 and r* ∝ S_W^(-1)(μ_1 - μ_2). No
+%> eigenvector computation needed; only the direction matters.
+%>
+%> Pitfall: r* is not the mean difference itself; S_W^(-1) turns it towards the direction in which the classes
+%> are thin, as the next slide shows. If asked: when S_W is singular (e.g. more dimensions than samples), one
+%> adds a small constant to its diagonal, the same trick as ridge regression later in this chapter.
 \begin{frame}
 	\frametitle{Fisher Transform \cont}
 
@@ -335,18 +772,104 @@
 			      \mat{S}_\mathsf{W}^{-1} \mat{S}_\mathsf{B} \vec{r}^* &=& \lambda \vec{r}^* \\
 		      \end{eqnarray*}
 		      }
-		\item \structure{Note}: $\mat{S}_\mathsf{B} \vec{r}^*$ is always in the direction of $\vec{\mu}_1 - \vec{\mu}_2$; \\
-		      no need to compute the eigenvalues and eigenvectors of $\mat{S}_\mathsf{W}^{-1} \mat{S}_\mathsf{B}$! \\[.25cm]
-		      The direction of $\vec{r}^*$ is:
+		\item \structure{Note}: $\mat{S}_\mathsf{B} \vec{r} = (\vec\mu_1-\vec\mu_2)\,\big((\vec\mu_1-\vec\mu_2)^T\vec r\big)$ is a
+		      number times $\vec{\mu}_1 - \vec{\mu}_2$, for every $\vec r$. \\
+		      So $\mat S_\mathsf{W}\vec r^*$ points along $\vec\mu_1-\vec\mu_2$ -- no need to compute the eigenvectors of
+		      $\mat{S}_\mathsf{W}^{-1} \mat{S}_\mathsf{B}$! The direction of $\vec{r}^*$ is:
 		      {\small
 		      \begin{displaymath}
-			      \vec{r}^* = \mat{S}_\mathsf{W}^{-1} (\vec{\mu}_1 - \vec{\mu}_2)
+			      \vec{r}^* \propto \mat{S}_\mathsf{W}^{-1} (\vec{\mu}_1 - \vec{\mu}_2)
 		      \end{displaymath}
 		      }
+		      \vspace{-.3cm}
+		      Not $\vec\mu_1-\vec\mu_2$ itself: $\mat S_\mathsf{W}^{-1}$ turns it towards the direction in which the classes
+		      are thin (next slide).
 	\end{enumerate}
 \end{frame}
 
 
+%> Key point: the Fisher direction can be much better than the mean difference, because it avoids the
+%> directions in which the classes are wide.
+%>
+%> Left: two classes with the same elongated covariance tilted by 40 degrees, μ_1 at the origin, μ_2 = (1.2,
+%> -0.4). Step 1: gray arrow r = μ_2 - μ_1; upper plot: the projected densities overlap a lot, J = 2.02. Step
+%> 2: blue arrow r* = S_W^(-1)(μ_2 - μ_1), tilted towards the thin direction of the classes; lower plot: two
+%> narrow, well separated densities, J = 9.65, almost five times larger.
+%>
+%> Interesting detail: on r* the projected means are even a bit closer than on r, but the projected spread is
+%> much smaller, and that wins. The right column summarizes numerator (mean distance) and denominator
+%> (within-class spread).
+\begin{frame}
+	\frametitle{Mean Difference vs.\ Fisher Direction}
+	\demolink{07_discriminant_analysis_2}{fisher-transform}
+
+	% both classes: S_W = R(40deg) diag(1.6^2, 0.35^2) R(40deg)^T, mu_1 = (0,0), mu_2 = (1.2,-0.4)
+	% r = mu_2 - mu_1 at -18.43 deg: projected means 0 / 1.265, std 0.889, J = 2.02
+	% r* = S_W^{-1}(mu_2 - mu_1) at -48.32 deg: projected means 0 / 1.097, std 0.353, J = 9.65
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.74, >=stealth]
+				\begin{scope}[rotate around={40:(0,0)}]
+					\draw[BaseColor] (0,0) ellipse (1.6 and .35);
+					\draw[BaseColor!45] (0,0) ellipse (3.2 and .7);
+				\end{scope}
+				\begin{scope}[rotate around={40:(1.2,-0.4)}]
+					\draw[PhilOrange] (1.2,-0.4) ellipse (1.6 and .35);
+					\draw[PhilOrange!45] (1.2,-0.4) ellipse (3.2 and .7);
+				\end{scope}
+				\fill[BaseColor] (0,0) circle (2pt) node[left=2pt, font=\scriptsize] {$\vec\mu_1$};
+				\fill[PhilOrange] (1.2,-0.4) circle (2pt) node[below right, font=\scriptsize] {$\vec\mu_2$};
+				\onslide<1->{\draw[->, very thick, gray] (-0.54,0.18) -- (2.69,-0.90)
+						node[above right, font=\scriptsize] {$\vec r = \vec\mu_2-\vec\mu_1$};}
+				\onslide<2->{\draw[->, very thick, FAUBlue] (-0.20,0.70) -- (2.06,-1.84)
+						node[below, font=\scriptsize] {$\vec r^*$};}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.31\textwidth}
+			\centering
+			\pgfplotsset{projdens/.style={width=5.2cm, height=2.9cm, xmin=-2.5, xmax=3.6, ymin=0, ymax=1.25,
+						axis lines=left, xtick=\empty, ytick=\empty, samples=81, domain=-2.5:3.6,
+						title style={font=\scriptsize, yshift=-1.5ex}}}
+			\begin{tikzpicture}
+				\begin{axis}[projdens, title={projection on $\vec r$: \; $J = 2.02$}]
+					\addplot[BaseColor, thick, fill=BaseColor, fill opacity=.15] {exp(-x^2/(2*0.889^2))/(0.889*sqrt(2*pi))};
+					\addplot[PhilOrange, thick, fill=PhilOrange, fill opacity=.15] {exp(-(x-1.265)^2/(2*0.889^2))/(0.889*sqrt(2*pi))};
+				\end{axis}
+			\end{tikzpicture}\\
+			\onslide<2->{
+				\begin{tikzpicture}
+					\begin{axis}[projdens, title={projection on $\vec r^*$: \; $J = 9.65$}]
+						\addplot[BaseColor, thick, fill=BaseColor, fill opacity=.15] {exp(-x^2/(2*0.353^2))/(0.353*sqrt(2*pi))};
+						\addplot[PhilOrange, thick, fill=PhilOrange, fill opacity=.15] {exp(-(x-1.097)^2/(2*0.353^2))/(0.353*sqrt(2*pi))};
+					\end{axis}
+				\end{tikzpicture}
+			}
+		\end{column}
+		\begin{column}{.27\textwidth}
+			\small
+			$\displaystyle J(\vec r) = \frac{\vec r^T\mat S_\mathsf{B}\vec r}{\vec r^T\mat S_\mathsf{W}\vec r}$
+			\begin{itemize}
+				\item numerator: distance of the projected means
+				\item denominator: projected within-class spread
+				      \onslide<2->{
+				\item $\vec r^* \propto \mat S_\mathsf{W}^{-1}(\vec\mu_2-\vec\mu_1)$ tilts away from the mean
+				      difference to where the classes are \structure{thin}
+				      }
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: for more than two classes LDA is computed axis by axis by maximizing the Rayleigh ratio of
+%> Σ_inter and Σ_intra; the solution is the eigenvectors of Σ_intra^(-1) Σ_inter.
+%>
+%> Step 1: the ratio for one axis a. Step 2 (after the pause): it is a generalized eigenvalue problem; the best
+%> axis is the eigenvector of Σ_intra^(-1) Σ_inter with the largest eigenvalue, further axes use the next
+%> eigenvectors. Since Σ_inter has rank at most K-1, there are at most K-1 useful axes, the same as in the
+%> two-step pipeline (whitening, then PCA of the centroids). The following four Geek Breaks explain why both
+%> views agree.
 \begin{frame}
 	\frametitle{Fisher Transform \cont}
 
@@ -364,6 +887,230 @@
 \end{frame}
 
 
+%> Optional Geek Break, Rayleigh quotient series (about 2 min per slide, 8 min for all four). If time is short,
+%> skip all four; the main slides do not depend on them. If you show only one, show 3/4 (whitening).
+%>
+%> Key point: the Rayleigh quotient R(r) = r^T Σ r / r^T r is the spread of the data along the direction r; the
+%> length of r cancels.
+%>
+%> Example: Σ with eigenvalue 3 along u_1 (30 degrees) and 1 along u_2 (120 degrees). For a unit direction at
+%> angle φ, R(φ) = 3 cos²(φ - 30) + sin²(φ - 30) = 2 + cos(2(φ - 30)). Figure: each gray ray points in
+%> direction φ and has length R(φ); the blue curve connects the tips. Orange: maximum 3 along u_1; green:
+%> minimum 1 along u_2; blue: 2 at 75 degrees, halfway. The dashed circles mark R = 1 and R = 3. Note the curve
+%> is not an ellipse, it is dented at the minimum. Lesson: R swings between the smallest and largest eigenvalue
+%> and is largest along the top eigenvector.
+\begin{frame}[t,geekbreak]{\geekbreak}{The Rayleigh quotient (1/4) Spread per direction}
+
+	% Sigma = 3 u_1 u_1^T + 1 u_2 u_2^T, u_1 at 30 deg, u_2 at 120 deg: R(phi) = 2 + cos(2(phi - 30 deg))
+	% R(30) = 3, R(75) = 2, R(120) = 1; polar curve r = R(phi) is dented (not convex) at 120/300 deg
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\small
+			\begin{itemize}
+				\item The \structure{Rayleigh quotient} of a symmetric matrix $\mat\Sigma\in\real^{d\times d}$ and a direction
+				      $\vec r\in\real^d$, $\vec r\neq\vec 0$:
+				      \;$R(\vec r) = \vec r^T\mat\Sigma\vec r\,/\,\vec r^T\vec r$.
+				      For a covariance matrix: the spread of the data along $\vec r$ (\emph{PCA: Spread on the Unit Circle});
+				      the length of $\vec r$ cancels.
+				\item Example, $d = 2$: $\mat\Sigma = 3\,\vec u_1\vec u_1^T + 1\,\vec u_2\vec u_2^T$ with unit eigenvectors
+				      $\vec u_1$ ($30^\circ$, eigenvalue $\lambda_1 = 3$) and $\vec u_2$ ($120^\circ$, $\lambda_2 = 1$).
+				\item Unit direction $\vec r = (\cos\varphi, \sin\varphi)^T$; $\vec u_i^T\vec r$ is the cosine of the angle in
+				      between:
+				      \begin{displaymath}
+					      \begin{aligned}
+						      R(\varphi) &= 3\cos^2(\varphi - 30^\circ) + \sin^2(\varphi - 30^\circ)\\
+						      &= 2 + \cos\big(2(\varphi - 30^\circ)\big)
+					      \end{aligned}
+				      \end{displaymath}
+			\end{itemize}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.62, >=stealth, font=\scriptsize]
+				\draw[gray!50, dashed] (0,0) circle (1);
+				\draw[gray!50, dashed] (0,0) circle (3);
+				\foreach \a in {0,15,...,345} {\draw[gray, thick] (0,0) -- (\a:{2+cos(2*(\a-30))});}
+				\draw[BaseColor, very thick, smooth] plot[domain=0:360, samples=120]
+					({(2+cos(2*(\x-30)))*cos(\x)}, {(2+cos(2*(\x-30)))*sin(\x)});
+				\draw[->, PhilOrange, very thick] (0,0) -- (30:3) node[right, inner sep=2pt] {$R = 3$};
+				\draw[->, NatGreen!70!black, very thick] (0,0) -- (120:1) node[left, inner sep=2pt] {$R = 1$};
+				\draw[->, FAUBlue, very thick] (0,0) -- (75:2) node[above, inner sep=2pt] {$R = 2$};
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize Each ray points in direction $\varphi$ and has length $R(\varphi)$.
+				Blue curve: the tips of all rays. Dashed circles: $R = 1$ and $R = 3$.}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} $R$ swings between $\lambda_2 = 1$ and $\lambda_1 = 3$; it is largest along the eigenvector $\vec u_1$.}
+\end{frame}
+
+%> Optional Geek Break (Rayleigh 2/4): what is new in Fisher's ratio is the denominator.
+%>
+%> Instead of r^T r, Fisher divides by r^T S_W r: the length of r is measured in units of the within-class
+%> spread. All r with r^T S_W r = 1 form an ellipse (blue), compared with the gray dashed unit circle. The
+%> ellipse is short where the classes are wide and long where they are thin: semi-axes 1/1.6 = 0.63 along the
+%> class extent (40 degrees) and 1/0.35 = 2.86 across it, using the S_W of the example "Mean Difference vs.
+%> Fisher Direction"; the faint orange ellipse sketches the class shape. Question to the audience: can we turn
+%> this ellipse back into a circle? Then we would be back at the ordinary quotient; that is the next slide.
+\begin{frame}[t,geekbreak]{\geekbreak}{The Rayleigh quotient (2/4) What is new in Fisher's ratio?}
+
+	% S_W = R(40) diag(1.6^2, 0.35^2) R(40)^T (example "Mean Difference vs. Fisher Direction"):
+	% {r : r^T S_W r = 1}: ellipse with semi-axes 1/1.6 = 0.625 (at 40 deg) and 1/0.35 = 2.86 (at 130 deg)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item Fisher: \;$\displaystyle J(\vec r) = \frac{\vec r^T\mat S_\mathsf{B}\vec r}{\vec r^T\mat S_\mathsf{W}\vec r}$,
+				      \; between- and within-class scatter $\mat S_\mathsf{B}, \mat S_\mathsf{W}\in\real^{d\times d}$
+				      (\emph{Fisher Transform})
+				\item New: the denominator is not $\vec r^T\vec r$ but $\vec r^T\mat S_\mathsf{W}\vec r$ -- the length of
+				      $\vec r$ is measured \structure{in units of the within-class spread}.
+				\item All $\vec r$ of ``length'' $\vec r^T\mat S_\mathsf{W}\vec r = 1$ form an \structure{ellipse}: short where
+				      the classes are wide, long where they are thin.
+				\item Can we turn this ellipse back into a circle? Then we are back at the ordinary quotient.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.6, >=stealth, font=\scriptsize]
+				\draw[->, gray] (-3,0) -- (3,0); \draw[->, gray] (0,-3) -- (0,3);
+				\draw[gray!50, dashed] (0,0) circle (1);
+				\draw[BaseColor, thick, rotate=40] (0,0) ellipse (.625 and 2.86);
+				\draw[PhilOrange!40, rotate=40] (0,0) ellipse (1.6*.6 and .35*.6);
+				\node[BaseColor, anchor=west, align=left] at (.6,2.6) {$\vec r^T\mat S_\mathsf{W}\vec r = 1$};
+				\node[PhilOrange, anchor=north west, align=left] at (.5,-.2) {class\\spread};
+				\node[gray, anchor=north east] at (-.8,-.9) {$\vec r^T\vec r = 1$};
+			\end{tikzpicture}\\[.05cm]
+			{\scriptsize $\mat S_\mathsf{W}$ of \emph{Mean Difference vs.\ Fisher Direction}: \\
+				semi-axes $1/1.6 = 0.63$ and $1/0.35 = 2.86$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} a ``generalized'' Rayleigh quotient just uses a different ruler for the length of $\vec r$.}
+\end{frame}
+
+%> Optional Geek Break (Rayleigh 3/4): whitening turns the generalized Rayleigh quotient into an ordinary one.
+%>
+%> Step 1: if S_W is positive definite, S_W = Q Δ Q^T and S_W^(-1/2) = Q Δ^(-1/2) Q^T. Step 2: substitute r =
+%> S_W^(-1/2) s; then the denominator becomes s^T s and the numerator s^T M s with M = S_W^(-1/2) S_B
+%> S_W^(-1/2). Step 3: ordinary Rayleigh quotient: s* is the top eigenvector of M, and r* = S_W^(-1/2) s*.
+%>
+%> Figure: the map s = S_W^(1/2) r sends the ellipse r^T S_W r = 1 to the unit circle. This is the same idea as
+%> "LDA as a Two-Step Pipeline": first whiten, then PCA. The punchline checks the algebra: multiplying M s = λ
+%> s by S_W^(1/2) gives S_B r = λ S_W r, Fisher's generalized eigenvalue problem.
+\begin{frame}[t,geekbreak]{\geekbreak}{The Rayleigh quotient (3/4) Whitening: ellipse to circle}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.62\textwidth}
+			\small
+			\begin{enumerate}
+				\item Assume all eigenvalues of $\mat S_\mathsf{W}$ are $> 0$: $\mat S_\mathsf{W} = \mat Q\mat\Delta\mat Q^T$
+				      ($\mat Q$: eigenvectors, $\mat\Delta$: eigenvalues). Inverse square root:
+				      $\mat S_\mathsf{W}^{-\frac12} = \mat Q\mat\Delta^{-\frac12}\mat Q^T$, so
+				      $\mat S_\mathsf{W}^{-\frac12}\mat S_\mathsf{W}\mat S_\mathsf{W}^{-\frac12} = \mat I$.
+				\item New variable $\vec s\in\real^d$ with $\vec r = \mat S_\mathsf{W}^{-\frac12}\vec s$:
+				      \begin{displaymath}
+					      J = \frac{\vec s^T\mat M\vec s}{\vec s^T\vec s}, \qquad
+					      \mat M = \mat S_\mathsf{W}^{-\frac12}\mat S_\mathsf{B}\mat S_\mathsf{W}^{-\frac12}\in\real^{d\times d}
+				      \end{displaymath}
+				\item An ordinary Rayleigh quotient: $\vec s^*$ = top eigenvector of $\mat M$, then
+				      $\vec r^* = \mat S_\mathsf{W}^{-\frac12}\vec s^*$.
+			\end{enumerate}
+		\end{column}
+		\begin{column}{.36\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.8, >=stealth, font=\scriptsize]
+				\draw[BaseColor, thick, rotate=40] (0,0) ellipse (.4 and 1.3);
+				\draw[->, gray] (-1.1,0) -- (1.1,0); \draw[->, gray] (0,-1.3) -- (0,1.3);
+				\node[BaseColor] at (0,-1.6) {$\vec r^T\mat S_\mathsf{W}\vec r = 1$};
+				\draw[->, very thick, PhilOrange] (1.1,.5) -- node[above] {$\vec s = \mat S_\mathsf{W}^{\frac12}\vec r$} (2.4,.5);
+				\begin{scope}[xshift=3.4cm]
+					\draw[BaseColor, thick] (0,0) circle (.8);
+					\draw[->, gray] (-1,0) -- (1,0); \draw[->, gray] (0,-1) -- (0,1.1);
+					\node[BaseColor] at (0,-1.6) {$\vec s^T\vec s = 1$};
+				\end{scope}
+			\end{tikzpicture}\\[.2cm]
+			{\scriptsize the same idea as \emph{LDA as a Two-Step Pipeline}: whiten, then PCA}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} a generalized Rayleigh quotient is an ordinary one in whitened coordinates --
+		$\mat M\vec s = \lambda\vec s$ times $\mat S_\mathsf{W}^{\frac12}$ is $\mat S_\mathsf{B}\vec r = \lambda\mat S_\mathsf{W}\vec r$
+		(\emph{Fisher Transform}).}
+\end{frame}
+
+%> Optional Geek Break (Rayleigh 4/4): Fisher's ratio as a function of the direction, for the example "Mean
+%> Difference vs. Fisher Direction".
+%>
+%> Upper plot: orange, the numerator (r^T (μ_2 - μ_1))², largest along the mean difference at 161.6 degrees
+%> (the direction of (1.2, -0.4), angles taken modulo 180 because r and -r are equivalent). Blue, the
+%> denominator r^T S_W r, smallest at 130 degrees where the classes are thin. Lower plot: J = ratio, peaking at
+%> 131.7 degrees with J = 9.65 (blue dot, r*) compared with J = 2.02 at the mean difference (gray dot).
+%>
+%> Lesson: S_B has rank one, so r* ∝ S_W^(-1)(μ_2 - μ_1) is a compromise between the mean-difference direction
+%> and the thinnest direction, here very close to the latter because the classes are very thin.
+\begin{frame}[t,geekbreak]{\geekbreak}{The Rayleigh quotient (4/4) Fisher's ratio by direction}
+
+	% example of "Mean Difference vs. Fisher Direction": S_W = R(40) diag(1.6^2, 0.35^2) R(40)^T,
+	% mu_2 - mu_1 = (1.2, -0.4): numerator max 1.6 at 161.6 deg, denominator min 0.1225 at 130 deg,
+	% J max 9.65 at 131.7 deg (= direction of S_W^{-1}(mu_2 - mu_1)), J(161.6 deg) = 2.02
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.4\textwidth}
+			\small
+			Example of \emph{Mean Difference vs.\ Fisher Direction}, unit $\vec r$ at angle $\varphi$:
+			\begin{itemize}
+				\item numerator $(\vec r^T(\vec\mu_2-\vec\mu_1))^2$: largest along the mean difference ($161.6^\circ$)
+				\item denominator $\vec r^T\mat S_\mathsf{W}\vec r$: smallest where the classes are thin ($130^\circ$)
+				\item $J$ peaks in between, at $131.7^\circ$: $J = 9.65$ vs.\ $2.02$
+			\end{itemize}
+		\end{column}
+		\begin{column}{.58\textwidth}
+			\centering
+			\pgfplotsset{fisherphi/.style={width=8cm, xmin=0, xmax=180, axis lines=left,
+						xtick={0,30,60,90,120,150,180}, tick label style={font=\tiny},
+						legend style={font=\tiny, draw=none, fill=white, fill opacity=.85, text opacity=1},
+						legend cell align=left}}
+			\begin{tikzpicture}
+				\begin{axis}[fisherphi, height=3.1cm, ymin=0, ymax=2.8, ytick={0,1,2}, xticklabels={},
+						legend pos=north west]
+					\addplot[PhilOrange, thick, smooth] coordinates {(0,1.440) (5,1.347) (10,1.237) (15,1.114) (20,0.982) (25,0.844) (30,0.704) (35,0.568) (40,0.438) (45,0.320) (50,0.216) (55,0.130) (60,0.064) (65,0.021) (70,0.001) (75,0.006) (80,0.034) (85,0.086) (90,0.160) (95,0.253) (100,0.363) (105,0.486) (110,0.618) (115,0.756) (120,0.896) (125,1.032) (130,1.162) (135,1.280) (140,1.384) (145,1.470) (150,1.536) (155,1.579) (160,1.599) (165,1.594) (170,1.566) (175,1.514) (180,1.440)};
+					\addlegendentry{numerator}
+					\addplot[BaseColor, thick, smooth] coordinates {(0,1.553) (5,1.758) (10,1.951) (15,2.125) (20,2.275) (25,2.397) (30,2.487) (35,2.541) (40,2.560) (45,2.541) (50,2.487) (55,2.397) (60,2.275) (65,2.125) (70,1.951) (75,1.758) (80,1.553) (85,1.341) (90,1.130) (95,0.924) (100,0.732) (105,0.558) (110,0.408) (115,0.286) (120,0.196) (125,0.141) (130,0.123) (135,0.141) (140,0.196) (145,0.286) (150,0.408) (155,0.558) (160,0.732) (165,0.924) (170,1.130) (175,1.341) (180,1.553)};
+					\addlegendentry{denominator}
+					\draw[gray, dashed] (axis cs:161.6,0) -- (axis cs:161.6,2.8);
+					\draw[gray, dashed] (axis cs:131.7,0) -- (axis cs:131.7,2.8);
+				\end{axis}
+			\end{tikzpicture}\\[-.15cm]
+			\begin{tikzpicture}
+				\begin{axis}[fisherphi, height=3.4cm, ymin=0, ymax=11, ytick={0,2.02,5,9.65},
+						yticklabels={0,2.02,5,9.65}, xlabel={\scriptsize direction $\varphi$ of $\vec r$ [$^\circ$]},
+						ylabel={\scriptsize $J(\varphi)$}]
+					\addplot[NatGreen!70!black, very thick, smooth] coordinates {(0,0.93) (4,0.80) (8,0.68) (12,0.59) (16,0.50) (20,0.43) (24,0.37) (28,0.31) (32,0.26) (36,0.21) (40,0.17) (44,0.13) (48,0.10) (52,0.07) (56,0.05) (60,0.03) (64,0.01) (68,0.00) (72,0.00) (76,0.01) (80,0.02) (84,0.05) (88,0.11) (92,0.19) (96,0.31) (100,0.50) (104,0.78) (106,0.97) (108,1.21) (110,1.52) (112,1.89) (114,2.37) (116,2.96) (118,3.69) (120,4.57) (122,5.60) (124,6.74) (126,7.88) (128,8.85) (130,9.48) (132,9.65) (134,9.36) (136,8.73) (138,7.92) (140,7.06) (142,6.23) (144,5.48) (146,4.83) (148,4.26) (150,3.77) (152,3.35) (154,2.99) (156,2.68) (158,2.42) (160,2.18) (164,1.81) (168,1.51) (172,1.27) (176,1.08) (180,0.93)};
+					\draw[gray, dashed] (axis cs:161.6,0) -- (axis cs:161.6,11);
+					\draw[gray, dashed] (axis cs:131.7,0) -- (axis cs:131.7,11);
+					\addplot[only marks, mark=*, FAUBlue] coordinates {(131.7,9.65)};
+					\addplot[only marks, mark=*, gray] coordinates {(161.6,2.02)};
+					\node[FAUBlue, font=\tiny, anchor=east] at (axis cs:129,9.65) {$\vec r^*$};
+					\node[gray, font=\tiny, anchor=south east] at (axis cs:160,2.1) {$\vec\mu_2-\vec\mu_1$};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} $\mat S_\mathsf{B}$ has rank $1$, so $\vec r^*\propto\mat S_\mathsf{W}^{-1}(\vec\mu_2-\vec\mu_1)$
+		-- a compromise between the mean difference and the thinnest direction.}
+\end{frame}
+
+
+%> Key point: the Rayleigh ratio can equivalently be written as a constrained problem: maximize r^T Σ_inter r
+%> subject to r^T Σ_intra r = 1.
+%>
+%> Step 1: the constrained form and its Lagrangian; here λ is a genuine Lagrange multiplier (compare the
+%> earlier Geek Break). Step 2: setting the gradient to zero gives Σ_inter r = λ Σ_intra r, the same
+%> generalized eigenvalue problem. Multiplying by r^T shows that λ equals the value of the ratio at the
+%> solution, so again we take the largest one. Step 3: one problem, two forms: the quotient removes the length
+%> of r by dividing, the constraint fixes it by an equation. Σ_inter and Σ_intra differ from S_B and S_W only
+%> by constant factors (normalization by sample counts), which does not change the eigenvectors.
 \begin{frame}
 	\frametitle{Fisher Transform \cont}
 
@@ -382,45 +1129,281 @@
 			      \vec{r}^* = \argmax_{\vec r}
 			      \left\{
 			      \vec r^T \mat \Sigma_{\mbox{inter}} \vec r
-			      - \lambda{\vec r^T \mat \Sigma_{\mbox{intra}} \vec r}
+			      - \lambda\big(\vec r^T \mat \Sigma_{\mbox{intra}} \vec r - 1\big)
 			      \right\}
 		      \end{displaymath}
+		      \pause
+		\item Gradient $= \vec 0$: $\;2\mat\Sigma_{\mbox{inter}}\vec r - 2\lambda\mat\Sigma_{\mbox{intra}}\vec r = \vec 0
+			      \;\Rightarrow\; \mat\Sigma_{\mbox{inter}}\vec r = \lambda\mat\Sigma_{\mbox{intra}}\vec r$ --
+		      the same generalized eigenvalue problem as for the Rayleigh quotient.
 	\end{itemize}
+	\pause
+	\small
+	One problem, two forms: the quotient fixes the length of $\vec r$ by dividing, the constraint by a quadratic
+	equation, which makes the structure visible. $\mat\Sigma_{\mbox{inter}}, \mat\Sigma_{\mbox{intra}}$ equal
+	$\mat S_\mathsf{B}, \mat S_\mathsf{W}$ up to constant factors.
 \end{frame}
 
 
 \subsection{Dimensionality Reduction}
 
+%> Key point: a few general remarks on dimensionality reduction.
+%>
+%> Go through the bullets: PCA needs no labels, LDA does. PCA features are weighted sums of many features and
+%> therefore often roughly Gaussian (a central limit theorem heuristic, not a guarantee). PCA components are
+%> uncorrelated, but independent only for jointly Gaussian data (ICA addresses independence). There are many
+%> other methods (Sammon transform, Isomap, ICA). Why reduce at all: projecting d = 100 features to 2 costs
+%> only 2 inner products per sample, cheap enough for embedded devices such as the adidas_1 shoe later in this
+%> chapter. The Johnson-Lindenstrauss lemma says that even random projections approximately preserve distances;
+%> two optional Geek Breaks follow on that.
 \begin{frame}
 
 	\frametitle{Dimensionality Reduction}
+	\demolink{07_discriminant_analysis_2}{pca-point-cloud}
 
 	A few comments on dimensionality reduction:
 
 	\begin{itemize}
 		\item PCA does not require a classified set of feature vectors \\
-		      (in contrast to LDA). \\[.15cm]
-		\item PCA transformed features are approximately normally distributed (central limit theorem). \\[.15cm]
-		\item Components of PCA transformed features are mutually independent. \\[.15cm]
+		      (in contrast to LDA). \\[.05cm]
+		\item As weighted sums of many features, PCA transformed features are often approximately normal (central limit theorem heuristic). \\[.05cm]
+		\item Components of PCA transformed features are mutually uncorrelated \\
+		      (independent only for jointly Gaussian data; see \emph{Independent Component Analysis}). \\[.05cm]
 		\item There exist many other methods for dimensionality reduction, e.\,g.,
-		      Sammon transform, independent component analysis. \\[.15cm]
-		\item Usually the estimation of transforms is computationally prohibited. \\[.15cm]
+		      Sammon transform, Isomap, independent component analysis. \\[.05cm]
+		\item Why reduce at all? Mapping $d = 100$ features to $2$ costs only $2$ inner products per sample:
+		      fast enough for embedded devices (see \emph{The adidas\_1}). \\[.05cm]
 		\item \structure{Johnson-Lindenstrauss lemma}: If vectors are projected onto a randomly selected subspace of suitably high dimension, then the distances between the vectors are approximately preserved.
 	\end{itemize}
+\end{frame}
+
+
+%> Key point: the direction of largest variance can be the most useless one for classification.
+%>
+%> Same two classes as in "Mean Difference vs. Fisher Direction". The dashed gray ellipse is the pooled data
+%> cloud of both classes; PCA ignores labels and picks its long axis (gray arrow), along which the classes
+%> overlap almost completely: J = 0.22 (upper plot). LDA uses the labels and picks the blue direction: J = 9.65
+%> (lower plot). Right column: PCA maximizes total variance, LDA class separation.
+\begin{frame}
+	\frametitle{PCA vs.\ LDA on the Same Data}
+
+	% data of "Mean Difference vs. Fisher Direction"; pooled covariance S_W + 1/4 (mu_2-mu_1)(mu_2-mu_1)^T:
+	% eigenvalues 2.684 / 0.399, first principal axis at 35.5 deg: projected means 0 / 0.745, std 1.595, J = 0.218
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.74, >=stealth]
+				\begin{scope}[rotate around={40:(0,0)}]
+					\draw[BaseColor] (0,0) ellipse (1.6 and .35);
+					\draw[BaseColor!45] (0,0) ellipse (3.2 and .7);
+				\end{scope}
+				\begin{scope}[rotate around={40:(1.2,-0.4)}]
+					\draw[PhilOrange] (1.2,-0.4) ellipse (1.6 and .35);
+					\draw[PhilOrange!45] (1.2,-0.4) ellipse (3.2 and .7);
+				\end{scope}
+				\draw[gray, dashed, rotate around={35.5:(0.6,-0.2)}] (0.6,-0.2) ellipse (1.638 and .632);
+				\fill[BaseColor] (0,0) circle (2pt) node[left=2pt, font=\scriptsize] {$\vec\mu_1$};
+				\fill[PhilOrange] (1.2,-0.4) circle (2pt) node[below right, font=\scriptsize] {$\vec\mu_2$};
+				\draw[->, very thick, gray] (-0.38,-0.90) -- (2.72,1.31) node[right, font=\scriptsize] {PCA};
+				\draw[->, very thick, FAUBlue] (-0.20,0.70) -- (2.06,-1.84) node[below, font=\scriptsize] {LDA};
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.31\textwidth}
+			\centering
+			\pgfplotsset{projdens/.style={width=5.2cm, height=2.9cm, xmin=-3.5, xmax=4.2, ymin=0, ymax=1.25,
+						axis lines=left, xtick=\empty, ytick=\empty, samples=81, domain=-3.5:4.2,
+						title style={font=\scriptsize, yshift=-1.5ex}}}
+			\begin{tikzpicture}
+				\begin{axis}[projdens, title={\textcolor{gray}{PCA axis}: \; $J = 0.22$}]
+					\addplot[BaseColor, thick, fill=BaseColor, fill opacity=.15] {exp(-x^2/(2*1.595^2))/(1.595*sqrt(2*pi))};
+					\addplot[PhilOrange, thick, fill=PhilOrange, fill opacity=.15] {exp(-(x-0.745)^2/(2*1.595^2))/(1.595*sqrt(2*pi))};
+				\end{axis}
+			\end{tikzpicture}\\
+			\begin{tikzpicture}
+				\begin{axis}[projdens, title={\textcolor{FAUBlue}{LDA axis}: \; $J = 9.65$}]
+					\addplot[BaseColor, thick, fill=BaseColor, fill opacity=.15] {exp(-x^2/(2*0.353^2))/(0.353*sqrt(2*pi))};
+					\addplot[PhilOrange, thick, fill=PhilOrange, fill opacity=.15] {exp(-(x-1.097)^2/(2*0.353^2))/(0.353*sqrt(2*pi))};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.27\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{PCA:} no labels, maximal \emph{total} variance (dashed: pooled cloud)
+				\item \structure{LDA:} uses labels, maximal \emph{class separation}
+				\item The direction of largest variance can be the most useless one for classification!
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: an extreme case where PCA keeps exactly the wrong direction.
+%>
+%> Three classes, each a horizontal stripe with standard deviation 4 along and 0.3 across the stripe, centers
+%> stacked vertically 1.5 apart. Total variance is 16 along the stripes and 1.59 across (0.09 within plus 1.5
+%> from the spread of the means), so PCA keeps the horizontal axis. On that axis all three class means are 0,
+%> the three projected densities lie exactly on top of each other (upper plot). LDA keeps the vertical axis:
+%> three separate peaks (lower plot).
+%>
+%> Careful with the last bullet: K-1 = 2 is the maximum number of LDA directions. Here the three means lie on
+%> one line, so Σ_inter has rank 1 and only one direction (the vertical one) actually carries class
+%> information; the second eigenvalue is zero.
+\begin{frame}
+	\frametitle{Three Stripes: Where PCA Fails}
+	\demolink{07_discriminant_analysis_2}{three-stripes}
+
+	% K = 3 classes, each N(mu_k, diag(4^2, 0.3^2)), mu_k = (0, -1.5), (0, 0), (0, 1.5)
+	% total covariance diag(16, 0.09 + 1.5) -> first principal axis = x-axis (variance 16 vs 1.59);
+	% x-axis: projected means all 0, std 4 -> no separation; LDA axis = y-axis: means -1.5, 0, 1.5, std 0.3
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.46, >=stealth]
+				\foreach \y/\c in {-1.5/BaseColor, 0/PhilOrange, 1.5/NatGreen} {
+					\draw[\c, thick] (0,\y) ellipse (3.6 and .27);
+					\draw[\c!45] (0,\y) ellipse (5.4 and .4);
+				}
+				\draw[->, very thick, gray] (-4.6,-2.6) -- (4.8,-2.6) node[right, font=\scriptsize] {PCA};
+				\draw[->, very thick, FAUBlue] (-5.8,-2.4) -- (-5.8,2.6) node[above, font=\scriptsize] {LDA};
+			\end{tikzpicture}\\[.1cm]
+			{\scriptsize $K = 3$ classes, each with standard deviation $4$ along and $0.3$ across the stripe}
+		\end{column}
+		\begin{column}{.31\textwidth}
+			\centering
+			\pgfplotsset{projdens/.style={width=5.2cm, height=2.9cm, ymin=0, axis lines=left, xtick=\empty,
+						ytick=\empty, samples=121, title style={font=\scriptsize, yshift=-1.5ex}}}
+			\begin{tikzpicture}
+				\begin{axis}[projdens, xmin=-12, xmax=12, ymax=0.13, domain=-12:12,
+						title={\textcolor{gray}{PCA axis}: three classes on top of each other}]
+					\addplot[NatGreen, thick] {exp(-x^2/32)/(4*sqrt(2*pi))};
+					\addplot[PhilOrange, thick, dashed] {exp(-x^2/32)/(4*sqrt(2*pi))};
+					\addplot[BaseColor, thick, dotted] {exp(-x^2/32)/(4*sqrt(2*pi))};
+				\end{axis}
+			\end{tikzpicture}\\
+			\begin{tikzpicture}
+				\begin{axis}[projdens, xmin=-2.7, xmax=2.7, ymax=1.5, domain=-2.7:2.7,
+						title={\textcolor{FAUBlue}{LDA axis}: three separate classes}]
+					\addplot[BaseColor, thick, fill=BaseColor, fill opacity=.15] {exp(-(x+1.5)^2/0.18)/(0.3*sqrt(2*pi))};
+					\addplot[PhilOrange, thick, fill=PhilOrange, fill opacity=.15] {exp(-x^2/0.18)/(0.3*sqrt(2*pi))};
+					\addplot[NatGreen, thick, fill=NatGreen, fill opacity=.15] {exp(-(x-1.5)^2/0.18)/(0.3*sqrt(2*pi))};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.27\textwidth}
+			\small
+			\begin{itemize}
+				\item Variance along the stripes: $16$; across: $1.59$. PCA keeps the direction along the stripes.
+				\item On that axis all three class means are $0$: the classes cannot be told apart.
+				\item LDA uses the labels and keeps the direction across the stripes ($K-1 = 2$ directions available).
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min; skip both JL slides if time is short).
+%>
+%> Key point: the Johnson-Lindenstrauss lemma: m points can be mapped linearly to k dimensions with k growing
+%> like log(m)/ε², such that all squared pairwise distances are preserved up to a factor between 1 - ε and 1 +
+%> ε.
+%>
+%> Read the inequality from the slide. Two remarkable things: k does not depend on the original dimension d,
+%> and a random Gaussian matrix with entries of variance 1/k works with high probability (concentration of
+%> measure). Contrast: PCA and LDA learn the subspace from data; a random projection needs no data, but also
+%> uses no class information. Lesson: random projections are a cheap baseline before learning a projection.
+\begin{frame}[t,geekbreak]{\geekbreak}{Can a random projection preserve all distances?}
+	\demolink{07_discriminant_analysis_2}{random-projections}
+
+	\begin{itemize}
+		\item \structure{Johnson--Lindenstrauss lemma} (W.\,B.\ Johnson, J.\ Lindenstrauss, 1984): for $m$ points
+		      $\vec x_1,\dots,\vec x_m \in\real^d$ and an allowed relative error $0<\epsilon<1$ there is a matrix
+		      $\mat\Phi\in\real^{k\times d}$ (a linear map to $k$ dimensions) with $k = O(\epsilon^{-2}\log m)$, i.\,e.\
+		      $k$ grows like $\epsilon^{-2}\log m$, such that for all pairs $i, j$
+		      \begin{displaymath}
+			      (1-\epsilon)\,\|\vec x_i-\vec x_j\|_2^2 \;\le\; \|\mat\Phi\vec x_i-\mat\Phi\vec x_j\|_2^2
+			      \;\le\; (1+\epsilon)\,\|\vec x_i-\vec x_j\|_2^2 .
+		      \end{displaymath}
+		\item $k$ does \emph{not} depend on $d$; a random Gaussian matrix with entries $\sim\mathcal N(0,\frac1k)$ works
+		      with high probability (concentration of measure).
+		\item Contrast: PCA and LDA \emph{learn} the subspace from data; a JL projection needs no data --
+		      but it uses no class information either.
+	\end{itemize}
+
+	\punchline{\textbf{PR lesson:} in high dimensions, distances survive random compression -- a cheap baseline
+		before learning a projection.}
+\end{frame}
+
+%> Optional Geek Break, JL part 2: why random projections work so well.
+%>
+%> For one pair difference z, each output coordinate of Φ z is Gaussian with variance ‖z‖²/k, so the distortion
+%> r = ‖Φ z‖² / ‖z‖² is distributed as χ²_k / k: mean 1, variance 2/k, whatever d is. Plot: the density of r
+%> for k = 10 (orange, wide), 50 (green) and 250 (blue, narrow); the green band is ±20 percent. Read the
+%> legend: 34, 69 and 97.5 percent of the pairs fall within ±20 percent. The tails fall exponentially in k ε²,
+%> and a union bound over all m(m-1)/2 pairs gives the log m in the lemma. Punchline: a numerical check with 40
+%> points in 5000 dimensions and k = 250: all 780 pair ratios lie between 0.75 and 1.26.
+\begin{frame}[t,geekbreak]{\geekbreak}{How tightly do the distances concentrate?}
+
+	% exact: r ~ chi^2_k / k for Gaussian Phi with N(0,1/k) entries (scipy.stats.chi2);
+	% P(|r-1| <= 0.2) = 0.344 / 0.686 / 0.975 for k = 10 / 50 / 250.
+	% check: 40 random points in d = 5000, k = 250: all 780 pair ratios in [0.75, 1.26] (numpy default_rng(0))
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.47\textwidth}
+			\small
+			\begin{itemize}
+				\item Pair difference $\vec z = \vec x_i - \vec x_j\in\real^d$, entries of $\mat\Phi\in\real^{k\times d}$
+				      $\sim\mathcal N(0,\frac1k)$: each output $(\mat\Phi\vec z)_l\sim\mathcal N(0, \|\vec z\|_2^2/k)$,
+				      $l = 1,\dots,k$, so the distortion
+				      \begin{displaymath}
+					      r = \frac{\|\mat\Phi\vec z\|_2^2}{\|\vec z\|_2^2} \sim \frac{\chi^2_k}{k},
+					      \quad E[r] = 1,\ \mathrm{Var}[r] = \frac2k
+				      \end{displaymath}
+				      ($\chi^2_k$: sum of $k$ squared standard normals) -- whatever $d$ is.
+				\item The tails fall like $e^{-k\epsilon^2/8}$; a \structure{union bound} over all
+				      $\binom m2$ pairs then asks for $k \sim \epsilon^{-2}\log m$.
+			\end{itemize}
+		\end{column}
+		\begin{column}{.51\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=7cm, height=4.8cm, xmin=0, xmax=2, ymin=0, ymax=4.8, axis lines=left,
+						tick label style={font=\tiny}, xlabel={\scriptsize distortion $r$},
+						ylabel={\scriptsize density}, legend style={font=\tiny, draw=none, fill=white, fill opacity=.85, text opacity=1, at={(0.01,0.99)}, anchor=north west},
+						legend cell align=left]
+					\fill[NatGreen!15] (axis cs:0.8,0) rectangle (axis cs:1.2,4.8);
+					\addplot[PhilOrange, thick, smooth] coordinates {(0.02,0.000) (0.06,0.001) (0.10,0.008) (0.14,0.025) (0.18,0.056) (0.22,0.102) (0.26,0.162) (0.30,0.235) (0.34,0.318) (0.38,0.406) (0.42,0.496) (0.46,0.585) (0.50,0.668) (0.54,0.744) (0.58,0.811) (0.62,0.867) (0.66,0.911) (0.70,0.944) (0.74,0.965) (0.78,0.976) (0.82,0.976) (0.86,0.966) (0.90,0.949) (0.94,0.925) (0.98,0.894) (1.02,0.859) (1.06,0.821) (1.10,0.779) (1.14,0.736) (1.18,0.692) (1.22,0.647) (1.26,0.603) (1.30,0.559) (1.34,0.517) (1.38,0.476) (1.42,0.437) (1.46,0.400) (1.50,0.365) (1.54,0.332) (1.58,0.301) (1.62,0.272) (1.66,0.246) (1.70,0.221) (1.74,0.199) (1.78,0.178) (1.82,0.160) (1.86,0.142) (1.90,0.127) (1.94,0.113) (1.98,0.100)};
+					\addlegendentry{$k=10$: $34\,\%$ within $\pm20\,\%$}
+					\addplot[NatGreen!70!black, thick, smooth] coordinates {(0.38,0.001) (0.42,0.004) (0.46,0.012) (0.50,0.032) (0.54,0.074) (0.58,0.152) (0.62,0.276) (0.66,0.456) (0.70,0.689) (0.74,0.961) (0.78,1.251) (0.82,1.529) (0.86,1.764) (0.90,1.932) (0.94,2.018) (0.98,2.018) (1.02,1.939) (1.06,1.796) (1.10,1.607) (1.14,1.394) (1.18,1.173) (1.22,0.960) (1.26,0.766) (1.30,0.597) (1.34,0.454) (1.38,0.339) (1.42,0.247) (1.46,0.177) (1.50,0.125) (1.54,0.086) (1.58,0.059) (1.62,0.039) (1.66,0.026) (1.70,0.017) (1.74,0.011) (1.78,0.007) (1.82,0.004) (1.86,0.003) (1.90,0.002) (1.94,0.001) (1.98,0.001)};
+					\addlegendentry{$k=50$: $69\,\%$}
+					\addplot[BaseColor, very thick, smooth] coordinates {(0.62,0.000) (0.66,0.001) (0.70,0.005) (0.74,0.035) (0.78,0.163) (0.82,0.542) (0.86,1.340) (0.90,2.534) (0.94,3.751) (0.98,4.435) (1.02,4.263) (1.06,3.387) (1.10,2.255) (1.14,1.274) (1.18,0.618) (1.22,0.260) (1.26,0.096) (1.30,0.031) (1.34,0.009) (1.38,0.002) (1.42,0.001) (1.46,0.000)};
+					\addlegendentry{$k=250$: $97.5\,\%$}
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} concentration of measure makes a random projection almost an isometry --
+		check: $40$ points in $\real^{5000}$, $k = 250$: all $780$ ratios lie in $[0.75, 1.26]$.}
 \end{frame}
 
 \input{nextTime.tex}
 
 \subsection{LDA application: adidas\_1 }
 
+%> Key point: a real LDA application: the adidas_1 running shoe with a built-in microprocessor.
+%>
+%> Point at the component picture. The shoe processes sport-specific information and adapts its cushioning to
+%> the running situation: speed, fatigue, surface. The recognition algorithms came from the Pattern Recognition
+%> Lab (LME) at FAU. Transition: the next slides show why a very cheap classifier was needed.
 \begin{frame}
 	\frametitle{The adidas\_1: A Digital Revolution in Sports}
 
 	\vspace{.5cm}
 	\begin{columns}[c,onlytextwidth]
-		\begin{column}{0.4\textwidth}
-			\includegraphics[width=1.25\linewidth]{\jpgdir/adidas_1_components.\jpg}
-		\end{column}\begin{column}{0.6\textwidth}
+		\begin{column}{0.48\textwidth}
+			\centering
+			\includegraphics[width=\linewidth]{\jpgdir/adidas_1_components.\jpg}
+		\end{column}\begin{column}{0.5\textwidth}
 			\begin{itemize}
 				\item For the first time ever, sport specific information can be processed with a running shoe
 				\item A built-in microprocessor permits an adaptation of the shoe to the prevailing run situation
@@ -437,10 +1420,16 @@
 \end{frame}
 
 
+%> Key point: the hardware is tiny, so the classifier must be extremely cheap.
+%>
+%> Three parts in the exploded view: (01) a cushioning element with a magnetic sensor measuring the
+%> compression, sampled at 1 kHz with 0.1 mm resolution; (02) a microcontroller with user interface, 24 MHz
+%> clock and only 8 kB of program memory; (03) a motor that adapts the cushioning via a cable system. Ask the
+%> audience what kind of classifier fits into 8 kB.
 \begin{frame}
 	\frametitle{The adidas\_1: System Overview}
 
-	\vspace{.5cm}
+	\vspace{.2cm}
 
 	\begin{columns}[c, onlytextwidth]
 		\begin{column}{0.5\textwidth}
@@ -460,12 +1449,18 @@
 				      using a cable system (03)
 			\end{itemize}
 		\end{column}\begin{column}{0.3\textwidth}
-			\includegraphics[width=\linewidth]{\jpgdir/adidas_shoe_exploded.\jpg}
+			\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{\jpgdir/adidas_shoe_exploded.\jpg}
 		\end{column}
 	\end{columns}
 \end{frame}
 
 
+%> Key point: the requirements lead to a linear classifier: only a few simple features, computed in real time,
+%> and an efficient, computationally undemanding decision.
+%>
+%> LDA gives a linear decision boundary: in the two-class case the decision is the sign of α^T x + α_0, i.e. d
+%> multiplications, d additions and a comparison. Training can be done offline on a PC; only the weights α_i
+%> and α_0 have to be stored on the shoe.
 \begin{frame}
 	\frametitle{The adidas\_1: Classification Framework Requirements}
 
@@ -484,20 +1479,33 @@
 \end{frame}
 
 
+%> Key point: from 19 candidate features, feature selection kept 3 for the implementation.
+%>
+%> The features are computed from the compression profile of one step: distances between characteristic points,
+%> width at half height, area under the curve, and slopes. The figure shows such compression curves with the
+%> characteristic points. Fewer features also means fewer multiplications on the microcontroller.
 \begin{frame}
 	\frametitle{Classification System: Computed Features}
 
 	\begin{itemize}
 		\item 19 features initially computed for classification experiments
 		\item Feature selection: 3 features selected for implementation
+		\item Features of one step in the compression profile: distances between characteristic points, width at half
+		      height, area under the curve, slopes of the curve
 	\end{itemize}
 
 	\begin{center}
-		\includegraphics[width=.7\linewidth]{\jpgdir/adidas_features.\jpg}
+		\includegraphics[width=.7\linewidth,height=.54\textheight,keepaspectratio]{\jpgdir/adidas_features.\jpg}
 	\end{center}
 \end{frame}
 
 
+%> Key point: in the 3-D space of the three selected features, the LDA decision boundary between hard and soft
+%> surface is a plane.
+%>
+%> The figure shows the two classes as point clouds and the separating plane. Emphasize: this simple linear
+%> rule was good enough to run in real time on the shoe. Details are in the paper listed under Further
+%> Readings.
 \begin{frame}
 	\frametitle{Classification System: LDA Classifier Visualization}
 
@@ -507,7 +1515,7 @@
 	\end{itemize}
 
 	\begin{center}
-		\includegraphics[width=.45\linewidth]{\jpgdir/adidas_decision_region.\jpg}
+		\includegraphics[width=.45\linewidth,height=.62\textheight,keepaspectratio]{\jpgdir/adidas_decision_region.\jpg}
 	\end{center}
 \end{frame}
 
@@ -516,6 +1524,12 @@
 
 	\subsection{PCA application: Shape Modeling}
 
+	%> Key point: a PCA application: statistical shape models; a shape is represented by n surface points stacked
+	%> into one long vector.
+	%>
+	%> Each surface point p_k is in R³; stacking p_1 to p_n gives the shape vector x ∈ R^(3n), ordered as x, y, z
+	%> of point 1, then point 2, and so on. Point out that the ordering matters: the k-th point must be the same
+	%> anatomical point in every shape (correspondence), which is emphasized two slides later.
 	\begin{frame}
 		\frametitle{Shape Modeling}
 
@@ -544,6 +1558,14 @@
 	\end{frame}
 
 
+	%> Key point: with m training shapes we build the matrix L of shape vectors and compute a PCA.
+	%>
+	%> L = [x_1, ..., x_m] has one shape per column, so it is 3n x m. After the pause: the PCA of the columns gives
+	%> the spectral decomposition of the covariance, Σ_L = sum of λ_i e_i e_i^T with eigenvalues λ_i and
+	%> eigenvectors e_i.
+	%>
+	%> If asked: typically 3n is much larger than m, so there are at most m-1 nonzero eigenvalues, and in practice
+	%> one computes them via the small m x m Gram matrix or an SVD instead of the huge 3n x 3n covariance.
 	\begin{frame}
 		\frametitle{Shape Modeling \cont}
 
@@ -564,8 +1586,17 @@
 	\end{frame}
 
 
+	%> Key point: new shapes are generated as the mean shape plus a linear combination of a few eigenvectors, x* =
+	%> x̄ + sum of a_i e_i, with shape parameters a_i.
+	%>
+	%> Figure, a 2-D toy example: a mean outline with 8 landmarks p_1 to p_8 becomes a vector in R^16; after PCA,
+	%> the first mode e_1 is a widening mode: black is the mean, blue a_1 = +2 sqrt(λ_1), orange a_1 = -2
+	%> sqrt(λ_1). Since sqrt(λ_i) is the standard deviation of mode i, typical shapes use a_i within a few standard
+	%> deviations. The note at the bottom: the k-th entry must mean the same anatomical point in every shape
+	%> (correspondence); without it, PCA averages unrelated points.
 	\begin{frame}
 		\frametitle{Shape Modeling \cont}
+		\demolink{07_discriminant_analysis_2}{shape-models}
 
 		Shape vectors $\vec x^*$ within the eigenvector space can be computed using linear combinations of $l$ eigenvectors:
 
@@ -574,9 +1605,42 @@
 		\end{displaymath}
 
 		where $\bar{\vec x}$ denotes just the mean of the column vectors of $\mat L$ and $a_i\in \real$ are the shape parameters.
+
+		\vfill
+		\centering
+		% 2-D toy (the slides above use 3-D points): n = 8 landmarks on a mean outline;
+		% e_1 = "widening" mode (x-coordinates, normalized), 2 sqrt(lambda_1) e_1 moves landmark 1 by 0.3
+		\begin{tikzpicture}[scale=1.0, >=stealth]
+			\draw[gray] plot[smooth cycle] coordinates {(1.20,0) (0.85,0.57) (0,0.8) (-0.85,0.57) (-1.20,0) (-0.85,-0.57) (0,-0.8) (0.85,-0.57)};
+			\foreach \p/\k/\a in {(1.20,0)/1/180, (0.85,0.57)/2/225, (0,0.8)/3/270, (-0.85,0.57)/4/315,
+					(-1.20,0)/5/0, (-0.85,-0.57)/6/45, (0,-0.8)/7/90, (0.85,-0.57)/8/135}{
+				\fill[BaseColor] \p circle (2pt);
+				\node[font=\tiny, anchor=\a] at \p {$\vec p_{\k}$};
+			}
+			\draw[->, thick, gray] (1.9,0) -- (2.8,0);
+			\node[font=\scriptsize] at (4.3,0) {$\vec x = \begin{pmatrix}\vec p_1\\ \vdots\\ \vec p_8\end{pmatrix} \in\real^{16}$};
+			\draw[->, thick, gray] (5.8,0) -- node[above, font=\tiny, black] {PCA} (6.7,0);
+			\begin{scope}[xshift=8.6cm]
+				\draw[PhilOrange, thick] plot[smooth cycle] coordinates {(0.90,0) (0.64,0.57) (0,0.8) (-0.64,0.57) (-0.90,0) (-0.64,-0.57) (0,-0.8) (0.64,-0.57)};
+				\draw[BaseColor, thick] plot[smooth cycle] coordinates {(1.50,0) (1.06,0.57) (0,0.8) (-1.06,0.57) (-1.50,0) (-1.06,-0.57) (0,-0.8) (1.06,-0.57)};
+				\draw[black, thick] plot[smooth cycle] coordinates {(1.20,0) (0.85,0.57) (0,0.8) (-0.85,0.57) (-1.20,0) (-0.85,-0.57) (0,-0.8) (0.85,-0.57)};
+				\node[font=\scriptsize, anchor=west, align=left] at (1.6,0) {$\bar{\vec x}$ \\ \textcolor{BaseColor}{$a_1 = +2\sqrt{\lambda_1}$} \\
+					\textcolor{PhilOrange}{$a_1 = -2\sqrt{\lambda_1}$}};
+				\node[font=\scriptsize] at (0,-1.1) {$\vec e_1$: ``widening'' mode};
+			\end{scope}
+		\end{tikzpicture}\\[.1cm]
+		{\small The $k$-th entry must mean the same anatomical point in every shape (\structure{correspondence}).}
 	\end{frame}
 
 
+	%> Key point: active shape models use the PCA shape model for organ segmentation.
+	%>
+	%> Bullets: organs such as lung, liver or kidneys; an active shape model (ASM) is trained from segmented
+	%> training data (gold standard); once point correspondences are established, the variation is captured by the
+	%> eigenvectors. A shape with n points has 3n coordinates, but typically 10 to 20 modes describe it well, so
+	%> the segmentation only searches over these few parameters plus position, rotation and scale. Same idea:
+	%> eigenfaces, and the sliders in game character editors. Figure (Spiegel et al., 2009): the mean kidney shape
+	%> varied along the first and second eigenvector.
 	\begin{frame}
 		\frametitle{Application of PCA: Segmentation}
 
@@ -585,18 +1649,21 @@
 			\item Generate and train an Active Shape Model (ASM) for such organs; \\
 			      requires training data and ``gold standard'' segmentation
 			\item Once \structure{point correspondences} are found, the different variations within the training data can be easily approximated by its Eigenvectors
+			\item A shape with $n$ points has $3n$ coordinates, but a few modes $a_1,\dots,a_l$ (typically $10$--$20$)
+			      describe it well: segmentation only searches over $a_1,\dots,a_l$ and position, rotation and scale.
+			\item The same idea: \structure{eigenfaces}; sliders in game character editors move along eigenvectors.
 		\end{itemize}
 
 \begin{figure}
   \copyrightbox[b]{
-      \makebox[.3\linewidth]{
+      \makebox[.42\linewidth]{
         \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006}{
-          \includegraphics[height=.2\textwidth]{\psdir/ASMFirstEigenMode.\ps}\hspace{2cm}
+          \includegraphics[height=.13\textwidth]{\psdir/ASMFirstEigenMode.\ps}
         }
       }
-      \makebox[.3\linewidth]{
+      \makebox[.42\linewidth]{
         \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006}{
-          \includegraphics[height=.2\textwidth]{\psdir/ASMSecondEigenMode.\ps}
+          \includegraphics[height=.13\textwidth]{\psdir/ASMSecondEigenMode.\ps}
         }
       }
   }{M. Spiegel, D. Hahn, V. Daum, J. Wasza, J. Hornegger. \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006} {``Segmentation of kidneys using a new active shape model generation technique based on non-rigid image registration'', Computerized Medical Imaging and Graphics 2009}}
@@ -606,6 +1673,11 @@
 	\end{frame}
 
 
+	%> Key point: segmentation with an ASM is iterative: the model shape is adapted step by step to the image.
+	%>
+	%> The figure shows the iterative progress of segmenting a right kidney: in each iteration the contour moves
+	%> towards image edges, and the result is projected back into the space of plausible shapes spanned by the
+	%> eigenvectors. This keeps the shape realistic even where image edges are weak.
 	\begin{frame}
 		\frametitle{Application of PCA: Segmentation \cont}
 		
@@ -613,7 +1685,7 @@
   \copyrightbox[b]{
       \makebox[.5\linewidth]{
         \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006}{
-          \includegraphics[height=.45\textwidth]{\psdir/ASMSegmentationExample.\ps}
+          \includegraphics[height=.5\textheight]{\psdir/ASMSegmentationExample.\ps}
         }
       }
   }{M. Spiegel, D. Hahn, V. Daum, J. Wasza, J. Hornegger. \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006} {``Segmentation of kidneys using a new active shape model generation technique based on non-rigid image registration'', Computerized Medical Imaging and Graphics 2009}}
@@ -623,6 +1695,10 @@
 	\end{frame}
 
 
+	%> Key point: the final result, a 3-D view of the kidney segmentation.
+	%>
+	%> Just show the figure briefly. Reference: Spiegel et al., Computerized Medical Imaging and Graphics 2009,
+	%> listed under Further Readings. Transition: next we switch to regression and its use for classification.
 	\begin{frame}
 		\frametitle{Application of PCA: Segmentation \cont}
 
@@ -631,7 +1707,7 @@
   \copyrightbox[b]{
       \makebox[.5\linewidth]{
         \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006}{
-          \includegraphics[height=.45\textwidth]{\jpgdir/ASM3DResults.\jpg}
+          \includegraphics[height=.5\textheight]{\jpgdir/ASM3DResults.\jpg}
         }
       }
   }{M. Spiegel, D. Hahn, V. Daum, J. Wasza, J. Hornegger. \href{https://www.sciencedirect.com/science/article/abs/pii/S0895611108001006} {``Segmentation of kidneys using a new active shape model generation technique based on non-rigid image registration'', Computerized Medical Imaging and Graphics 2009}}
@@ -647,6 +1723,12 @@
 
 \subsubsection{Linear Regression}
 
+%> Key point: for two classes with labels -1 and +1 we can find a linear decision boundary by least-squares
+%> regression on the labels.
+%>
+%> The decision rule is y* = sgn(α^T x + α_0), as for the perceptron and LDA. Instead of a probabilistic model
+%> we simply fit α^T x + α_0 to the target values ±1 with least squares. The following slides set up the
+%> notation and the solution, and then show a weakness of this approach.
 \begin{frame}
 	\frametitle{Notes on Regression}
 
@@ -660,6 +1742,10 @@
 \end{frame}
 
 
+%> Key point: matrix notation for the regression problem.
+%>
+%> Each row of X is one sample x_i^T with a 1 appended, so X ∈ R^(m x (d+1)); y collects the labels. With θ =
+%> (α, α_0), X θ gives the scores of all samples at once; the appended 1 takes care of the bias α_0.
 \begin{frame}
 	\frametitle{Linear Regression \cont}
 
@@ -692,6 +1778,10 @@
 \end{frame}
 
 
+%> Key point: the linear regression problem: minimize the squared Euclidean norm of the residual X θ - y.
+%>
+%> One line only: we want the scores X θ to be as close as possible to the labels y in the L2 sense.
+%> Transition: the next slide derives the closed-form solution.
 \begin{frame}
 	\frametitle{Linear Regression \cont}
 
@@ -703,6 +1793,12 @@
 \end{frame}
 
 
+%> Key point: the least-squares solution is θ = (X^T X)^(-1) X^T y, the pseudo-inverse of X applied to y.
+%>
+%> Step 1: the sum of squared residuals in vector form. Step 2 (after the pause): the objective is quadratic in
+%> θ; its gradient 2 X^T X θ - 2 X^T y = 0 gives the normal equations and the solution with the Moore-Penrose
+%> pseudo-inverse X^+. This needs linearly independent columns of X, so that X^T X is invertible. Step 3: if columns are nearly dependent, the
+%> inversion becomes numerically unstable; ridge regression fixes this later in this chapter.
 \begin{frame}
 	\frametitle{Linear Regression \cont}
 
@@ -714,16 +1810,91 @@
 	\end{eqnarray*}
 	\pause
 
-	and thus we get
+	The objective is quadratic in $\vec\theta$; setting its gradient to zero gives a linear equation:
 
 	\begin{displaymath}
-		\widehat{\vec \theta} = (\mat{X}^T\mat{X})^{-1}\mat{X}^T\vec y
+		2\mat X^T\mat X\vec\theta - 2\mat X^T\vec y = \vec 0
+		\quad\Rightarrow\quad
+		\widehat{\vec \theta} = \underbrace{(\mat{X}^T\mat{X})^{-1}\mat{X}^T}_{\mat X^+}\vec y
 	\end{displaymath}
 
-	if the column vectors of $\mat X$ are mutually independent.
+	if the column vectors of $\mat X$ are linearly independent.
+	$\mat X^+\in\real^{(d+1)\times m}$ is the \structure{Moore--Penrose pseudo-inverse} of $\mat X$.
+	\pause
+
+	\small
+	(Nearly) dependent columns make the inverse numerically unstable (see \emph{Ridge Regression}).
 \end{frame}
 
 
+%> Key point: least squares fits the target values, not the decisions; very easy samples far away can move the
+%> boundary and cause errors.
+%>
+%> Step 1: ten 1-D samples, five orange at -3 to -1 (y = -1), five blue at 1 to 3 (y = +1). The LS line is
+%> 0.444 x, its zero crossing at 0 (dashed) separates the classes perfectly. Step 2: add four blue samples at x
+%> = 15 to 18, all clearly correct. The new LS line 0.081 x - 0.097 is much flatter; its zero crossing moves to
+%> 1.19, and the sample at x = 1 is now misclassified (red ring).
+%>
+%> Why: LS also penalizes being too correct: an output of 5 for target +1 costs (5 - 1)² = 16, so the far
+%> samples pull the line down. Logistic regression and the SVM do not penalize correct, confident outputs.
+%> Other norms are discussed in the Norms chapter.
+\begin{frame}
+	\frametitle{Least Squares as a Classifier: Fits Targets, Not Decisions}
+	\demolink{07_discriminant_analysis_2}{linear-regression}
+
+	% LS fit theta^T (x,1): 10 samples -> slope 0.444, intercept 0, zero crossing x = 0
+	% with 4 extra samples at x = 15..18 (y = +1) -> slope 0.0811, intercept -0.0966, zero crossing x = 1.19
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.56\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=8.2cm, height=5.6cm, xmin=-4, xmax=19, ymin=-1.6, ymax=2.0,
+						axis lines=middle, xtick={-3,0,3,6,9,12,15,18}, ytick={-1,1},
+						tick label style={font=\tiny}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $y$},
+						every axis x label/.style={at={(current axis.right of origin)},anchor=north east},
+						clip=true, domain=-4:19, samples=2]
+					\addplot[only marks, mark=*, mark size=1.8pt, PhilOrange] coordinates {(-3,-1) (-2.5,-1) (-2,-1) (-1.5,-1) (-1,-1)};
+					\addplot[only marks, mark=*, mark size=1.8pt, BaseColor] coordinates {(1,1) (1.5,1) (2,1) (2.5,1) (3,1)};
+					\only<1>{
+						\addplot[FAUBlue, thick] {0.4444*x};
+						\draw[gray, dashed, thick] (axis cs:0,-1.6) -- (axis cs:0,2.0);
+						\node[font=\scriptsize, FAUBlue, anchor=west] at (axis cs:4.6,1.7) {$\hat{\vec\theta}^T(x,1)^T = 0.444\,x$};
+					}
+					\only<2->{
+						\addplot[FAUBlue!35, thick] {0.4444*x};
+						\addplot[only marks, mark=*, mark size=1.8pt, BaseColor] coordinates {(15,1) (16,1) (17,1) (18,1)};
+						\addplot[FAUBlue, thick] {0.0811*x - 0.0966};
+						\draw[gray, dashed, thick] (axis cs:1.19,-1.6) -- (axis cs:1.19,2.0);
+						\draw[red, thick] (axis cs:1,1) circle (4pt);
+						\node[font=\scriptsize, red, anchor=south west] at (axis cs:1.4,1.15) {misclassified};
+						\node[font=\scriptsize, FAUBlue, anchor=north west] at (axis cs:6,0.4) {$0.081\,x - 0.097$};
+						\node[font=\scriptsize, BaseColor, anchor=north east] at (axis cs:18.8,0.8) {``very easy'' samples};
+					}
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.42\textwidth}
+			\small
+			\begin{itemize}
+				\item Targets $y\in\{-1,+1\}$, boundary where $\hat{\vec\theta}^T(\vec x^T,1)^T = 0$.
+				      \onslide<2->{
+				\item Four correctly classified ``easy'' samples far away flatten the line: the zero crossing moves to
+				      $x = 1.19$.
+				\item LS penalizes being \emph{too correct}: an output of $5$ for $y=+1$ costs $(5-1)^2 = 16$.
+				\item Logistic regression and the SVM do not have this problem.
+				      }
+			\end{itemize}
+			\onslide<2->{\scriptsize (LS as a projection, other norms: see \emph{Norms})}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: open questions that motivate the following slides and chapters.
+%>
+%> Read the four questions and give short answers or forward pointers: L2 gives a closed-form solution and
+%> corresponds to Gaussian noise; other norms give different results (Norms chapter); the best choice depends
+%> on the problem; and yes, prior knowledge can be included, which is exactly ridge regression, next.
 \begin{frame}
 	\frametitle{Linear Regression \cont}
 
@@ -740,6 +1911,11 @@
 
 \subsubsection{Ridge Regression}
 
+%> Key point: ridge regression adds a penalty on the Euclidean length of θ.
+%>
+%> Two equivalent views: (1) linear regression whose log-likelihood is penalized by -(λ/2) θ^T θ with λ > 0;
+%> (2) a Gaussian prior θ ~ N(0, τ² I) on the parameters. The second view is worked out a few slides later,
+%> where λ turns out to be σ²/τ².
 \begin{frame}
 	\frametitle{Ridge Regression}
 
@@ -748,26 +1924,32 @@
 	of the parameter vector $\vec{\theta}$:
 
 	\begin{itemize}
-		\item It is linear regression with the log-likelihood penalized by $-\lambda\vec \theta^T \vec \theta$ \\
+		\item It is linear regression with the log-likelihood penalized by $-\frac{\lambda}{2}\vec \theta^T \vec \theta$ \\
 		      where $\lambda > 0$, or alternatively \\[.5cm]
 		\item It is extended by a prior distribution on the parameter vector $\vec\theta$
 		      \begin{displaymath}
-			      \vec \theta = {\cal N}(\vec 0,\mbox{diag}( \tau^2) )
+			      \vec \theta \sim {\cal N}(\vec 0, \tau^2 \mat I )
 		      \end{displaymath}
 	\end{itemize}
 \end{frame}
 
 
+%> Key point: the ridge estimator is θ = (X^T X + λ I)^(-1) X^T y.
+%>
+%> Step 1: the objective, half the squared residual plus λ/2 times ‖θ‖². Step 2: the same in vector form. Step
+%> 3: setting the gradient X^T (X θ - y) + λ θ to zero gives (X^T X + λ I) θ = X^T y and the estimator. Compare
+%> with least squares: the only change is λ I added to X^T X.
 \begin{frame}
 	\frametitle{Ridge Regression \cont}
+	\demolink{07_discriminant_analysis_2}{ridge-regression}
 
 	\structure{Regularized regression:}
 
 	\begin{eqnarray*}
 		\widehat{\vec\theta}
-		&=& \argmin_{\vec\theta} \| \mat{X} \vec\theta - \vec y \|^2_2 + \lambda \|\vec\theta\|^2_2 \\ \pause
-		&=& \argmin_{\vec\theta} \ (\mat{X} \vec\theta - \vec y)^T (\mat{X} \vec\theta-\vec y) +
-		\lambda \cdot \vec\theta^T\vec \theta
+		&=& \argmin_{\vec\theta} \tfrac{1}{2}\| \mat{X} \vec\theta - \vec y \|^2_2 + \tfrac{\lambda}{2} \|\vec\theta\|^2_2 \\ \pause
+		&=& \argmin_{\vec\theta} \ \tfrac{1}{2}(\mat{X} \vec\theta - \vec y)^T (\mat{X} \vec\theta-\vec y) +
+		\tfrac{\lambda}{2} \vec\theta^T\vec \theta
 	\end{eqnarray*}
 	\pause
 
@@ -779,6 +1961,17 @@
 \end{frame}
 
 
+%> Key point: practical notes on ridge regression.
+%>
+%> Part 1: λ I adds λ to the diagonal; since the eigenvalues of X^T X are ≥ 0, adding λ lifts all of them by λ
+%> > 0, so the matrix is always invertible. The well-known trick of adding a small number to the diagonal when
+%> an inversion fails is exactly ridge regression; this was its original motivation in statistics in 1970. Part
+%> 2 (after the pause): ridge is not equivariant under scaling of the inputs, so standardize the features
+%> first; badly scaled features also slow down gradient descent. Part 3: the intercept should not be penalized:
+%> center the inputs, estimate α_0 by the mean of y, and solve the ridge problem without intercept, with d
+%> columns. The slide writes X with a vector arrow there; it is the data matrix.
+%>
+%> The following five Geek Breaks show why adding λ to the diagonal helps.
 \begin{frame}
 	\frametitle{Ridge Regression \cont}
 
@@ -786,21 +1979,257 @@
 
 	\begin{itemize}
 		\item The term $\lambda \mat{I}$ adds a positive constant $\lambda$ to the diagonal elements.
-		\item The problem is non-singular even if $\mat{X}^T \mat{X}$ is not of full rank. \\
-		\item This was the main motivation of ridge regression when it was first introduced in statistics in 1970. \\[.25cm] \pause
+		\item The problem is non-singular even if $\mat{X}^T \mat{X}$ is not of full rank:
+		      the eigenvalues of $\mat X^T\mat X$ are $\ge 0$, adding $\lambda\mat I$ lifts each of them by $\lambda > 0$.
+		      The ``add a small number to the diagonal'' trick for a failing matrix inversion \emph{is} ridge
+		      regression. \\
+		\item This was the main motivation of ridge regression when it was first introduced in statistics in 1970. \\[.1cm] \pause
 		\item The ridge solutions are not equivariant under scaling of the inputs: \\
-		      \structure{standardize} the input before solving the regression problem! \\[.25cm] \pause
+		      \structure{standardize} the input before solving the regression problem! \\
+		      {\footnotesize (badly scaled features also slow down gradient descent: condition number, see \emph{Optimization})} \\[.1cm] \pause
 		\item The intercept $\alpha_0$ should not be penalized:
 		      \begin{itemize}
 			      \item \structure{Center} the input $\vec{x}_i$.
 			      \item Estimate $\alpha_0$ by $\bar{y} = \frac{1}{m} \sum_{i=1}^m y_i$.
 			      \item Estimate the remaining coefficients by a ridge regression without  intercept. \\
-			            Matrix $\vec{X}$ has $d$ columns (instead of $d+1$).
+			            Matrix $\mat{X}$ has $d$ columns (instead of $d+1$).
 		      \end{itemize}
 	\end{itemize}
 \end{frame}
 
 
+%> Optional Geek Break series "Adding λ to the diagonal" (about 8 to 10 min for all five). If time is short,
+%> show only 1/5 and 3/5, or skip the series.
+%>
+%> Key point (1/5): with two almost identical features, least squares is unstable; ridge is not.
+%>
+%> Setup: 20 samples, two centered features. Two thermometers in the same room: x_2 is x_1 plus tiny noise; the
+%> truth is y = x_1 + x_2 + noise, i.e. θ = (1, 1). The data only determine the sum θ_1 + θ_2 ≈ 2, not how the
+%> weight is split. Plot: 40 repeated data sets; the orange LS estimates jump along the dashed line θ_1 + θ_2 =
+%> 2, some as far as (-2, 4); the blue ridge estimates (λ = 1) stay close to the green star (1, 1). The
+%> instability is exactly in the direction (1, -1) in which the two features hardly differ.
+\begin{frame}[t,geekbreak]{\geekbreak}{Adding $\lambda$ to the diagonal (1/5) Two features, one signal}
+
+	% m = 20, x_2 = x_1 + 0.1 noise, y = x_1 + x_2 + 0.5 noise, centered; 40 data sets (numpy default_rng(3));
+	% least squares vs. ridge with lambda = 1. Std along (1,1)/sqrt2: 0.11 (LS); along (1,-1)/sqrt2: 1.95 (LS), 0.15 (ridge)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.55\textwidth}
+			\small
+			\begin{itemize}
+				\item $m = 20$ samples, $d = 2$ centered features: $\mat X\in\real^{20\times 2}$ (one row per sample),
+				      targets $\vec y\in\real^{20}$, parameters $\vec\theta = (\theta_1,\theta_2)^T$
+				\item Two thermometers in the same room: $x_{i2} = x_{i1}\,+$ tiny noise; \\
+				      truth $y_i = x_{i1} + x_{i2}\,+$ noise, i.\,e.\ $\vec\theta = (1,1)^T$
+				\item The data fix only the \structure{sum} $\theta_1 + \theta_2\approx 2$, not how the weight is split
+				\item 40 repeated data sets: least squares jumps along $\theta_1+\theta_2 = 2$; ridge ($\lambda = 1$) stays
+				      close to $(1,1)$
+			\end{itemize}
+		\end{column}
+		\begin{column}{.43\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.8cm, height=5.2cm, xmin=-2.6, xmax=4.4, ymin=-2.4, ymax=4.6, axis equal image,
+						axis lines=middle, tick label style={font=\tiny}, xtick={-2,2,4}, ytick={-2,2,4},
+						xlabel={\scriptsize $\theta_1$}, ylabel={\scriptsize $\theta_2$},
+						legend style={font=\tiny, draw=none, fill=white, fill opacity=.85, text opacity=1, at={(0.99,0.99)}, anchor=north east},
+						legend cell align=left]
+					\addplot[gray, dashed, domain=-2.6:4.4, forget plot] {2-x};
+					\addplot[only marks, mark=*, mark size=1.2pt, PhilOrange] coordinates {(0.73,1.30) (2.29,-0.39) (0.93,0.97) (3.42,-1.39) (-1.23,3.24) (1.92,0.22) (-0.48,2.61) (3.16,-1.11) (-0.01,1.96) (2.74,-0.85) (-0.53,2.68) (-1.20,3.14) (-0.32,2.44) (1.72,0.46) (0.02,1.86) (0.11,1.74) (0.83,0.96) (-0.10,1.79) (2.11,0.20) (1.11,0.77) (1.00,1.09) (0.12,2.01) (0.47,1.66) (0.33,1.64) (2.45,-0.30) (0.83,1.12) (1.84,0.34) (2.46,-0.30) (0.72,1.38) (-0.83,2.58) (1.29,0.79) (1.68,0.28) (3.88,-1.89) (2.34,-0.32) (-2.12,4.23) (2.25,-0.17) (-0.08,1.57) (2.31,-0.22) (-0.13,2.21) (3.02,-0.90)};
+					\addlegendentry{least squares}
+					\addplot[only marks, mark=*, mark size=1.2pt, BaseColor] coordinates {(0.98,1.01) (1.06,0.83) (0.91,0.93) (1.05,0.84) (0.87,1.05) (1.10,0.94) (0.96,1.15) (1.14,0.84) (0.90,1.02) (1.19,0.66) (0.94,1.19) (0.79,1.18) (0.93,1.05) (1.08,1.03) (0.83,0.99) (0.83,1.02) (0.87,0.86) (0.73,0.90) (1.19,0.99) (0.92,0.92) (1.00,1.00) (0.95,1.15) (1.01,1.06) (0.93,1.01) (1.16,0.93) (0.94,0.95) (1.11,1.02) (1.14,0.95) (1.01,1.06) (0.72,0.95) (1.02,1.00) (1.01,0.90) (1.12,0.77) (1.06,0.88) (0.83,1.20) (1.13,0.93) (0.67,0.76) (1.10,0.95) (0.90,1.14) (1.20,0.84)};
+					\addlegendentry{ridge, $\lambda = 1$}
+					\addplot[only marks, mark=star, mark size=3pt, NatGreen!70!black, very thick] coordinates {(1,1)};
+					\addlegendentry{truth}
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Observation:} least squares is unstable in exactly the direction $(1,-1)^T$ in which the two
+		features hardly differ.}
+\end{frame}
+
+%> Optional Geek Break (2/5): the loss is a long, flat valley.
+%>
+%> The loss is a quadratic bowl in θ whose shape is set by X^T X: its eigenvectors v_j are the axes, its
+%> eigenvalues d_j² the curvatures (why squares: see 4/5). First data set: eigenvalue 59.2 along v_1 ≈
+%> (1,1)/sqrt(2), steep; 0.11 along v_2 ≈ (1,-1)/sqrt(2), almost flat. Figure: contour lines of the loss; for
+%> LS the axis ratio is sqrt(59.2/0.11) = 23, a long valley along v_2; for ridge with λ = 1 it is
+%> sqrt(60.2/1.11) = 7.4. On a flat valley floor all points fit about equally well, so the noise decides where
+%> LS ends up. Small eigenvalues mean directions the data have not explored.
+\begin{frame}[t,geekbreak]{\geekbreak}{Adding $\lambda$ to the diagonal (2/5) A long, flat valley}
+
+	% first data set: X^T X = [[30.2, 29.5], [29.5, 29.1]], eigenvalues 59.2 (v_1 ~ (1,1)/sqrt2), 0.11 (v_2 ~ (1,-1)/sqrt2)
+	% level sets of the loss: semi-axes proportional to 1/sqrt(eigenvalue): ratio 23 (LS), 7.4 (lambda = 1)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item The loss $\frac12\|\mat X\vec\theta-\vec y\|_2^2$ is a quadratic bowl in $\vec\theta$; its shape is set by
+				      the symmetric $\mat X^T\mat X\in\real^{d\times d}$.
+				\item Eigenvectors $\vec v_j\in\real^d$, eigenvalues $d_j^2\ge 0$ (squares: see \emph{(4/5)}) of
+				      $\mat X^T\mat X$ = curvature of the bowl along $\vec v_j$
+				\item First data set: $\mat X^T\mat X = \begin{pmatrix}30.2 & 29.5\\ 29.5 & 29.1\end{pmatrix}$ \\[.1cm]
+				      $d_1^2 = 59.2$ along $\vec v_1\approx\frac{1}{\sqrt2}(1,1)^T$: steep \\
+				      $d_2^2 = 0.11$ along $\vec v_2\approx\frac{1}{\sqrt2}(1,-1)^T$: almost flat
+				\item Flat valley floor: all points fit about equally well -- noise decides where LS lands
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}[>=stealth, font=\scriptsize]
+				\begin{scope}[rotate=-45]
+					\foreach \c in {1,2,3} \draw[PhilOrange!80] (0,0) ellipse ({.5*\c} and {.0217*\c});
+				\end{scope}
+				\node[PhilOrange] at (.9,.9) {least squares};
+				\draw[->, gray] (0,0) -- (45:.6) node[above, inner sep=1pt] {$\vec v_1$};
+				\draw[->, gray] (0,0) -- (-45:.6);
+				\node[gray, anchor=north] at (-45:.65) {$\vec v_2$};
+				\begin{scope}[yshift=-1.75cm]
+					\begin{scope}[rotate=-45]
+						\foreach \c in {1,2,3} \draw[BaseColor] (0,0) ellipse ({.16*\c} and {.0217*\c});
+					\end{scope}
+					\node[BaseColor] at (1.0,0) {ridge, $\lambda = 1$};
+				\end{scope}
+			\end{tikzpicture}\\[.1cm]
+			{\scriptsize contour lines of the loss in the $(\theta_1,\theta_2)$ plane; length ratio of the axes
+				$\sqrt{59.2/0.11} = 23$ and $\sqrt{60.2/1.11} = 7.4$}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} small eigenvalues of $\mat X^T\mat X$ mean directions the data have not explored.}
+\end{frame}
+
+%> Optional Geek Break (3/5): adding λ lifts the small eigenvalues.
+%>
+%> LS divides by the eigenvalues, so noise along v_2 is amplified by 1/0.11, about 9. X^T X + λ I has the same
+%> eigenvectors with eigenvalues d_j² + λ (the equation on the slide). With λ = 1: 59.2 becomes 60.2
+%> (practically no change), 0.11 becomes 1.11 (ten times less noise amplification). Bar chart: noise gain
+%> 1/eigenvalue; along v_1 0.017 for both, along v_2 9.0 for LS but 0.90 for ridge. All eigenvalues are at
+%> least λ, so the matrix is always invertible, even for identical features or more features than samples
+%> (Hoerl and Kennard, 1970). Lesson: λ only matters where the data are weak.
+\begin{frame}[t,geekbreak]{\geekbreak}{Adding $\lambda$ to the diagonal (3/5) Lifting the eigenvalues}
+
+	% noise gain 1/eigenvalue: LS 0.017 and 9.0, ridge (lambda = 1) 0.017 and 0.90
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.58\textwidth}
+			\small
+			\begin{itemize}
+				\item LS $\hat{\vec\theta} = (\mat X^T\mat X)^{-1}\mat X^T\vec y$ \structure{divides} by the eigenvalues:
+				      noise along $\vec v_2$ is amplified by $1/0.11\approx 9$
+				\item Adding $\lambda\mat I$ keeps every eigenvector and lifts its eigenvalue by $\lambda$:
+				      \begin{displaymath}
+					      (\mat X^T\mat X + \lambda\mat I)\,\vec v_j = d_j^2\,\vec v_j + \lambda\,\vec v_j = (d_j^2 + \lambda)\,\vec v_j
+				      \end{displaymath}
+				\item $\lambda = 1$: $59.2\to 60.2$ (no change), $0.11\to 1.11$ (ten times less noise)
+				\item All eigenvalues $\ge\lambda > 0$: always invertible, even for identical features or $d > m$
+				      (A.\,E.\ Hoerl, R.\,W.\ Kennard, 1970)
+			\end{itemize}
+		\end{column}
+		\begin{column}{.4\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.4cm, height=4.4cm, ybar, bar width=12pt, ymin=0, ymax=10.5,
+						enlarge x limits=.5, symbolic x coords={v1,v2}, xtick=data,
+						xticklabels={{along $\vec v_1$},{along $\vec v_2$}}, axis lines=left, tick label style={font=\tiny},
+						ylabel={\scriptsize noise gain $1/\text{eigenvalue}$},
+						nodes near coords={\pgfmathprintnumber[fixed,precision=2]{\pgfplotspointmeta}},
+						every node near coord/.append style={font=\tiny},
+						legend style={font=\tiny, draw=none, fill=none, at={(0.02,0.98)}, anchor=north west},
+						legend cell align=left]
+					\addplot[fill=PhilOrange!60, draw=PhilOrange] coordinates {(v1,0.017) (v2,9.0)};
+					\addlegendentry{least squares}
+					\addplot[fill=BaseColor!60, draw=BaseColor] coordinates {(v1,0.017) (v2,0.90)};
+					\addlegendentry{ridge, $\lambda = 1$}
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} $\lambda$ only matters where the data are weak -- that is where it is needed.}
+\end{frame}
+
+%> Optional Geek Break (4/5): the SVD view of ridge regression.
+%>
+%> The thin SVD X = U D V^T with U ∈ R^(m x d) (orthonormal columns u_j), D = diag of singular values d_j ≥ 0,
+%> V ∈ R^(d x d) orthogonal. Step 1: X^T X = V D² V^T, so the v_j are its eigenvectors and the d_j² its
+%> eigenvalues (hence the squares). Step 2: adding λ I = λ V V^T gives V (D² + λ I) V^T. Step 3: the ridge
+%> solution is the sum over j of v_j times d_j/(d_j² + λ) times u_j^T y. Note at the bottom: this D contains
+%> singular values of the data matrix, not the covariance eigenvalues D of the whitening step earlier in the
+%> chapter. Pitfall: U^T U = I but U U^T is not the identity (U is m x d).
+\begin{frame}[t,geekbreak]{\geekbreak}{Adding $\lambda$ to the diagonal (4/5) The SVD view}
+
+	\small
+	\structure{Singular value decomposition} of the centered data matrix (SVD: see \emph{Discriminant Analysis}):
+	\begin{displaymath}
+		\mat X = \mat U\mat D\mat V^T, \qquad
+		\underbrace{\mat U\in\real^{m\times d}}_{\text{columns } \vec u_j\in\real^m}, \quad
+		\underbrace{\mat D = \mathrm{diag}(d_1,\dots,d_d)}_{\text{singular values } d_j\ge 0}, \quad
+		\underbrace{\mat V\in\real^{d\times d}}_{\text{columns } \vec v_j\in\real^d}
+	\end{displaymath}
+	with orthonormal columns: $\mat U^T\mat U = \mat I$, $\mat V^T\mat V = \mat V\mat V^T = \mat I$.
+	\begin{enumerate}
+		\item $\mat X^T\mat X = \mat V\mat D\mat U^T\mat U\mat D\mat V^T = \mat V\mat D^2\mat V^T$: the $\vec v_j$ are its
+		      eigenvectors, the $d_j^2$ its eigenvalues (hence the squares).
+		\item $\mat X^T\mat X + \lambda\mat I = \mat V\mat D^2\mat V^T + \lambda\mat V\mat V^T = \mat V(\mat D^2 + \lambda\mat I)\mat V^T$
+		\item $\hat{\vec\theta}_{\mathrm{ridge}} = \mat V(\mat D^2+\lambda\mat I)^{-1}\mat V^T\cdot\mat V\mat D\mat U^T\vec y
+		      = \displaystyle\sum_{j=1}^d \vec v_j\,\frac{d_j}{d_j^2+\lambda}\,\vec u_j^T\vec y$ \quad
+		      {\footnotesize (inverse of a diagonal matrix: invert each entry)}
+	\end{enumerate}
+
+	\punchline{\textbf{Note:} this $\mat D$ holds the singular values of the data matrix -- not the covariance
+		eigenvalues $\mat D$ of the whitening step.}
+\end{frame}
+
+%> Optional Geek Break (5/5): ridge shrinks each direction by a factor f_j = d_j² / (d_j² + λ).
+%>
+%> Using X v_j = d_j u_j, the fitted values are the sum of u_j f_j u_j^T y. For λ = 0 all f_j = 1 and we get
+%> the LS projection of y onto the column space of X. For λ > 0, f_j lies between 0 and 1: directions with d_j²
+%> much larger than λ are kept, those much smaller are suppressed. Thermometers: f_1 = 0.98, f_2 = 0.10. Bar
+%> chart for λ = 1: d_j² = 9, 4, 1, 0.25, 0.04 give f_j = 0.90, 0.80, 0.50, 0.20, 0.04. Lesson: PCA keeps or
+%> drops a direction, ridge fades it out, a soft PCA.
+\begin{frame}[t,geekbreak]{\geekbreak}{Adding $\lambda$ to the diagonal (5/5) Shrinkage per direction}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\small
+			\begin{itemize}
+				\item Fitted values, using $\mat X\vec v_j = d_j\vec u_j$:
+				      \begin{displaymath}
+					      \hat{\vec y} = \mat X\hat{\vec\theta}_{\mathrm{ridge}}
+					      = \sum_{j=1}^d \vec u_j\,\underbrace{\frac{d_j^2}{d_j^2+\lambda}}_{f_j}\,\vec u_j^T\vec y
+				      \end{displaymath}
+				\item $\lambda = 0$: $f_j = 1$, $\hat{\vec y} = \sum_j\vec u_j\vec u_j^T\vec y$ -- the least-squares
+				      projection of $\vec y$ onto the columns of $\mat X$
+				\item $\lambda > 0$: $f_j\in(0,1)$ -- kept if $d_j^2\gg\lambda$, suppressed if $d_j^2\ll\lambda$;
+				      thermometers: $f_1 = 0.98$, $f_2 = 0.10$
+			\end{itemize}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=5.2cm, height=4.2cm, ybar, bar width=9pt, ymin=0, ymax=1.18,
+						symbolic x coords={9,4,1,0.25,0.04}, xtick=data, axis lines=left,
+						tick label style={font=\tiny}, ytick={0,0.5,1}, nodes near coords={\pgfmathprintnumber[fixed,precision=2]{\pgfplotspointmeta}},
+						every node near coord/.append style={font=\tiny},
+						xlabel={\scriptsize $d_j^2$}, ylabel={\scriptsize $f_j = d_j^2/(d_j^2+\lambda)$},
+						title={\scriptsize shrinkage factors, $\lambda = 1$}, title style={yshift=-1ex}]
+					\addplot[fill=BaseColor!60, draw=BaseColor] coordinates {(9,0.90) (4,0.80) (1,0.50) (0.25,0.20) (0.04,0.04)};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} PCA keeps ($f_j = 1$) or drops ($f_j = 0$) a direction, ridge fades it out -- a
+		``soft PCA'' that trusts the directions the data have actually explored.}
+\end{frame}
+
+
+%> Key point: the statistical view: treat the parameters as random variables with a Gaussian prior.
+%>
+%> Bullet 1: each y_i is Gaussian with mean α^T x_i + α_0 and variance σ²; step 2 reveals the density. Bullet
+%> 2: the parameters α_j are independent. Bullet 3: prior α_j ~ N(0, τ²); step 3 reveals the density. Note that
+%> α_0 gets no prior, matching the advice not to penalize the intercept.
 \begin{frame}
 	\frametitle{Ridge Regression \cont}
 
@@ -828,24 +2257,38 @@
 \end{frame}
 
 
+%> Key point: maximizing the posterior gives exactly the ridge objective.
+%>
+%> Walk through the lines one per overlay: (1) Bayes: the posterior is proportional to prior times likelihood
+%> (p(S) does not depend on α and is dropped), with independent samples the likelihood is a product. (2) The
+%> prior factorizes over j. (3) Take the logarithm, which is monotone, so the argmax does not change. (4)
+%> Insert the Gaussian densities and drop constants: minus 1/(2τ²) sum of α_j² minus 1/(2σ²) sum of squared
+%> residuals. (5) Multiply by -2σ²: maximization becomes minimization, and the penalty weight is σ²/τ².
 \begin{frame}
 	\frametitle{Ridge Regression \cont}
 
 	\begin{itemize}
-		\item \structure{Maximizing the posterior probability of $\vec{\alpha}$ for given $\sigma^2$ and $\tau^2$:}
+		\item \structure{Maximizing the posterior probability of $\vec{\alpha}$ for given $\sigma^2$ and $\tau^2$}
+		      (training set $S = \{(\vec x_i, y_i)\}_{i=1}^m$):
 		      \footnotesize
 		      \begin{eqnarray*}
-			      \argmax_{\vec{\alpha}} \prod_{i=1}^m p(\vec{\alpha}|y_i) \pause
-			      &=& \argmax_{\vec{\alpha}} \Bigg\{ \prod_{i=1}^m p(\vec{\alpha}) \cdot p(y_i | \vec{\alpha}) \Bigg\} \\ \pause
+			      \argmax_{\vec{\alpha}} p(\vec{\alpha}|S) \pause
+			      &=& \argmax_{\vec{\alpha}} \Bigg\{ p(\vec{\alpha}) \cdot \prod_{i=1}^m p(y_i | \vec{\alpha}) \Bigg\} \\ \pause
 			      &=& \argmax_{\vec{\alpha}} \Bigg\{ \prod_{j=1}^d p(\alpha_j) \cdot \prod_{i=1}^m p(y_i | \vec{\alpha}) \Bigg\} \\ \pause
 			      &=& \argmax_{\vec{\alpha}} \Bigg\{ \sum_{j=1}^d \log p(\alpha_j) + \sum_{i=1}^m \log p(y_i | \vec{\alpha}) \Bigg\} \\ \pause
-			      &=& \argmax_{\vec{\alpha}} \Bigg\{ - \frac{1}{2 \tau^2} \sum_{j=1}^d \alpha_j^2 - \frac{1}{2 \sigma^2} \sum_{i=1}^m (y_i - \vec{\alpha}^T \vec{x} - \alpha_0)^2 \Bigg\} \\ \pause
-			      &=& \argmin_{\vec{\alpha}} \Bigg\{ \frac{\sigma^2}{\tau^2} \sum_{j=1}^d \alpha_j^2 + \sum_{i=1}^m (y_i - \vec{\alpha}^T \vec{x} - \alpha_0)^2 \Bigg\}
+			      &=& \argmax_{\vec{\alpha}} \Bigg\{ - \frac{1}{2 \tau^2} \sum_{j=1}^d \alpha_j^2 - \frac{1}{2 \sigma^2} \sum_{i=1}^m (y_i - \vec{\alpha}^T \vec{x}_i - \alpha_0)^2 \Bigg\} \\ \pause
+			      &=& \argmin_{\vec{\alpha}} \Bigg\{ \frac{\sigma^2}{\tau^2} \sum_{j=1}^d \alpha_j^2 + \sum_{i=1}^m (y_i - \vec{\alpha}^T \vec{x}_i - \alpha_0)^2 \Bigg\}
 		      \end{eqnarray*}
 	\end{itemize}
 \end{frame}
 
 
+%> Key point: the ridge estimate is the mode of the posterior (MAP estimate), with λ = σ²/τ².
+%>
+%> Step 1: the result in matrix form with the 1/2 factors, matching the ridge objective (with centered data and
+%> no intercept column). Step 2: ridge = MAP. Step 3: λ is not a Lagrange multiplier: it is not solved for but
+%> fixed by the ratio of noise variance σ² and prior variance τ² (callback to the Geek Break on λ). Other norms
+%> in the regularizer correspond to other priors, e.g. L1 to a Laplace prior: the lasso.
 \begin{frame}
 	\frametitle{Ridge Regression \cont}
 
@@ -853,20 +2296,87 @@
 		\item \structure{Maximizing the posterior probability of $\vec{\alpha}$ for given $\sigma^2$ and $\tau^2$:} \\[.25cm]
 		      {\footnotesize
 		      \begin{displaymath}
-			      \argmax_{\vec{\alpha}} \prod_{i=1}^m p(\vec{\alpha}|y_i)
-			      = \argmin_{\vec{\alpha}} \Bigg\{ \lambda \vec{\alpha}^T \vec{\alpha} + (\mat{X}\vec{\alpha} - \vec{y})^T (\mat{X}\vec{\alpha} - \vec{y}) \Bigg\}
+			      \argmax_{\vec{\alpha}} p(\vec{\alpha}|S)
+			      = \argmin_{\vec{\alpha}} \Bigg\{ \tfrac{\lambda}{2} \vec{\alpha}^T \vec{\alpha} + \tfrac{1}{2}(\mat{X}\vec{\alpha} - \vec{y})^T (\mat{X}\vec{\alpha} - \vec{y}) \Bigg\}
 			      \quad \text{with} \quad
 			      \lambda = \frac{\sigma^2}{\tau^2}
 		      \end{displaymath}
 		      }
 		      \vspace{.25cm} \pause
-		\item \structure{The ridge estimate is the mode of the posterior pdf!}
+		\item \structure{The ridge estimate is the mode of the posterior pdf!} \\[.2cm] \pause
+		\item $\lambda$ is \emph{not} a Lagrange multiplier: it is not solved for, but fixed by the ratio of the data
+		      noise $\sigma^2$ and the prior variance $\tau^2$. \\[.2cm]
+		\item Other norms in the regularizer correspond to other priors, e.\,g.\ $L_1$ to a Laplace prior
+		      (\emph{Lasso}).
 	\end{itemize}
+	\vfill
+	{\footnotesize $S = \{(\vec x_i, y_i)\}_{i=1}^m$: the training set.}
+\end{frame}
+
+
+%> Key point: the shrinkage path: the ridge estimate moves from the LS solution towards 0 as λ = σ²/τ² grows.
+%>
+%> Example: one feature, five samples, no intercept: α_ridge = sum x_i y_i / (sum x_i² + λ). Plot: at λ = 0 we
+%> get the LS value 0.984 (dashed); then 0.876 at λ = 1, 0.789 at λ = 2, 0.440 at λ = 10, 0.137 at λ = 50. The
+%> top axis translates λ into the prior variance τ² for σ² = 0.5 (λ = 2 means τ² = 0.25, λ = 50 means τ² =
+%> 0.01). Noisy data or a narrow prior mean more shrinkage; a flat prior (τ² → ∞) gives back least squares.
+%> Note: ridge shrinks towards 0 but never reaches exactly 0, in contrast to the lasso on the next slide.
+\begin{frame}
+	\frametitle{Ridge = MAP: The Shrinkage Path}
+	\demolink{07_discriminant_analysis_2}{ridge-map}
+
+	% one feature, no intercept: x = (-1.5,-0.5,0.4,1.2,2.0), y = (-1.2,-0.9,0.8,1.0,2.1), sigma^2 = 0.5
+	% sum x_i y_i = 7.97, sum x_i^2 = 8.1: alpha(lambda) = 7.97/(8.1+lambda), lambda = sigma^2/tau^2
+	\begin{columns}[c,onlytextwidth]
+		\begin{column}{.55\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\pgfplotsset{ridgepath/.style={width=7.2cm, height=4.8cm, xmin=0, xmax=50, ymin=0, ymax=1.12,
+							tick label style={font=\tiny}}}
+				\begin{axis}[ridgepath, axis x line*=bottom, axis y line*=left, xtick={0,10,20,30,40,50},
+						ytick={0,0.2,0.4,0.6,0.8,1},
+						xlabel={\scriptsize $\lambda = \sigma^2/\tau^2$}, ylabel={\scriptsize $\hat\alpha_{\mathrm{ridge}}(\lambda)$}]
+					\addplot[gray, dashed, domain=0:50] {0.984};
+					\node[font=\tiny, gray, anchor=south east] at (axis cs:50,0.984) {$\hat\alpha_{\mathrm{LS}} = 0.984$};
+					\addplot[BaseColor, thick, domain=0:50, samples=101] {7.97/(8.1+x)};
+					\addplot[only marks, mark=*, mark size=1.6pt, BaseColor]
+						coordinates {(0,0.984) (1,0.876) (2,0.789) (10,0.440) (50,0.137)};
+					\node[font=\tiny, anchor=south west] at (axis cs:1,0.876) {$0.876$};
+					\node[font=\tiny, anchor=west] at (axis cs:2.6,0.80) {$0.789$};
+					\node[font=\tiny, anchor=south west] at (axis cs:10,0.440) {$0.440$};
+					\node[font=\tiny, anchor=south east] at (axis cs:50,0.137) {$0.137$};
+				\end{axis}
+				\begin{axis}[ridgepath, axis x line*=top, axis y line=none, xtick={2,10,25,50},
+						xticklabels={$0.25$,$0.05$,$0.02$,$0.01$},
+						xlabel={\scriptsize prior variance $\tau^2$ ($\sigma^2 = 0.5$)}]
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.43\textwidth}
+			\small
+			\begin{itemize}
+				\item One feature, five samples: $\hat\alpha_{\mathrm{ridge}} = \displaystyle\frac{\sum_i x_i y_i}{\sum_i x_i^2 + \lambda}$
+				\item $\lambda = \sigma^2/\tau^2$: noisy data (large $\sigma^2$) or a narrow prior (small $\tau^2$)
+				      $\Rightarrow$ more shrinkage towards $0$.
+				\item $\tau^2\to\infty$ (flat prior) gives back least squares.
+			\end{itemize}
+			\vspace{.2cm}
+			{\scriptsize (Posterior as prior $\times$ likelihood in pictures: see \emph{Expectation Maximization};
+				how much shrinkage is optimal: bias--variance trade-off in \emph{Model Assessment})}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 
 \subsubsection{Lasso}
 
+%> Key point: the lasso uses an L1 penalty on θ, which produces sparse solutions with many coefficients exactly
+%> zero.
+%>
+%> The residual is still measured in L2, only the regularizer uses the L1 norm (do not confuse this with the
+%> elastic net, which mixes L1 and L2 penalties). After the pause: the lasso is used to get sparse solutions,
+%> i.e. few non-zero entries, which also acts as feature selection. Why it gives exact zeros (unit balls with
+%> corners, soft thresholding, Laplace prior) is covered in the Norms chapter.
 \begin{frame}
 	\frametitle{Lasso}
 	Regularized regression using a mixture of $L_2$- and $L_1$-norm, \\
@@ -874,17 +2384,23 @@
 	the regularizer uses the $L_1$-norm:
 
 	\begin{displaymath}
-		\widehat{\vec \theta} = \argmin_{\vec\theta} \|\mat{X}\vec \theta-\vec y\|^2_2 + \lambda \cdot \|\vec \theta\|_1
+		\widehat{\vec \theta} = \argmin_{\vec\theta} \tfrac{1}{2}\|\mat{X}\vec \theta-\vec y\|^2_2 + \lambda \|\vec \theta\|_1
 	\end{displaymath}
 	\pause
 
 	The lasso is used to compute a sparse solution of the system of \\
 	linear equations, i.\,e.\ the number of non-zero elements in $\vec \theta$ shall be small.
+	\\[.4cm]
+	{\small (Why the lasso produces exact zeros -- unit balls, soft thresholding, Laplace prior: see \emph{Norms})}
 \end{frame}
 
 
 \subsection{Lessons Learned}
 
+%> Summarize briefly: PCA; LDA with and without further dimension reduction; both lead to eigenvalue problems
+%> (PCA of all data or of the centroids, generalized eigenvalue problem for Fisher); the Fisher transform as
+%> the original formulation of LDA; and linear and ridge regression for classification, with ridge as MAP
+%> estimation.
 \begin{frame}
 	\frametitle{Lessons Learned}
 
@@ -901,18 +2417,21 @@
 
 \subsection{Further Readings}
 
+%> Point to the references: Trefethen and Bau for numerical linear algebra, the Matrix Cookbook (now linked via
+%> the DTU repository) for matrix derivatives, and Hastie, Tibshirani and Friedman (The Elements of Statistical
+%> Learning) for discriminant analysis, ridge regression and the lasso.
 \begin{frame}
 	\frametitle{Further Readings}
 
 	You are required to be familiar with \structure{linear algebra} and \structure{matrix calculus}:
 
 	\begin{itemize}
-		\item SIAMS best selling book in the last decade:\\[.15cm]
+		\item SIAM's best selling book in the last decade:\\[.15cm]
 		      Lloyd N. Trefethen, David Bau III: \\
 		      \structure{Numerical Linear Algebra}, \\
 		      SIAM, Philadelphia, 1997. \\[0.15cm]
 		\item All about matrix derivatives and related problems is described in the Matrix Cookbook:
-		      \structure{\url{http://www.matrixcookbook.com}} \\[.3cm]
+		      \structure{\href{https://www2.imm.dtu.dk/pubdb/pubs/3274-full.html}{The Matrix Cookbook (DTU repository)}} \\[.3cm]
 	\end{itemize}
 
 	Basics on \structure{discriminant analysis} can be found in
@@ -926,6 +2445,9 @@
 \end{frame}
 
 
+%> The two application papers: Eskofier, Hönig and Kühner (ICPR 2008) for the adidas_1 shoe and its classifier,
+%> and Spiegel et al. (Computerized Medical Imaging and Graphics 2009) for the kidney shape model and ASM
+%> segmentation.
 \begin{frame}
 	\frametitle{Further Readings \cont}
 
@@ -950,13 +2472,17 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these as exam preparation. Short answers if discussed: PCA is unsupervised and maximizes total
+%> variance, LDA uses labels and maximizes class separation; combine them by sphering (LDA) and then a PCA of
+%> the class centroids to reduce to L ≤ K-1 dimensions; the least-squares objective is ‖X θ - y‖₂²; other norms
+%> lead to different solutions, for example sparse ones with L1 (see the Norms chapter).
 \begin{frame}
 	\frametitle{Comprehensive Questions}
 
 	\begin{itemize}
 		\item What is the difference between PCA and LDA? \\[1cm]
 		\item How can PCA and LDA be combined to achieve a high rank reduction? \\[1cm]
-		\item Write down a straight forward objective function for linear regression! \\[1cm]
+		\item Write down a straightforward objective function for linear regression! \\[1cm]
 		\item What happens if we replace the $L_2$-norm by another norm?
 	\end{itemize}
 \end{frame}

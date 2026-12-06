@@ -1,19 +1,44 @@
+%> Chapter overview: Pattern Recognition Basics. The formal setup of classification (supervised and unsupervised
+%> learning), the probability vocabulary (prior, class conditional, joint, evidence, posterior), Bayes' rule, and the
+%> proof that the Bayes classifier is optimal for the (0,1)-loss.
+%>
+%> Why it matters: every classifier in the rest of the lecture is an attempt to estimate the posterior p(y|x) well.
 \section{Pattern Recognition Basics}
 
 \subsection{Classification of Simple Patterns}
 
+%> Key point: the generic structure of a system that classifies simple patterns.
+%>
+%> Step 1 shows only the sentence (the pipeline was drawn in the Introduction). Step 2 reveals the diagram: the signal
+%> f goes through preprocessing (output g), feature extraction (output the feature vector c) and classification
+%> (output the class y); training samples feed a learning stage that sets up the classifier.
+%>
+%> Notation note: the Introduction's "Pipeline Today" slide called the preprocessed signal h and the class Ω_κ -- the
+%> same things. From now on the class is written y.
 \begin{frame}
 	\frametitle{Classification of Simple Patterns}
 
-	The system for the classification of simple patterns has the following generic structure\\
+	The system for the classification of simple patterns has the following generic structure
+	{\footnotesize\color{gray}(drawn in \emph{Introduction}: The Pipeline Today)}\\
 	\vspace{2cm}
 	\pause
-%\begin{centering}
-	$\hspace{1.03cm} \overset{\vec f}{\longrightarrow}\fbox{Preprocessing}\overset{\vec g}{\longrightarrow}\fbox{Feature Extraction} \overset{\vec c}{\longrightarrow}\fbox{Classification} \overset{y}{\longrightarrow}$\\
-	$\hspace{1.03cm}\hspace{8.5cm} \uparrow $\\
-	$\hspace{1.03cm}\hspace{4.3cm} \fbox{Training Samples}\longrightarrow \fbox{Learning}$
+	\begin{center}
+	\begin{tabular}{@{}l@{}}
+	$\overset{\vec f}{\longrightarrow}\fbox{Preprocessing}\overset{\vec g}{\longrightarrow}\fbox{Feature Extraction} \overset{\vec c}{\longrightarrow}\fbox{Classification} \overset{y}{\longrightarrow}$\\
+	$\hspace{8.5cm} \uparrow $\\
+	$\hspace{4.3cm} \fbox{Training Samples}\longrightarrow \fbox{Learning}$
+	\end{tabular}
+	\end{center}
 \end{frame}
 
+%> Key point: supervised vs. unsupervised learning.
+%>
+%> Step 1, supervised: m training samples, each a pair (x_i, y_i) of a feature vector x_i in the feature space X and
+%> its class number y_i (an integer). Unless said otherwise, X is a subset of R^d. Step 2, unsupervised: only the
+%> feature vectors x_i, no class labels; even the number of classes may be unknown (e.g. clustering, which returns
+%> with expectation maximization).
+%>
+%> Mention the symbols: m = number of training samples, d = dimension of the feature vector.
 \begin{frame}
 	\frametitle{Classification of Simple Patterns \cont}
 
@@ -30,7 +55,7 @@
 		      \vspace{0.5cm}
 		\item {\em \structure{Unsupervised learning:}}
 
-		      $m$ training samples just include features, no class assignments and even the number of classes is (not always) known
+		      $m$ training samples just include features, no class assignments; even the number of classes is not necessarily known
 		      \begin{displaymath}
 			      S = \{ \vec x_1, \vec x_2, \vec x_3, \dots, \vec x_m \}
 		      \end{displaymath}
@@ -40,6 +65,12 @@
 
 \subsection{Bayesian Classifier}
 
+%> Key point: the notation for the probabilistic view used in the whole lecture.
+%>
+%> Read the list: x in R^d the d-dimensional feature vector; y the class number, usually y in {0, 1} or y in {-1, +1}
+%> (the latter is handy for margins later); p(y) the prior of class y; p(x) the evidence, the distribution of the
+%> features in feature space; p(x, y) the joint probability density; p(x|y) the class conditional density; p(y|x) the
+%> posterior. The next slide gives each term an intuitive meaning.
 \begin{frame}
 	\frametitle{Bayesian Classifier}
 
@@ -63,11 +94,57 @@
 \end{frame}
 
 
+%> Key point: each term answers a different question; the posterior is the one a classifier needs.
+%>
+%> Classes apple and banana, feature: the color is yellow. Each step reveals one row: prior -- how common are apples
+%> at all? Class conditional -- how often is an apple yellow? Joint -- how often is a fruit a yellow apple? Evidence
+%> -- how often is any fruit yellow? Posterior (highlighted) -- is it an apple, given that it is yellow?
+%>
+%> Pitfall: p(yellow|apple) and p(apple|yellow) are different questions -- confusing them is the base-rate fallacy
+%> (Geek Break later in this chapter). Footnote: p(y|x) is shorthand for P(Y = y | X = x) with random variables Y and
+%> X.
+\begin{frame}
+	\frametitle{Reading the Terms: A Fruit Example}
+
+	Classes $y\in\{\text{apple},\text{banana}\}$, feature $x$ = color (here: ``yellow'')\\[.3cm]
+
+	\begin{center}
+		\renewcommand{\arraystretch}{1.35}
+		\begin{tabular}{@{}lll@{}}
+			\structure{Term} & & \structure{Question it answers} \\ \hline
+			prior & $p(y{=}\text{apple})$ & How common are apples at all? \\ \pause
+			class conditional & $p(x{=}\text{yellow}|y{=}\text{apple})$ & How often is an apple yellow? \\ \pause
+			joint & $p(x{=}\text{yellow},y{=}\text{apple})$ & How often is a fruit a yellow apple? \\ \pause
+			evidence & $p(x{=}\text{yellow})$ & How often is \emph{any} fruit yellow? \\ \pause
+			posterior & $p(y{=}\text{apple}|x{=}\text{yellow})$ & \alert{Is it an apple, given it is yellow?}
+		\end{tabular}
+	\end{center}
+	\vfill
+	{\footnotesize The posterior is what every classifier in this lecture is after.
+		Strictly, $p(y|\vec x)$ is shorthand for $P(Y{=}y\,|\,\vec X{=}\vec x)$ with random variables $Y$ and $\vec X$.}
+\end{frame}
+
+
+%> Key point: all terms read off a count table of 51 coin flips with a red and a green coin (25 animation steps).
+%>
+%> Steps 1-2: the evidence table, heads 18, tails 33, sum 51. Steps 3-4: p(heads) = 18/51 ≈ 0.35 and
+%> p(tails) = 33/51 ≈ 0.65. Steps 5-7: the full count
+%> table split by coin: red coin 17 heads, 15 tails (sum 32); green coin 1 heads, 18 tails (sum 19). Steps 8-10: the
+%> column sums give back the evidence (marginalize over the coin). Steps 11-13: the row sums give the priors, p(red) =
+%> 32/51 ≈ 0.63, p(green) = 19/51 ≈ 0.37.
+%>
+%> Steps 14-16: single cells give the joint, p(heads, red) = 17/51 ≈ 0.33, p(tails, green) = 18/51 ≈ 0.35. Steps
+%> 17-19: inside the green row, the class conditionals p(heads|green) = 1/19 ≈ 0.05, p(tails|green) = 18/19 ≈ 0.95.
+%> Steps 20-22: inside the tails column, the posteriors p(red|tails) = 15/33 ≈ 0.45, p(green|tails) = 18/33 ≈ 0.55.
+%> Steps 23-25: inside the heads column, p(red|heads) = 17/18 ≈ 0.94, p(green|heads) = 1/18 ≈ 0.06.
+%>
+%> Rule to take away: conditioning means restricting to one row or column and dividing by its sum. The images use
+%> decimal commas.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
-\vspace{-.52cm}
+	\demolink{02_bayes_classifier}{count-table}
   \begin{figure}
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{!}{.66\textheight}{
       \alt<25->{
         \includegraphics[width=.85\linewidth]{\pngdir/condProb/Folie25.\png}
       }{\alt<24>{
@@ -124,6 +201,11 @@
 
 \end{frame}
 
+%> Key point: Bayes' rule -- the joint density can be factorized in two ways.
+%>
+%> Step 1 shows the joint p(x, y). Step 2: joint = prior times class conditional, p(y) p(x|y). Step 3: joint =
+%> evidence times posterior, p(x) p(y|x). Check with the coins: 32/51 · 17/32 = 17/51 = 18/51 · 17/18. Equating both
+%> factorizations gives the posterior on the next slide.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
 
@@ -137,6 +219,11 @@
 \end{frame}
 
 
+%> Key point: the posterior can be computed from priors and class conditionals alone.
+%>
+%> Step by step: first divide the joint by the evidence, p(y|x) = p(y) p(x|y) / p(x). Next, write the evidence as the
+%> sum of the joint over all classes y'. Finally factorize each joint again as p(y') p(x|y'). The summation index y'
+%> is a different symbol from y on purpose: y is the class whose posterior we want, y' runs over all classes.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
 
@@ -151,6 +238,11 @@
 \end{frame}
 
 
+%> Key point: the evidence is a marginal of the joint.
+%>
+%> p(x) = sum over y of p(y) p(x|y): we get p(x) by marginalizing the joint over y. Likewise p(y) = integral of p(x,
+%> y) over x. The red remark: y is discrete, so we sum; x is a continuous random vector, so we integrate. In the coin
+%> example both were discrete, so we summed rows and columns.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
 
@@ -172,8 +264,280 @@
 \end{frame}
 
 
+%> Key point: a picture of Bayes' rule -- the evidence is the stack, the posterior is each class's share of the stack.
+%>
+%> Setting (right): p(y = 1) = 0.7 with N(x; -1, 1), p(y = 2) = 0.3 with N(x; 1.5, 1) -- the same densities as on the
+%> later slide "The Decision Rule in Pictures". Top plot: the blue area is p(y = 1) p(x|y = 1), the orange area p(y =
+%> 2) p(x|y = 2) stacked on top; the black outline is the evidence p(x). Bottom plot: every column rescaled to height
+%> 1, which gives the posteriors.
+%>
+%> Step 2: evidence = total height, at x = 0: 0.169 + 0.039 = 0.208. Step 3: posterior = share of the column, p(y =
+%> 1|x = 0) = 0.169/0.208 = 0.81. Step 4: dividing by p(x) never changes which class is larger -- the boundary at x =
+%> 0.589 (dashed) is the same in both plots, and there the posterior is 0.5.
+\begin{frame}[t]
+	\frametitle{Bayes Rule as Stacking}
+	\demolink{02_bayes_classifier}{bayes-rule}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.55\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6.8cm, height=3.4cm, axis lines=left, xmin=-4, xmax=4.5, ymin=0, ymax=0.32,
+						xtick=\empty, ytick=\empty, clip=false, samples=121]
+					\addplot[draw=none, fill=PhilOrange!40, domain=-4:4.5]
+						{0.7*exp(-(x+1)^2/2)/2.5066 + 0.3*exp(-(x-1.5)^2/2)/2.5066} \closedcycle;
+					\addplot[draw=none, fill=BaseColor!40, domain=-4:4.5] {0.7*exp(-(x+1)^2/2)/2.5066} \closedcycle;
+					\addplot[thick, BaseColor, domain=-4:4.5] {0.7*exp(-(x+1)^2/2)/2.5066};
+					\addplot[very thick, black, domain=-4:4.5]
+						{0.7*exp(-(x+1)^2/2)/2.5066 + 0.3*exp(-(x-1.5)^2/2)/2.5066};
+					% probe at x = 0: 0.1694 (class 1) + 0.0389 (class 2) = 0.2083
+					\draw[very thick, FAUBlue] (axis cs:0,0) -- (axis cs:0,0.1694);
+					\draw[very thick, PhilOrange] (axis cs:0,0.1694) -- (axis cs:0,0.2083);
+					\draw[dashed] (axis cs:0.589,0) -- (axis cs:0.589,0.17);
+					\node[font=\tiny, anchor=south west] at (axis cs:0.15,0.23) {$p(x{=}0) = 0.208$};
+					\node[font=\tiny] at (axis cs:-2.9,0.27) {evidence $p(x)$};
+					\node[font=\tiny, FAUBlue] at (axis cs:-1.4,0.07) {$p(y{=}1)\,p(x|y{=}1)$};
+					\node[font=\tiny, PhilOrange, anchor=west] at (axis cs:2.6,0.09) {$p(y{=}2)\,p(x|y{=}2)$};
+				\end{axis}
+			\end{tikzpicture}\\[-.1cm]
+			\begin{tikzpicture}
+				\begin{axis}[width=6.8cm, height=3.0cm, axis lines=left, xmin=-4, xmax=4.5, ymin=0, ymax=1.05,
+						xtick={0}, ytick={0,0.5,1}, tick label style={font=\tiny}, xlabel={$x$},
+						xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=121]
+					\addplot[draw=none, fill=PhilOrange!40, domain=-4:4.5] {1} \closedcycle;
+					\addplot[draw=none, fill=BaseColor!40, domain=-4:4.5] {1/(1+3/7*exp(2.5*x-0.625))} \closedcycle;
+					\addplot[thick, BaseColor, domain=-4:4.5] {1/(1+3/7*exp(2.5*x-0.625))};
+					\draw[very thick, FAUBlue] (axis cs:0,0) -- (axis cs:0,0.813);
+					\draw[very thick, PhilOrange] (axis cs:0,0.813) -- (axis cs:0,1);
+					\draw[dashed] (axis cs:0.589,0) -- (axis cs:0.589,1);
+					\draw[gray] (axis cs:-4,0.5) -- (axis cs:4.5,0.5);
+					\node[font=\tiny, anchor=east] at (axis cs:-0.05,0.65) {$0.81$};
+					\node[font=\tiny, BaseColor] at (axis cs:-2.5,0.3) {$p(y{=}1|x)$};
+					\node[font=\tiny, PhilOrange] at (axis cs:2.8,0.7) {$p(y{=}2|x)$};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.43\textwidth}
+			\small
+			\vspace{.3cm}
+			Same densities as in the decision-rule picture: $p(y{=}1) = 0.7$, $\mathcal{N}(x;-1,1)$ vs.\
+			$p(y{=}2) = 0.3$, $\mathcal{N}(x;1.5,1)$
+			\begin{itemize}
+				\item<2-> \structure{Evidence} = total height of the stack (sum over classes)
+				\item<3-> \structure{Posterior} = share of the column: at $x=0$, $p(y{=}1|x) = \frac{0.169}{0.208} = 0.81$
+				\item<4-> Dividing by $p(x)$ rescales every column to height 1 -- it never changes which class is
+				      larger (boundary $x = 0.589$ in both plots)
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: the Bayes decision on the coin table, and the error that remains.
+%>
+%> Table: rows are the coins (the class y), columns the outcome (the feature x). Bayes' rule reproduces the posterior
+%> read from the table: p(red|heads) = (32/51 · 17/32) / (18/51) = 17/18. Step 2, decision by the largest posterior:
+%> heads gives red (17/18 vs 1/18), tails gives green (18/33 vs 15/33). Step 3, remaining errors: the 1 green heads
+%> (decided red) plus the 15 red tails (decided green), 16/51 ≈ 31 percent. No rule based on x alone can do better on
+%> this table -- this is its Bayes error.
+\begin{frame}
+	\frametitle{Bayes Rule at Work: Coins}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.38\textwidth}
+			\centering
+			\renewcommand{\arraystretch}{1.2}
+			\begin{tabular}{@{}l|cc|c@{}}
+				& Heads & Tails & Sum \\ \hline
+				\textcolor{red!75!black}{Red} & 17 & 15 & 32 \\
+				\textcolor{green!50!black}{Green} & 1 & 18 & 19 \\ \hline
+				Sum & 18 & 33 & 51
+			\end{tabular}\\[.3cm]
+			{\footnotesize class $y$ = coin, feature $x$ = outcome}
+		\end{column}
+		\begin{column}{.6\textwidth}
+			\structure{Bayes rule} reproduces the posterior from the table:
+			\begin{displaymath}
+				p(\text{red}|\text{heads}) = \frac{p(\text{red})\, p(\text{heads}|\text{red})}{p(\text{heads})}
+				= \frac{\frac{32}{51}\cdot\frac{17}{32}}{\frac{18}{51}} = \frac{17}{18}
+			\end{displaymath}
+			\pause
+			\structure{Decision} (largest posterior):
+			\begin{itemize}
+				\item heads: red ($\frac{17}{18}$) vs.\ green ($\frac{1}{18}$) $\Rightarrow$ \textcolor{red!75!black}{red}
+				\item tails: red ($\frac{15}{33}$) vs.\ green ($\frac{18}{33}$) $\Rightarrow$ \textcolor{green!50!black}{green}
+			\end{itemize}
+			\pause
+			\structure{Errors} that remain: $\frac{1 + 15}{51} \approx 31\,\%$ \\
+			{\footnotesize No rule based on $x$ alone can do better on this table.}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 5-6 min for all three parts; recommended, the base-rate fallacy is a classic
+%> misconception): why a positive test with 80 percent sensitivity does not mean 80 percent chance of being ill.
+%>
+%> Classes ill/healthy, feature x = test result pos/neg; it is classifier B from the Introduction. Prior p(ill) =
+%> 10/1000 = 0.01, sensitivity p(pos|ill) = 0.8, false alarm rate p(pos|healthy) = 50/990 ≈ 0.05. Ask the audience
+%> before going on: your test is positive, how likely are you ill? Most people answer 80 percent.
+%>
+%> Tree: 1000 patients, 10 ill (8 positive, 2 negative), 990 healthy (50 positive, 940 negative). Of all 58 positives,
+%> only 8 are ill. Step 2 reveals the idea: count people instead of percentages.
+\begin{frame}[t,geekbreak]{\geekbreak}{Base rates (1/3) A test finds 80\,\% of the ill}
+   \demolink{02_bayes_classifier}{base-rate}
+
+	% classifier B of the Introduction: 1000 patients, 10 ill (8 positive, 2 negative), 990 healthy (50 positive, 940 negative)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.55\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Why here:} Bayes rule turns $p(\vec x|y)$ into $p(y|\vec x)$ -- in medicine, intuition
+				      gets this step badly wrong
+				\item Class $y\in\{\text{ill},\text{healthy}\}$, feature $x\in\{\text{pos},\text{neg}\}$ (test result).
+				      Classifier B of the \emph{Introduction}:
+				\item prior $p(\text{ill}) = \frac{10}{1000} = 0.01$; sensitivity $p(\text{pos}|\text{ill}) = 0.8$;
+				      false-alarm rate $p(\text{pos}|\text{healthy}) = \frac{50}{990} \approx 0.05$
+				\item Question: your test is positive -- how likely are you ill? Most people answer
+				      ``$80\,\%$''
+			\end{itemize}
+		\end{column}
+		\begin{column}{.43\textwidth}
+			\centering
+			\begin{tikzpicture}[font=\scriptsize, >=stealth, level distance=1.05cm,
+					n/.style={draw, rounded corners=2pt, fill=white, inner sep=2pt, align=center},
+					level 1/.style={sibling distance=2.9cm}, level 2/.style={sibling distance=1.4cm}]
+				\node[n] {1000 patients}
+				child {node[n, draw=BaseColor] {10 ill}
+						child {node[n, fill=BaseColor!30] {8 pos} edge from parent node[left, font=\tiny] {$0.8$}}
+						child {node[n] {2 neg}}
+						edge from parent node[left, font=\tiny] {$0.01$}}
+				child {node[n, draw=PhilOrange] {990 healthy}
+						child {node[n, fill=PhilOrange!40] {50 pos} edge from parent node[left, font=\tiny] {$0.05$}}
+						child {node[n] {940 neg}}
+						edge from parent node[right, font=\tiny] {$0.99$}};
+			\end{tikzpicture}\\[.15cm]
+			{\scriptsize all positives: $8 + 50 = 58$ -- only $8$ of them are ill}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} count people instead of percentages -- the rare class is swamped by the false alarms
+		of the frequent one.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from part 1.
+%>
+%> Step 1, the evidence: p(pos) = 0.8 · 0.01 (ill and positive) + 0.0505 · 0.99 (healthy and positive) = 0.008 + 0.050
+%> = 0.058. Step 2, the posterior: p(ill|pos) = 0.008/0.058 ≈ 0.14. Step 3: this is exactly the precision 8/58 of
+%> classifier B -- precision is a posterior, recall is a class conditional (see "Which Cells Over Which Cells?").
+%>
+%> The bar: all 58 positives, 8 of them ill, i.e. 14 percent. The small print contrasts p(pos|ill) = 0.8 (row of the
+%> table) with p(ill|pos) = 0.14 (column). Step 2 reveals the idea: the prior connects the two.
+\begin{frame}[t,geekbreak]{\geekbreak}{Base rates (2/3) Bayes rule gives the precision}
+
+	% p(pos) = 0.8 * 0.01 + (50/990) * 0.99 = 0.008 + 0.050 = 0.058; p(ill|pos) = 8/58 = 0.138
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.6\textwidth}
+			\small
+			\begin{enumerate}
+				\item \structure{Evidence} -- how often is a test positive at all?
+				      \begin{displaymath}
+					      p(\text{pos}) = \underbrace{0.8\cdot 0.01}_{\text{ill and pos}} +
+					      \underbrace{0.0505\cdot 0.99}_{\text{healthy and pos}} = 0.008 + 0.050 = 0.058
+				      \end{displaymath}
+				\item \structure{Posterior} -- the share of the ill among all positives:
+				      \begin{displaymath}
+					      p(\text{ill}|\text{pos}) = \frac{p(\text{ill})\,p(\text{pos}|\text{ill})}{p(\text{pos})}
+					      = \frac{0.008}{0.058} = 0.14
+				      \end{displaymath}
+				\item This is exactly the precision $\frac{8}{58}$ of classifier B: precision is a
+				      \structure{posterior}, recall a \structure{class conditional} (see \emph{Which Cells Over Which
+				      Cells?} in the \emph{Introduction})
+			\end{enumerate}
+		\end{column}
+		\begin{column}{.38\textwidth}
+			\centering
+			\begin{tikzpicture}[font=\scriptsize]
+				% 58 positive decisions: 8 ill | 50 healthy, 0.08 cm per patient
+				\fill[BaseColor] (0,0) rectangle (.64,.5);
+				\fill[PhilOrange!60] (.64,0) rectangle (4.64,.5);
+				\draw (0,0) rectangle (4.64,.5);
+				\node[white, font=\tiny] at (.32,.25) {8};
+				\node at (2.64,.25) {50 healthy};
+				\draw[decorate, decoration={brace, amplitude=4pt}] (0,.6) -- (4.64,.6)
+					node[midway, above=4pt] {all 58 positives};
+				\draw[decorate, decoration={brace, amplitude=3pt, mirror}] (0,-.1) -- (.64,-.1)
+					node[midway, below=3pt, align=center, BaseColor] {8 ill\\$= 14\,\%$};
+			\end{tikzpicture}\\[.3cm]
+			{\scriptsize $p(\text{pos}|\text{ill}) = 0.8$: share of the ill that test positive (row of the table)\\[.1cm]
+				$p(\text{ill}|\text{pos}) = 0.14$: share of the positives that are ill (column)}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} $p(\text{pos}|\text{ill})$ and $p(\text{ill}|\text{pos})$ answer different
+		questions -- the prior connects them.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from part 2.
+%>
+%> Keep the test fixed (sensitivity 0.8, false alarm rate 0.05) and change only the prior π = p(ill). Plot: p(ill|pos)
+%> over π on a logarithmic axis. Screening of everybody, π = 1 percent: 0.14. Specialist clinic, π = 50 percent: 0.8 /
+%> (0.8 + 0.0505) ≈ 0.94. Same ROC point, totally different meaning: the ROC curve is prior-independent, precision is
+%> not.
+%>
+%> Gray footnote: Bayes' essay was published posthumously in 1763 by Richard Price; Laplace found the rule
+%> independently in 1774. Step 2 reveals the PR lesson: never read p(x|y) as p(y|x).
+\begin{frame}[t,geekbreak]{\geekbreak}{Base rates (3/3) Same test, different prior}
+
+	% p(ill|pos) = 0.8 pi / (0.8 pi + (50/990)(1 - pi)), pi on a log grid (numpy);
+	% pi = 0.01 -> 0.138, 0.1 -> 0.638, 0.5 -> 0.941
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.54\textwidth}
+			\small
+			\begin{itemize}
+				\item Keep the test (sensitivity $0.8$, false-alarm rate $0.05$), change only the prior
+				      $\pi = p(\text{ill})$:
+				\item Screening of everybody, $\pi = 1\,\%$: a positive is ill with $14\,\%$
+				\item Specialist clinic, $\pi = 50\,\%$: $p(\text{ill}|\text{pos}) = \frac{0.8}{0.8 + 0.0505}\approx 0.94$
+				\item Same ROC point, totally different meaning -- the ROC curve is prior-independent, precision is not
+			\end{itemize}
+			{\scriptsize\color{gray} Bayes' essay was published posthumously in 1763 by Richard Price; Laplace found
+				the rule independently (1774).}
+		\end{column}
+		\begin{column}{.44\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{semilogxaxis}[width=6.2cm, height=4.6cm, xmin=0.001, xmax=1, ymin=0, ymax=1.05,
+						xlabel={\scriptsize prior $\pi = p(\text{ill})$}, ylabel={\scriptsize $p(\text{ill}|\text{pos})$},
+						ytick={0,0.5,1}, tick label style={font=\tiny}, xlabel style={yshift=4pt},
+						ylabel style={yshift=-6pt}, clip=false]
+					\addplot[BaseColor, thick, smooth] coordinates {(0.0010,0.016) (0.0016,0.025) (0.0025,0.038)
+						(0.0040,0.060) (0.0063,0.091) (0.0100,0.138) (0.0158,0.203) (0.0251,0.290) (0.0398,0.396)
+						(0.0631,0.516) (0.1000,0.638) (0.1585,0.749) (0.2512,0.842) (0.3981,0.913) (0.6310,0.964)
+						(1.0000,1.000)};
+					\addplot[gray, dashed, domain=0.001:1] {0.8};
+					\addplot[only marks, mark=*, mark size=1.6pt, PhilOrange] coordinates {(0.01,0.138) (0.5,0.941)};
+					\node[font=\tiny, anchor=west] at (axis cs:0.012,0.12) {screening: $0.14$};
+					\node[font=\tiny, anchor=north east] at (axis cs:0.45,0.93) {clinic: $0.94$};
+					\node[font=\tiny, gray, anchor=south west] at (axis cs:0.0011,0.8) {sensitivity $0.8$};
+				\end{semilogxaxis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} a classifier output is only as meaningful as the prior it is combined with --
+		never read $p(\vec x|y)$ as $p(y|\vec x)$.}
+\end{frame}
+
+
 \input{nextTime.tex}
 
+%> Key point: the Bayesian decision rule -- decide for the class with the largest posterior.
+%>
+%> (If a lecture starts here, recap Bayes' rule first.) Steps: 1, y* = argmax over y of p(y|x). 2, insert Bayes' rule.
+%> 3, drop p(x): it does not depend on y, so it does not change the argmax. 4, what remains is p(y) p(x|y). 5, take
+%> the logarithm: it is monotone, so the argmax stays the same, and products become sums (numerically more stable):
+%> log p(y) + log p(x|y).
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
 
@@ -188,6 +552,66 @@
 \end{frame}
 
 
+%> Key point: decide for the larger curve p(y) p(x|y); the gray overlap is the unavoidable Bayes error.
+%>
+%> Same two classes as before: blue p(y = 1) p(x|y = 1) with prior 0.7, orange p(y = 2) p(x|y = 2) with prior 0.3. The
+%> solid black line at x ≈ 0.59 is the decision boundary for these priors; the dashed gray line at x = 0.25 is the
+%> boundary for equal priors. Left of the boundary decide y* = 1, right y* = 2.
+%>
+%> Bullets, one per step: 1, the boundary lies where both posteriors are 0.5. 2, dividing by the evidence scales all
+%> classes equally, same argmax. 3, the prior enters as the additive term log p(y), so the frequent class 1 shifts the
+%> boundary towards the rarer class 2 (from 0.25 to 0.59). 4, where classes overlap, errors are unavoidable even for
+%> the optimal rule -- the gray area, about 9.4 percent here (computed in the Geek Break at the end of the chapter).
+\begin{frame}
+	\frametitle{The Decision Rule in Pictures}
+	\demolink{02_bayes_classifier}{decision-rule}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.5\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6.6cm, height=4.4cm, axis lines=left, xmin=-4, xmax=4.5, ymin=0, ymax=0.33,
+						xtick=\empty, ytick=\empty, xlabel={$x$},
+						xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=121]
+					% Bayes error: area under the smaller of the two curves
+					\addplot[draw=none, fill=gray!35, domain=-4:0.589] {0.3*exp(-(x-1.5)^2/2)/2.5066} \closedcycle;
+					\addplot[draw=none, fill=gray!35, domain=0.589:4.5] {0.7*exp(-(x+1)^2/2)/2.5066} \closedcycle;
+					\addplot[very thick, BaseColor, domain=-4:4.5] {0.7*exp(-(x+1)^2/2)/2.5066};
+					\addplot[very thick, PhilOrange, domain=-4:4.5] {0.3*exp(-(x-1.5)^2/2)/2.5066};
+					\draw[thick] (axis cs:0.589,0) -- (axis cs:0.589,0.3);
+					\draw[thick, dashed, gray] (axis cs:0.25,0) -- (axis cs:0.25,0.22);
+					\node[font=\tiny, BaseColor] at (axis cs:-2.6,0.27) {$p(y{=}1)\,p(x|y{=}1)$};
+					\node[font=\tiny, PhilOrange] at (axis cs:3.0,0.17) {$p(y{=}2)\,p(x|y{=}2)$};
+					\node[font=\tiny, anchor=east, BaseColor] at (axis cs:0.5,0.31) {$\leftarrow y^*{=}1$};
+					\node[font=\tiny, anchor=west, PhilOrange] at (axis cs:0.7,0.31) {$y^*{=}2\rightarrow$};
+					\node[font=\tiny, gray, anchor=north east] at (axis cs:0.3,0) {equal priors};
+					\node[font=\tiny, anchor=north west] at (axis cs:0.6,0) {$p(y{=}1){=}0.7$};
+				\end{axis}
+			\end{tikzpicture}\\
+			{\scriptsize gray area: error probability of the optimal rule (\structure{Bayes error})}
+		\end{column}
+		\begin{column}{.48\textwidth}
+			\begin{itemize}
+				\item Decide for the larger curve; the \structure{decision boundary} lies where
+				      $p(y{=}1|x) = p(y{=}2|x) = 0.5$
+				\pause
+				\item Dividing by the evidence $p(x)$ scales all classes equally $\Rightarrow$ same $\argmax$
+				\pause
+				\item The prior is an additive term $\log p(y)$: a frequent class \structure{shifts} the boundary
+				      towards the rarer one
+				\pause
+				\item Overlapping classes $\Rightarrow$ errors are unavoidable, even for the optimal rule
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: designing a classifier means finding a good model of the posterior p(y|x).
+%>
+%> Simple schemes use feature vectors of fixed dimension d, but the feature space X need not be a subset of R^d:
+%> features can have varying dimension, or be sequences or sets -- e.g. speech signals of different length, or samples
+%> with missing features. The Bayes rule still applies; only the models get harder.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
 
@@ -198,13 +622,26 @@
 		      for the posterior $p(y|\vec x)$. \\[.3cm]
 		\item Feature vectors $\vec x$ usually have fixed dimensions $d$ in simple classification schemes, \\[.3cm]
 		\item but ${\mathcal{X}}$ is not necessarily a subset of $\mathbb{R}^d$: \\
-		      features of varying dimension, sequences and sets of features
+		      features of varying dimension, sequences and sets of features \\
+		      (e.\,g.\ speech signals of different length, samples with missing features)
 	\end{itemize}
 \end{frame}
 
 
+%> Key point: two ways to get the posterior -- generative or discriminative modeling.
+%>
+%> Step 1: generative modeling estimates p(y) and p(x|y) and applies Bayes' rule; discriminative modeling estimates
+%> p(y|x) directly. Step 2 reveals the figure and bullets: left, generative -- one density model per class (the
+%> contour ellipses), i.e. learn what each class looks like (e.g. Gaussian classifier, naive Bayes). Right,
+%> discriminative -- only the boundary line is learned (e.g. logistic regression). Both yield p(y|x), so the Bayes
+%> decision rule works with either.
+%>
+%> Likely question: which is better? Generative models need assumptions about the whole data distribution but can,
+%> e.g., handle missing features; discriminative models spend all parameters on the boundary. This returns with
+%> logistic regression.
 \begin{frame}
 	\frametitle{Bayesian Classifier \cont}
+	\demolink{02_bayes_classifier}{generative-discriminative}
 
 	\begin{itemize}
 		\item \structure{Generative modeling:} \\
@@ -212,11 +649,52 @@
 		\item \structure{Discriminative modeling:} \\
 		      straight modeling and estimation of $p(y|\vec x)$.
 	\end{itemize}
+	\pause
+	\vspace{.2cm}
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.52\textwidth}
+			\centering
+			\begin{tikzpicture}[scale=.5, c1/.style={circle,fill=BaseColor,inner sep=1.3pt},
+					c2/.style={rectangle,fill=PhilOrange,inner sep=1.5pt}]
+				\foreach \ox/\lab in {0/generative, 6.4/discriminative} {
+					\begin{scope}[xshift=\ox cm]
+						\draw[->] (-.2,0) -- (5.2,0) node[below left,font=\tiny]{$x_1$};
+						\draw[->] (0,-.2) -- (0,4.2) node[below left,font=\tiny]{$x_2$};
+						\foreach \x/\y in {1.0/1.0, 1.5/1.6, 0.8/2.0, 1.9/0.9, 1.3/2.6, 2.2/1.7, 0.7/1.4, 1.8/2.2}
+						\node[c1] at (\x,\y) {};
+						\foreach \x/\y in {3.3/2.4, 3.9/3.0, 3.0/3.3, 4.2/2.2, 3.6/3.7, 4.4/3.4, 2.9/2.7, 3.8/2.6}
+						\node[c2] at (\x,\y) {};
+						\node[font=\scriptsize] at (2.5,-.6) {\lab};
+					\end{scope}}
+				% generative: one density model per class
+				\draw[BaseColor, thick] (1.45,1.75) ellipse (1.05 and 1.25);
+				\draw[BaseColor, thin] (1.45,1.75) ellipse (.55 and .65);
+				\draw[PhilOrange, thick, rotate around={-20:(3.65,2.95)}] (3.65,2.95) ellipse (1.15 and 1.0);
+				\draw[PhilOrange, thin, rotate around={-20:(3.65,2.95)}] (3.65,2.95) ellipse (.6 and .5);
+				% discriminative: only the boundary
+				\draw[very thick] (6.4+1.3,4.0) -- (6.4+3.6,0.2);
+			\end{tikzpicture}
+		\end{column}
+		\begin{column}{.46\textwidth}
+			\small
+			\begin{itemize}
+				\item Generative: learn what each class ``looks like'', then apply Bayes rule
+				      (e.\,g.\ Gaussian classifier, na\"ive Bayes)
+				\item Discriminative: learn only the boundary (e.\,g.\ logistic regression)
+				\item Both yield $p(y|\vec x)$ -- the Bayesian decision rule works with either
+			\end{itemize}
+		\end{column}
+	\end{columns}
 \end{frame}
 
 
 \subsection{Optimality of the Bayesian Classifier}
 
+%> Key point: the definition of a loss function and of the (0,1)-loss.
+%>
+%> l(y_1, y_2) is the loss when a feature vector of true class y_2 is assigned to class y_1 -- first argument the
+%> decision, second the truth. The (0,1)-loss is 0 for a correct decision and 1 otherwise, i.e. it simply counts
+%> errors. Pitfall: keep the argument order in mind, it matters for unequal costs later.
 \begin{frame}
 	\frametitle{Optimality of the Bayesian Classifier}
 
@@ -235,32 +713,83 @@
 \end{frame}
 
 
+%> Key point: the average loss AL(x, y) is the expected loss of deciding y for a given x.
+%>
+%> Step 1: AL(x, y) = sum over y' of l(y, y') p(y'|x). Step 2: y is the class we decide for, y' the true class, which
+%> is unknown, so each possible true class is weighted with its posterior; this is also called the conditional risk.
+%> Step 3, example with (0,1)-loss and posteriors apple 0.6, pear 0.3, banana 0.1: deciding apple costs 0.3 + 0.1 =
+%> 0.4, pear 0.6 + 0.1 = 0.7, banana 0.6 + 0.3 = 0.9. The minimum is apple -- the class with the highest posterior.
+%> The next slide shows that this is no coincidence.
 \begin{frame}
 	\frametitle{Optimality of the Bayesian Classifier \cont}
+	\demolink{02_bayes_classifier}{average-loss}
 
-	The \structure{best (or optimal) decision rule} according to classification loss minimizes the average loss L:
+	The \structure{best (or optimal) decision rule} according to classification loss minimizes the average loss $\mathsf{AL}$:
 
 	\begin{eqnarray*}
 		\mathsf{AL}(\vec x , y) &=& \sum\limits_{y'}l(y,y')p(y'|\vec x)
 	\end{eqnarray*}
-
+	\pause
+	\begin{itemize}
+		\item $y$: the class we \structure{decide} for; $y'$: the \structure{true} class, which is unknown
+		      $\Rightarrow$ weight each possible true class with its posterior
+		\item $\mathsf{AL}$ is the \structure{expected loss} of deciding $y$, given $\vec x$
+		      (also called \structure{conditional risk})
+	\end{itemize}
+	\pause
+	\vspace{.2cm}
+	\structure{Example:} $p(\text{apple}|\vec x)=0.6$, $p(\text{pear}|\vec x)=0.3$, $p(\text{banana}|\vec x)=0.1$,
+	$(0,1)$-loss:
+	\begin{center}
+		\renewcommand{\arraystretch}{1.2}
+		\begin{tabular}{@{}l|ccc@{}}
+			decide $y$ & apple & pear & banana \\ \hline
+			$\mathsf{AL}(\vec x, y)$ & $0.3+0.1=\alert{0.4}$ & $0.6+0.1=0.7$ & $0.6+0.3=0.9$
+		\end{tabular}
+	\end{center}
 \end{frame}
 
 
+%> Key point: with the (0,1)-loss, minimizing the average loss is the same as maximizing the posterior.
+%>
+%> Each step adds one line: argmin of AL; insert the definition; with the (0,1)-loss the term y' = y costs nothing and
+%> all others cost 1, so only the sum of the other posteriors remains; that sum is 1 - p(y|x); minimizing 1 - p(y|x)
+%> means maximizing p(y|x). The last step reveals the right column: the minimum, 1 minus the largest posterior, is the
+%> probability of error at x; minimizing it for every x also minimizes the overall error rate (the average over p(x)).
 \begin{frame}
 	\frametitle{Optimality of the Bayesian Classifier \cont}
 
 	Using the $(0,1)$-loss function, the class decision is based on:
 
+	\begin{columns}[T,onlytextwidth]
+	\begin{column}{.55\textwidth}
 	\begin{eqnarray*}
 		y^* &=& \argmin\limits_{y} \mathsf{AL}(\vec x, y)\\
 		\pause  &=& \argmin\limits_{y} \sum\limits_{y'} l(y,y') \cdot p(y'|\vec x)\\
-		%           \pause  &=& \argmin\limits_{y} (1-p(y|\vec x))\\
-		\pause  &=& \argmax\limits_{y} p(y|\vec x)\\
+		\pause  &=& \argmin\limits_{y} \sum\limits_{y'\neq y} p(y'|\vec x)\\
+		\pause  &=& \argmin\limits_{y} \bigl(1-p(y|\vec x)\bigr)\\
+		\pause  &=& \argmax\limits_{y} p(y|\vec x)
 	\end{eqnarray*}
+	\end{column}
+	\begin{column}{.43\textwidth}
+	\pause
+	\vspace{.5cm}
+	\begin{itemize}
+		\item The term with $y'=y$ costs nothing; the other posteriors sum up to $1-p(y|\vec x)$
+		\item The minimum $1-\max_y p(y|\vec x)$ is the probability of error at $\vec x$;
+		      minimizing it for every $\vec x$ also minimizes the overall error rate
+	\end{itemize}
+	\end{column}
+	\end{columns}
 \end{frame}
 
 
+%> Key point: the Bayes classifier is optimal with respect to the (0,1)-loss.
+%>
+%> The optimal classifier for the (0,1)-loss applies the Bayesian decision rule, and it is called the Bayesian
+%> classifier. Warning sign: the (0,1)-loss is not convex and not differentiable -- this is why we cannot train with
+%> it directly (two slides ahead). Also stress: "optimal" assumes we know the true posteriors; the Geek Break at the
+%> end shows what happens when we only have estimates.
 \begin{frame}
 	\frametitle{Optimality of the Bayesian Classifier \cont}
 
@@ -272,12 +801,241 @@
 	\end{itemize}
 	\spread
 
-	\vorsicht The loss function is {\bf NOT} convex. \vfill
+	\vorsicht The $(0,1)$-loss function is {\bf NOT} convex (and not differentiable). \vfill
+\end{frame}
+
+
+%> Key point: with unequal costs the posterior is compared to a threshold θ other than 0.5.
+%>
+%> Two classes with zero loss for correct decisions: AL(x, 1) = l(1, 2) p(y = 2|x) and AL(x, 2) = l(2, 1) p(y = 1|x).
+%> Deciding 1 is better if l(1, 2) (1 - p(y = 1|x)) < l(2, 1) p(y = 1|x), i.e. if p(y = 1|x) > l(1, 2) / (l(1, 2) +
+%> l(2, 1)) = θ. With the (0,1)-loss θ = 1/2, so the argmax rule is the special case of equal costs.
+%>
+%> Plot (equal priors, N(-1, 1) vs N(1.5, 1)): the blue curve is the posterior of class 1. With θ = 0.5 the boundary
+%> is at x = 0.25. If missing class 1 costs four times more (l(2, 1) = 4, l(1, 2) = 1), θ = 0.2 and the boundary moves
+%> to x = (0.625 + ln 4)/2.5 ≈ 0.81; in the green band the decision flips to class 1. Costs act like priors. The
+%> qualitative version was the Geek Break "Which mistake is worse?" in the Introduction.
+\begin{frame}[t]
+	\frametitle{Unequal Costs Move the Threshold}
+	\demolink{02_bayes_classifier}{costs}
+
+	Two classes, $l(y,y) = 0$: \quad $\mathsf{AL}(x,1) = l(1,2)\,p(y{=}2|x)$, \quad
+	$\mathsf{AL}(x,2) = l(2,1)\,p(y{=}1|x)$
+	\begin{displaymath}
+		\Rightarrow\quad \text{decide } y=1 \iff p(y{=}1|x) > \frac{l(1,2)}{l(1,2)+l(2,1)} =: \theta
+	\end{displaymath}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.5\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6.4cm, height=4.0cm, axis lines=left, xmin=-3, xmax=3.5, ymin=0, ymax=1.05,
+						xtick={0.25,0.805}, xticklabels={$0.25$,$0.81$}, ytick={0,0.2,0.5,1},
+						tick label style={font=\tiny}, xlabel={$x$},
+						xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=121]
+					\fill[NatGreen!20] (axis cs:0.25,0) rectangle (axis cs:0.805,1.05);
+					\addplot[thick, BaseColor, domain=-3:3.5] {1/(1+exp(2.5*x-0.625))};
+					\draw[gray] (axis cs:-3,0.5) -- (axis cs:3.5,0.5);
+					\draw[BaseColor, dashed, thick] (axis cs:-3,0.2) -- (axis cs:3.5,0.2);
+					\draw[gray, thin] (axis cs:0.25,0) -- (axis cs:0.25,1.05);
+					\draw[BaseColor, thin] (axis cs:0.805,0) -- (axis cs:0.805,1.05);
+					\node[font=\tiny, BaseColor, anchor=south west] at (axis cs:-2.9,0.75) {$p(y{=}1|x)$};
+					\node[font=\tiny, gray, anchor=south] at (axis cs:2.5,0.5) {$\theta = 0.5$};
+					\node[font=\tiny, BaseColor, anchor=south] at (axis cs:2.5,0.2) {$\theta = 0.2$};
+				\end{axis}
+			\end{tikzpicture}\\
+			{\tiny equal priors, $\mathcal{N}(x;-1,1)$ vs.\ $\mathcal{N}(x;1.5,1)$; shaded: decision flips to $y=1$}
+		\end{column}
+		\begin{column}{.48\textwidth}
+			\small
+			\begin{itemize}
+				\item $(0,1)$-loss: $\theta = \frac12$ -- the $\argmax$ rule is the special case of equal costs
+				\item Missing class 1 costs $4\times$ more ($l(2,1)=4$, $l(1,2)=1$): $\theta = 0.2$,
+				      boundary moves from $x=0.25$ to $x = \frac{0.625+\ln 4}{2.5} = 0.81$
+				\item Costs act like priors: $\theta$ moves exactly like a prior ratio would
+				\item {\footnotesize\color{gray}(qualitative example: ``Which mistake is worse?'' in \emph{Introduction})}
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Key point: the (0,1)-loss cannot be optimized directly, so we use convex surrogate losses.
+%>
+%> Plot: labels y in {-1, +1}, classifier score f(x), margin m = y · f(x); m > 0 means correct, m < 0 wrong. The blue
+%> step is the (0,1)-loss: its gradient is zero almost everywhere and undefined at m = 0, so gradient descent gets no
+%> direction; minimizing the training error directly is a combinatorial problem, NP-hard in general even for linear
+%> classifiers.
+%>
+%> Step 2 adds the remedy: convex surrogate losses that upper-bound the step -- the logistic loss (orange, scaled so
+%> it equals 1 at m = 0) leads to logistic regression, the hinge loss max(0, 1 - m) (dashed) to support vector
+%> machines. The labels -1/+1 make this compact. Outlook: logistic loss in Logistic Regression II, hinge loss in SVMs,
+%> exponential loss in AdaBoost.
+\begin{frame}
+	\frametitle{The $(0,1)$-Loss in Practice}
+	\demolink{02_bayes_classifier}{surrogate-loss}
+
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.5\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6.6cm, height=4.6cm, axis lines=middle, xmin=-2.6, xmax=2.8, ymin=0, ymax=3.3,
+						xtick={-2,-1,1,2}, ytick={1,2,3}, tick label style={font=\tiny},
+						xlabel={$m = y\cdot f(\vec x)$}, ylabel={loss},
+						xlabel style={font=\scriptsize, anchor=north east, at={(1,0)}},
+						ylabel style={font=\scriptsize, anchor=south, at={(.48,1)}}, clip=false]
+					\addplot[very thick, BaseColor, const plot] coordinates {(-2.6,1) (0,1) (0,0) (2.8,0)};
+					\onslide<2->{
+						\addplot[thick, PhilOrange, domain=-2.2:2.8, samples=80] {ln(1+exp(-x))/ln(2)};
+						\addplot[thick, dashed, gray, domain=-2.2:2.8, samples=60] {max(0,1-x)};
+						\draw[thick, PhilOrange] (axis cs:1.0,2.9) -- (axis cs:1.4,2.9) node[right,font=\tiny]{logistic};
+						\draw[thick, dashed, gray] (axis cs:1.0,2.5) -- (axis cs:1.4,2.5) node[right,font=\tiny,black]{hinge};
+					}
+					\node[font=\tiny, BaseColor, anchor=south] at (axis cs:-1.4,1) {$(0,1)$};
+					\node[font=\tiny, anchor=north] at (axis cs:-1.2,-.25) {wrong};
+					\node[font=\tiny, anchor=north] at (axis cs:1.4,-.25) {correct};
+				\end{axis}
+			\end{tikzpicture}\\
+			{\scriptsize labels $y\in\{-1,+1\}$, classifier score $f(\vec x)$, margin $m$}
+		\end{column}
+		\begin{column}{.48\textwidth}
+			\begin{itemize}
+				\item $(0,1)$-loss is a step: its gradient is \structure{zero} almost everywhere and
+				      undefined at $m=0$ $\Rightarrow$ gradient descent gets no direction
+				\item Minimizing the training error directly is a combinatorial problem
+				      (NP-hard in general, even for linear classifiers)
+				\pause
+				\item Remedy: \structure{convex surrogate} losses that upper-bound the $(0,1)$-loss \\
+				      -- logistic loss $\rightarrow$ logistic regression \\
+				      -- hinge loss $\rightarrow$ support vector machines
+				\item $y\in\{-1,+1\}$ makes this compact: $y\cdot f(\vec x)>0$ means ``correct''
+				\item {\footnotesize\color{gray}(the logistic loss returns in \emph{Logistic Regression II}, the hinge loss in \emph{Support Vector Machines}, the exponential loss in \emph{AdaBoost})}
+			\end{itemize}
+		\end{column}
+	\end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 4-5 min for both parts; if short on time, at least show the punchline of part 2 as the
+%> chapter's take-home message).
+%>
+%> We proved the rule optimal, but it needs the true prior and class densities ("How many apples exist in the
+%> world?"). We can only estimate them from m training samples, never from the test data. Example from the same two
+%> classes as "The Decision Rule in Pictures": m = 10 samples (ticks at the bottom: 8 blue, 2 orange). Fitting a
+%> prior, a mean and a standard deviation per class gives the dashed curves. Class 2 got only 2 samples, so its fit is
+%> far too narrow; the decision boundary moves from the true 0.59 to 1.26, and a second boundary appears at 3.72
+%> (right of it the wide blue fit is larger again). The error of the fitted rule is 13.4 percent instead of 9.4
+%> percent.
+%>
+%> Step 2 reveals the idea: with estimated densities the Bayes rule is only as good as the estimates.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why other classifiers? (1/2) We only have samples}
+   \demolink{02_bayes_classifier}{estimation}
+
+	% true: p(y=1) = 0.7, N(x;-1,1); p(y=2) = 0.3, N(x;1.5,1) (as in "The Decision Rule in Pictures"),
+	% boundary 0.589, Bayes error 0.0936. m = 10 samples (numpy default_rng(2)): 8 of class 1, 2 of class 2;
+	% ML fit: p = 0.8, mu_1 = -1.06, sigma_1 = 0.65, mu_2 = 2.06, sigma_2 = 0.23 -> boundaries 1.26 and 3.72,
+	% true error of the fitted rule 0.134 (numerical integration)
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.5\textwidth}
+			\small
+			\begin{itemize}
+				\item \structure{Why here:} we proved the rule optimal -- but it needs the \structure{true} prior
+				      $p(y)$ and class densities $p(x|y)$. ``How many apples exist in the world?''
+				\item We can only \structure{estimate} them from $m$ training samples -- never from the test data
+				\item Example: $m = 10$ samples, fit a prior, a mean and a standard deviation per class
+				      (dashed). Class 2 got only 2 samples: its fit is far too narrow, and a second boundary appears
+				\item Error of the fitted rule: $13.4\,\%$ instead of $9.4\,\%$
+			\end{itemize}
+		\end{column}
+		\begin{column}{.48\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=7cm, height=4.8cm, axis lines=left, xmin=-4, xmax=4.5, ymin=-0.04, ymax=0.52,
+						xtick={-2,0,2,4}, ytick=\empty, tick label style={font=\tiny}, xlabel={$x$},
+						xlabel style={font=\scriptsize, at={(1,0)}, anchor=west}, clip=false, samples=161]
+					\addplot[thick, BaseColor, domain=-4:4.5] {0.7*exp(-(x+1)^2/2)/2.5066};
+					\addplot[thick, PhilOrange, domain=-4:4.5] {0.3*exp(-(x-1.5)^2/2)/2.5066};
+					\addplot[thick, dashed, BaseColor, domain=-4:4.5] {0.8*exp(-(x+1.062)^2/0.8335)/(0.6456*2.5066)};
+					\addplot[thick, dashed, PhilOrange, domain=0.8:3.3] {0.2*exp(-(x-2.057)^2/0.10243)/(0.2263*2.5066)};
+					\addplot[only marks, mark=|, mark size=3pt, BaseColor] coordinates {(-1.89,-0.02) (-1.79,-0.02)
+						(-1.61,-0.02) (-1.31,-0.02) (-0.87,-0.02) (-0.55,-0.02) (-0.45,-0.02) (-0.02,-0.02)};
+					\addplot[only marks, mark=|, mark size=3pt, PhilOrange] coordinates {(1.83,-0.02) (2.28,-0.02)};
+					\draw[gray, thick] (axis cs:0.589,0) -- (axis cs:0.589,0.42) node[above, font=\tiny] {true $0.59$};
+					\draw[black, thick, dashed] (axis cs:1.26,0) -- (axis cs:1.26,0.47) node[above, font=\tiny] {fit $1.26$};
+					\draw[black, thick, dashed] (axis cs:3.72,0) -- (axis cs:3.72,0.30) node[above, font=\tiny] {fit $3.72$};
+					\node[font=\tiny, anchor=west] at (axis cs:-4,0.48) {solid: true, dashed: fitted};
+				\end{axis}
+			\end{tikzpicture}\\
+			{\scriptsize curves: $p(y)\,p(x|y)$; ticks: the 10 training samples}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{Idea:} the Bayes rule with \emph{estimated} densities is no longer optimal -- it is only as
+		good as the estimates.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): continued from part 1.
+%>
+%> Error of a learned rule = Bayes error + estimation error. The Bayes error (gray) is the overlap of the classes, a
+%> lower bound even for the true rule. The estimation error (orange) is the price of imperfect estimates and shrinks
+%> with more data. The bar chart averages over 2000 training sets: m = 10 gives 13.9 percent, 30 gives 10.2, 100 gives
+%> 9.6, 1000 gives 9.4, with the Bayes error of 9.36 percent as the gray floor. (The 13.4 percent on part 1 was one
+%> particular training set; 13.9 is the average.) Last bullet: fewer parameters mean less estimation error but maybe a
+%> worse fit.
+%>
+%> Step 2 reveals the PR lesson: the optimal rule is known; the rest of the lecture is about estimating p(y|x) well
+%> from limited data.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why other classifiers? (2/2) Two kinds of error}
+
+	% same setting; fitted Gaussian rule, true error averaged over 2000 training sets per m (numpy default_rng(1),
+	% training sets with fewer than 2 samples in a class are redrawn): m = 10: 13.9 %, 30: 10.2 %, 100: 9.56 %,
+	% 1000: 9.38 %; Bayes error 9.36 %
+	\begin{columns}[T,onlytextwidth]
+		\begin{column}{.54\textwidth}
+			\small
+			\begin{itemize}
+				\item Error of a learned rule = \structure{Bayes error} + \structure{estimation error}
+				\item Bayes error: where the classes overlap, even the true rule errs (gray area in
+				      \emph{The Decision Rule in Pictures}) -- a lower bound
+				\item Estimation error: the price of imperfect estimates of $p(y)$ and $p(\vec x|y)$ -- it shrinks with
+				      more data (see also \emph{More data?} in the \emph{Introduction})
+				\item Fewer parameters $\Rightarrow$ less estimation error, but maybe a worse fit
+			\end{itemize}
+		\end{column}
+		\begin{column}{.44\textwidth}
+			\centering
+			\begin{tikzpicture}
+				\begin{axis}[width=6cm, height=4.6cm, ybar stacked, bar width=14pt, ymin=0, ymax=16,
+						symbolic x coords={10,30,100,1000}, xtick=data, xlabel={\scriptsize training samples $m$},
+						ylabel={\scriptsize test error in \%}, tick label style={font=\tiny},
+						xlabel style={yshift=4pt}, ylabel style={yshift=-6pt}, enlarge x limits=0.18,
+						legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none},
+						area legend]
+					\addplot[fill=gray!50, draw=none] coordinates {(10,9.36) (30,9.36) (100,9.36) (1000,9.36)};
+					\addplot[fill=PhilOrange, draw=none] coordinates {(10,4.59) (30,0.88) (100,0.20) (1000,0.02)};
+					\legend{Bayes error, estimation error}
+					\node[font=\tiny, anchor=south] at (axis cs:10,13.95) {$13.9$};
+					\node[font=\tiny, anchor=south] at (axis cs:30,10.24) {$10.2$};
+					\node[font=\tiny, anchor=south] at (axis cs:100,9.56) {$9.6$};
+					\node[font=\tiny, anchor=south] at (axis cs:1000,9.38) {$9.4$};
+				\end{axis}
+			\end{tikzpicture}
+		\end{column}
+	\end{columns}
+
+	\punchline{\textbf{PR lesson:} The optimal decision rule is known. Everything that follows in this lecture
+		is about one question: how to \emph{estimate} the posterior $p(y|\vec x)$ well from limited data.}
 \end{frame}
 
 
 \subsection{Lessons Learned}
 
+%> Key point: summary of the chapter; each step reveals one item.
+%>
+%> Recap briefly: the general structure of a classification system; supervised vs. unsupervised learning; the
+%> probability basics and Bayes' rule; the optimality of the Bayes classifier and the role of the loss function; the
+%> generative and the discriminative way to model the posterior. Ask the students to explain one item each in their
+%> own words.
 \begin{frame}
 	\frametitle{Lessons Learned}
 
@@ -294,6 +1052,9 @@
 
 \subsection{Further Readings}
 
+%> Key point: reading suggestions. Niemann's "Pattern Analysis" (1982) and "Klassifikation von Mustern" (1983), and
+%> Duda, Hart, Stork, "Pattern Classification" -- the Bayes decision theory chapter of Duda et al. matches this
+%> chapter well.
 \begin{frame}
 	\frametitle{Further Readings}
 

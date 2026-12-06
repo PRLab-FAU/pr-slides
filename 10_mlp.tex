@@ -1,13 +1,84 @@
+%> This chapter goes from the single perceptron to multi-layer perceptrons: topology and notation, why hidden layers
+%> are needed (XOR), activation functions, and the backpropagation algorithm, both per node and in matrix form,
+%> including vanishing gradients. It is the bridge from the classical linear classifiers to deep learning; details of
+%> training deep networks are left to the Deep Learning lecture.
 \section{Multi-Layer Perceptrons}
 
 \subsection{Physiological Motivation}
 
+%> Key point: artificial neural networks are loosely inspired by biological neurons.
+%>
+%> Point at the figure: the dendrites (the branches) collect signals from other cells, the cell body combines them, and
+%> if the excitation is strong enough the neuron fires an action potential along the axon, which passes the signal on
+%> at the synapses (magnified detail). Mapping to the model: synaptic strengths become weights, the summation becomes
+%> the net input, the firing threshold becomes the bias and activation function.
+%>
+%> Caveat for questions: the artificial neuron is a strong simplification (no spikes, no timing, no chemistry); the
+%> detailed physiology slides of earlier years were removed, so keep this short.
 \begin{frame}
   \frametitle{Physiological Motivation}
   
   \begin{center}
-    \includegraphics[width=.7\linewidth]{\pngdir/neuron.\png}
+    \includegraphics[width=.7\linewidth,height=.72\textheight,keepaspectratio]{\pngdir/neuron.\png}
   \end{center}
+\end{frame}
+
+
+%> Optional Geek Break (about 3 min; can be skipped entirely).
+%>
+%> Key point: neural networks had three waves, and each was limited by data and compute.
+%>
+%> Walk through the bullets: wave 1 starts with the perceptron (1958); Minsky and Papert (1969) show that one layer
+%> cannot do XOR and funding dries up. Wave 2 comes with backpropagation (1986); in the 1990s the convex support vector
+%> machine (1995) takes over. Wave 3 starts with AlexNet (2012): trained on two GPUs with 1.2 million ImageNet images.
+%>
+%> Plot: transistors per chip on a log scale following Moore's law, doubling every two years from the Intel 4004 (2300
+%> transistors, 1971). The line is idealized; the dashed part before 1971 is an extrapolation. Green bands are the
+%> three waves, orange dots the events. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Three waves of neural networks}
+
+  % Moore's law line: 2300 * 2^((year - 1971)/2) transistors per chip (Intel 4004, 1971: 2300; doubling every
+  % 2 years); dashed before 1971. Check: Apple M1 Max (2021) has 5.7e10 transistors, the line gives 7.7e10.
+  % Event years on the line: 1958: 25, 1969: 1.2e3, 1986: 4.2e5, 1995: 9.4e6, 2012: 3.4e9
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the perceptron is from 1958 -- why did neural networks win only recently?
+        \item \structure{Wave 1:} perceptron (1958); Minsky \& Papert (1969): one layer cannot do XOR -- funding dries up
+        \item \structure{Wave 2:} backpropagation (1986); in the 1990s the convex support vector machine (1995) takes over
+        \item \structure{Wave 3:} AlexNet (2012): two GPUs, 1.2 million ImageNet images
+        \item Gradient training needs much data and compute; compute per chip doubles only every two years
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{semilogyaxis}[width=6.2cm, height=5.4cm, xmin=1955, xmax=2025, ymin=5, ymax=1e12, axis lines=left,
+            xlabel={\scriptsize year}, ylabel={\scriptsize transistors per chip}, ylabel style={yshift=-3pt},
+            tick label style={font=\tiny}, xtick={1960,1980,2000,2020}, x tick label style={/pgf/number format/1000 sep=},
+            ytick={1e1,1e4,1e7,1e10}, clip=false]
+          \fill[NatGreen!15] (axis cs:1958,5) rectangle (axis cs:1969,1e12);
+          \fill[NatGreen!15] (axis cs:1986,5) rectangle (axis cs:1995,1e12);
+          \fill[NatGreen!15] (axis cs:2012,5) rectangle (axis cs:2025,1e12);
+          \node[font=\tiny, NatGreen!70!black] at (axis cs:1963.5,2e11) {1};
+          \node[font=\tiny, NatGreen!70!black] at (axis cs:1990.5,2e11) {2};
+          \node[font=\tiny, NatGreen!70!black] at (axis cs:2018.5,2e11) {3};
+          \addplot[thick, gray, dashed, domain=1955:1971, samples=2] {2300*2^((x-1971)/2)};
+          \addplot[very thick, BaseColor, domain=1971:2025, samples=2] {2300*2^((x-1971)/2)};
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(1958,25.4) (1969,1150) (1986,4.16e5) (1995,9.42e6) (2012,3.41e9)};
+          \node[font=\tiny, anchor=west] at (axis cs:1958.5,25.4) {perceptron};
+          \node[font=\tiny, anchor=west] at (axis cs:1969.5,700) {Minsky \& Papert};
+          \node[font=\tiny, anchor=west] at (axis cs:1986.5,2.5e5) {backprop};
+          \node[font=\tiny, anchor=west] at (axis cs:1995.5,5e6) {SVM};
+          \node[font=\tiny, anchor=east] at (axis cs:2011.5,3.41e9) {AlexNet};
+        \end{semilogyaxis}
+      \end{tikzpicture}\\
+      {\scriptsize Moore's law: $2300\cdot 2^{(\text{year}-1971)/2}$; green: the three waves}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} know your limiting factor -- for neural networks it has always been data and compute.}
 \end{frame}
 
 
@@ -134,19 +205,256 @@
 
 \subsection{Topology and Activation Functions}
 
+%> Key point: an MLP is a stack of layers of perceptrons; the notation on this slide is used in all following
+%> derivations, so take time for it.
+%>
+%> Figure: input layer on the left (shaded), hidden layers in the middle, output layer on the right (shaded); every
+%> unit is connected to all units of the next layer.
+%>
+%> Notation: layer 0 is the input (y^(0) = x), layers 1 to L-1 are hidden, layer L is the output; layer l has M^(l)
+%> units. y_j^(l) is the output of unit j in layer l. w_ij^(l) is the weight from unit i in layer l-1 to unit j in
+%> layer l: the first index is the source, the second the target, and the superscript is the layer of the target.
+%> w_0j^(l) is the bias. Many hidden layers make a deep network.
 \begin{frame}
   \frametitle{Multi-Layer Perceptrons}
 
   \structure{Topology}
 
   \begin{center}
-    \resizebox{.8\linewidth}{!}{
+    \resizebox{!}{.34\textheight}{
       \input{\texfigdir/mlp.pstex_t}
     }
   \end{center}
+
+  \vspace{-.2cm}
+  {\small
+  \begin{itemize}
+    \item Layers $l=0$ (input, $\vec y^{(0)}=\vec x$), $1,\dots,L-1$ (hidden), $L$ (output); layer $l$ has $M^{(l)}$ units
+    \item $y_j^{(l)}$: output of unit $j$ in layer $l$; \ $w_{ij}^{(l)}$: weight from unit $i$ of layer $l-1$ to
+      unit $j$ of layer $l$ (the number in brackets is always the layer); \ $w_{0j}^{(l)}$: bias of unit $j$
+    \item Each unit is a perceptron (see \emph{Perceptron}); many hidden layers: a \structure{deep} network
+  \end{itemize}}
 \end{frame}
 
 
+%> Key point: XOR is not linearly separable, but one hidden layer with two units maps it to a separable problem.
+%>
+%> Left: the XOR data -- blue circles (0,0) and (1,1) are one class, orange squares (1,0) and (0,1) the other; no line
+%> separates them. Middle: the two hidden units are two lines, x1 + x2 = 0.5 (OR) and x1 + x2 = 1.5 (AND). Right: the
+%> hidden space (y1, y2). (0,0) maps to (0,0), (1,1) to (1,1), and both orange points map to the same point (1,0). Now
+%> the line y1 - y2 = 0.5 separates the classes.
+%>
+%> First bullet: the formulas with step activation. Check one case aloud: input (1,0) gives OR = 1, AND = 0, output f(1
+%> - 0 - 0.5) = 1. Click 2: a single perceptron fails on XOR (Perceptron chapter); the hidden layer learns the feature
+%> transform we built by hand earlier (lifting in Logistic Regression II).
+%>
+%> Note: these weights were chosen by hand; learning them needs a differentiable activation (see Activations and
+%> Derivatives).
+\begin{frame}
+  \frametitle{Why Hidden Layers? XOR}
+  \demolink{10_mlp}{xor}
+
+  \centering
+  \begin{tikzpicture}[scale=1.5, >=stealth, lab/.style={font=\scriptsize}]
+    % ---- left: XOR in input space
+    \begin{scope}
+      \draw[->,gray] (-.2,0) -- (1.5,0) node[below,lab]{$x_1$};
+      \draw[->,gray] (0,-.2) -- (0,1.5) node[left,lab]{$x_2$};
+      \foreach \p in {(0,0),(1,1)} \fill[BaseColor] \p circle (2.4pt);
+      \foreach \p in {(1,0),(0,1)} \fill[PhilOrange] \p ++(-2.2pt,-2.2pt) rectangle ++(4.4pt,4.4pt);
+      \node[lab,align=center] at (.7,-.45) {no single line separates\\the classes};
+    \end{scope}
+    \draw[->,thick,gray] (1.65,.7) -- node[above,lab]{layer 1} (2.25,.7);
+    % ---- middle: the two hidden units
+    \begin{scope}[xshift=2.6cm]
+      \draw[->,gray] (-.2,0) -- (1.5,0) node[below,lab]{$x_1$};
+      \draw[->,gray] (0,-.2) -- (0,1.5) node[left,lab]{$x_2$};
+      \draw[thick,FAUBlue] (-.15,.65) -- (.65,-.15);
+      \draw[thick,NatGreen] (.1,1.4) -- (1.4,.1);
+      \node[lab,FAUBlue] at (.3,.52) {OR};
+      \node[lab,NatGreen] at (1.3,.62) {AND};
+      \foreach \p in {(0,0),(1,1)} \fill[BaseColor] \p circle (2.4pt);
+      \foreach \p in {(1,0),(0,1)} \fill[PhilOrange] \p ++(-2.2pt,-2.2pt) rectangle ++(4.4pt,4.4pt);
+      \node[lab,align=center] at (.7,-.45) {two hidden units,\\two lines};
+    \end{scope}
+    \draw[->,thick,gray] (4.6,.7) -- node[above,lab]{map} (5.2,.7);
+    % ---- right: hidden space
+    \begin{scope}[xshift=5.55cm]
+      \draw[->,gray] (-.2,0) -- (1.5,0) node[below,lab]{$y_1^{(1)}$};
+      \draw[->,gray] (0,-.2) -- (0,1.5) node[left,lab]{$y_2^{(1)}$};
+      \draw[thick] (.4,-.1) -- (1.5,1.0);
+      \fill[BaseColor] (0,0) circle (2.4pt); \fill[BaseColor] (1,1) circle (2.4pt);
+      \fill[PhilOrange] (1,0) ++(-2.2pt,-2.2pt) rectangle ++(4.4pt,4.4pt);
+      \node[lab,anchor=north] at (1,-.06) {$(1,0)$, $(0,1)$};
+      \node[lab,anchor=west] at (.55,1.25) {$y_1^{(1)}-y_2^{(1)}=0.5$};
+      \node[lab,align=center] at (.7,-.45) {\phantom{x}\\linearly separable};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{.1cm}
+  {\small
+  \begin{itemize}
+    \item Step activation $f$, bias with minus sign:
+      $y_1^{(1)}=f(x_1+x_2-0.5)$ (OR), \ $y_2^{(1)}=f(x_1+x_2-1.5)$ (AND), \
+      output $y^{(2)}=f(y_1^{(1)}-y_2^{(1)}-0.5)$ \pause
+    \item A single perceptron fails on XOR (see \emph{Perceptron}); the hidden layer learns the feature transform
+      we built by hand before (lifting: see \emph{Logistic Regression II})
+  \end{itemize}}
+\end{frame}
+
+
+%> Optional Geek Break (about 5 min for the three universal-approximation slides): if time is short, skip them and only
+%> state the result -- one hidden layer can approximate any continuous function.
+%>
+%> Key point: a steep sigmoid is almost a step function.
+%>
+%> Setup: one input x in [0, 1], M hidden sigmoid units, a linear output unit; each hidden unit computes g(w_j (x -
+%> b_j)). w_j controls the steepness, b_j the position of the step (it comes from the bias, which is w_j b_j), and c_j
+%> is the output weight.
+%>
+%> Plot: g(w (x - 0.3)) for w = 5, 10, 30, 100; the larger w, the closer to a step at 0.3. Click 2: idea box.
+\begin{frame}[t,geekbreak]{\geekbreak}{Universal approximation (1/3) Steep sigmoids are steps}
+  \demolink{10_mlp}{universal-approximation}
+
+  % g(w (x - 0.3)) for w = 5, 10, 30, 100
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} XOR needed one hidden layer (\emph{Why Hidden Layers? XOR}). Is one hidden layer
+          enough for \emph{every} problem?
+        \item 1-D input $x\in[0,1]$, $M$ hidden sigmoid units $g(z) = \frac{1}{1+e^{-z}}$, linear output
+          $\hat f(x) = \sum_{j=1}^M c_j\, g\big(w_j\,(x - b_j)\big)$ with weight $w_j$ (steepness), position $b_j$
+          (from the bias), output weight $c_j$
+        \item Large $w$: $g(w(x-b))\approx 0$ for $x < b$ and $\approx 1$ for $x > b$ -- a \structure{step} at $b$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[declare function={g(\z)=1/(1+exp(-\z));}]
+        \begin{axis}[width=6cm, height=4.6cm, xmin=0, xmax=1, ymin=-.05, ymax=1.05, axis lines=left,
+            xtick={0,0.3,1}, ytick={0,0.5,1}, tick label style={font=\tiny}, xlabel={\scriptsize $x$},
+            ylabel={\scriptsize $g(w(x-0.3))$}, samples=201, domain=0:1,
+            legend style={font=\tiny, at={(0.98,0.02)}, anchor=south east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, BaseColor!30] {g(5*(x-0.3))}; \addlegendentry{$w = 5$}
+          \addplot[thick, BaseColor!55] {g(10*(x-0.3))}; \addlegendentry{$w = 10$}
+          \addplot[thick, BaseColor!80] {g(30*(x-0.3))}; \addlegendentry{$w = 30$}
+          \addplot[very thick, BaseColor] {g(100*(x-0.3))}; \addlegendentry{$w = 100$}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a steep sigmoid is (almost) a step function at position $b$.}
+\end{frame}
+
+
+%> Optional Geek Break, part 2: two steps make a bump.
+%>
+%> Key point: the difference of two shifted steps is a bump; two hidden units give one bump of any width, position and
+%> height.
+%>
+%> Walk through: left of l both steps are 0, between l and r the first is 1 and the second 0, right of r both are 1, so
+%> the difference is 1 only between l and r. Output weights +c and -c scale the height to c.
+%>
+%> Plot: l = 0.3, r = 0.6, w = 10; dashed and dotted the two sigmoids, blue the difference. With this soft w the bump
+%> only reaches about 0.64 instead of 1 -- steeper w gives a cleaner box. Click 2: idea box.
+\begin{frame}[t,geekbreak]{\geekbreak}{Universal approximation (2/3) Two steps make a bump}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Two hidden units with steps at $l < r$, output weights $+1$ and $-1$:
+          \begin{displaymath}
+            g\big(w(x-l)\big) - g\big(w(x-r)\big) \approx \begin{cases} 1 & l < x < r \\ 0 & \text{otherwise}\end{cases}
+          \end{displaymath}
+        \item Left of $l$: $0 - 0$; between: $1 - 0$; right of $r$: $1 - 1$
+        \item Height $c$: use output weights $+c$ and $-c$
+        \item Example $l = 0.3$, $r = 0.6$, $w = 10$ (still soft edges)
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[declare function={g(\z)=1/(1+exp(-\z));}]
+        \begin{axis}[width=6cm, height=4.6cm, xmin=0, xmax=1, ymin=-.05, ymax=1.05,
+            axis lines=left, xtick={0,0.3,0.6,1}, ytick={0,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, samples=101, domain=0:1,
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, gray, dashed] {g(10*(x-0.3))}; \addlegendentry{$g(10(x-0.3))$}
+          \addplot[thick, gray, dotted] {g(10*(x-0.6))}; \addlegendentry{$g(10(x-0.6))$}
+          \addplot[very thick, BaseColor] {g(10*(x-0.3))-g(10*(x-0.6))}; \addlegendentry{difference}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} two hidden units give one bump of any width, position and height.}
+\end{frame}
+
+
+%> Optional Geek Break, part 3: many bumps approximate any shape.
+%>
+%> Key point: one hidden layer can represent any continuous function -- but the theorem says nothing about how to learn
+%> it.
+%>
+%> Construction: cut [0, 1] into K intervals, one bump each (2K hidden units), height equal to the target at the
+%> interval center. Example sin(2πx) with K = 6: heights 0.5, 1, 0.5, -0.5, -1, -0.5. Plot: dashed sine, blue staircase
+%> of 6 bumps. The largest error halves when K doubles: 0.25, 0.13, 0.07 for K = 6, 12, 24.
+%>
+%> The theorem: Cybenko (1989) for sigmoids and Hornik (1991) more generally. The catch: no statement about the number
+%> of units (with this construction it grows quickly, and in d input dimensions you need a grid of bumps), how to find
+%> the weights, or generalization. In practice depth helps. Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Universal approximation (3/3) Many bumps, any shape}
+
+  % f(x) = sin(2 pi x) on [0,1], K bumps of equal width, w = 5K, height = f at the interval center;
+  % maximal error on a grid of 2001 points: 0.25 (K = 6), 0.13 (K = 12), 0.067 (K = 24)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Cut $[0,1]$ into $K$ intervals, one bump each ($2K$ hidden units), height = target value at the
+          interval center
+        \item $f(x) = \sin(2\pi x)$, $K = 6$: heights $0.5, 1, 0.5, -0.5, -1, -0.5$; \\
+          largest error $0.25$ ($K = 6$), $0.13$ ($K = 12$), $0.07$ ($K = 24$)
+        \item Theorem (G.\ Cybenko 1989, K.\ Hornik 1991): \structure{one hidden layer} approximates any continuous
+          function on a compact set arbitrarily well
+        \item Catch: nothing about \emph{how many} units, how to find the weights, or generalization --
+          depth helps in practice
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[declare function={g(\z)=1/(1+exp(-\z));
+            b(\x,\l,\r)=g(30*(\x-\l))-g(30*(\x-\r));}]
+        \begin{axis}[width=6cm, height=4.6cm, xmin=0, xmax=1, ymin=-1.25, ymax=1.35,
+            axis lines=left, xtick={0,0.5,1}, ytick={-1,0,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, samples=161, domain=0:1,
+            legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[thick, gray, dashed] {sin(deg(2*pi*x))}; \addlegendentry{$\sin(2\pi x)$}
+          \addplot[very thick, BaseColor] {0.5*b(x,0,1/6)+b(x,1/6,2/6)+0.5*b(x,2/6,3/6)
+            -0.5*b(x,3/6,4/6)-b(x,4/6,5/6)-0.5*b(x,5/6,1)}; \addlegendentry{6 bumps}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} one hidden layer can represent everything -- learning it from data is the hard part.}
+\end{frame}
+
+
+%> Key point: each unit computes a weighted sum of its inputs minus a bias, the net input, and passes it through an
+%> activation function.
+%>
+%> Figure: four activation functions -- linear, step, sigmoid 1/(1 + e^-x) and hyperbolic tangent. Formula: net_j^(l)
+%> is the sum over the M^(l-1) inputs y_i^(l-1) times w_ij^(l), minus the bias w_0j^(l); then y_j^(l) = f(net_j^(l)).
+%>
+%> Pitfall: the bias enters with a minus sign (a threshold). This is equivalent to an extra constant input -1 with
+%> weight w_0j. A single sigmoid unit is exactly logistic regression. With the linear activation all layers collapse
+%> into one linear map (shown later in matrix form).
 \begin{frame}
   \frametitle{Multi-Layer Perceptrons \cont}
 
@@ -165,13 +473,79 @@
   \begin{displaymath}
     y_j^{(l)} = f(\text{net}_j^{(l)})
   \end{displaymath}
+  {\scriptsize\textcolor{gray}{(a single sigmoid unit is logistic regression: see \emph{Logistic Regression II})}}
+\end{frame}
+
+
+%> Key point: backpropagation multiplies by f' at every unit, so the shape of the derivative decides how well a network
+%> trains.
+%>
+%> Left plot: sigmoid (blue), tanh (orange), ReLU (green). Right plot: their derivatives. The sigmoid derivative peaks
+%> at 1/4 at net = 0 (dot), tanh at 1, ReLU is 0 for negative and 1 for positive input.
+%>
+%> Overlays: step 1 -- every sensitivity δ contains f'(net). Click 2 -- sigmoid f' ≤ 1/4 and nearly 0 for |net| > 4
+%> (saturation); tanh f' = 1 - f² ≤ 1; ReLU f' is 0 or 1. Click 3 -- the step function has derivative 0 everywhere
+%> except at the jump, so backpropagation gets no signal; the perceptron rule learns from mistakes instead. The gray
+%> line refers to g' = g(1 - g) and the softmax from Logistic Regression.
+%>
+%> Likely question: ReLU has no derivative at 0 -- in practice one simply uses 0 or 1 there.
+\begin{frame}
+  \frametitle{Activations and Derivatives}
+  \demolink{10_mlp}{activation-functions}
+
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[name=f, width=6.2cm, height=3.9cm, xmin=-4, xmax=4, ymin=-1.15, ymax=2.1,
+        axis lines=middle, xlabel={$\text{net}$}, xlabel style={at={(1,0)},anchor=north east,font=\scriptsize},
+        title={\scriptsize $f(\text{net})$}, title style={yshift=-4pt},
+        xtick={-4,-2,2,4}, ytick={-1,1,2}, tick label style={font=\tiny},
+        legend style={font=\scriptsize, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+        legend cell align=left, samples=101, domain=-4:4]
+      \addplot[very thick, BaseColor] {1/(1+exp(-x))}; \addlegendentry{sigmoid}
+      \addplot[very thick, PhilOrange] {tanh(x)}; \addlegendentry{tanh}
+      \addplot[very thick, NatGreen] {max(0,x)}; \addlegendentry{ReLU}
+    \end{axis}
+    \begin{axis}[at={(f.east)}, anchor=west, xshift=.8cm, width=6.2cm, height=3.9cm, xmin=-4, xmax=4,
+        ymin=-.05, ymax=1.2, axis lines=middle, xlabel={$\text{net}$},
+        xlabel style={at={(1,0)},anchor=north east,font=\scriptsize},
+        title={\scriptsize $f'(\text{net})$}, title style={yshift=-4pt},
+        xtick={-4,-2,2,4}, ytick={0.25,1}, yticklabels={$\frac14$,$1$}, tick label style={font=\tiny},
+        samples=101, domain=-4:4]
+      \addplot[very thick, BaseColor] {exp(-x)/(1+exp(-x))^2};
+      \addplot[very thick, PhilOrange] {1-tanh(x)^2};
+      \addplot[very thick, NatGreen] coordinates {(-4,0.01) (0,0.01)};
+      \addplot[very thick, NatGreen] coordinates {(0,1) (4,1)};
+      \addplot[only marks, mark=*, mark size=1.4pt, BaseColor] coordinates {(0,0.25)};
+    \end{axis}
+  \end{tikzpicture}
+
+  {\small
+  \begin{itemize}
+    \item Every sensitivity $\delta_j^{(l)}$ contains the factor $f'(\text{net}_j^{(l)})$ \pause
+    \item Sigmoid: $f'\leq\frac14$ and $f'\approx 0$ for $|\text{net}|>4$ (\structure{saturation});
+      tanh: $f'=1-f^2\leq 1$; ReLU: $f'\in\{0,1\}$ \pause
+    \item The step function has $f'=0$ everywhere except at the jump, where it has no slope $\Rightarrow$ it cannot
+      be trained by backpropagation (the perceptron rule learns from mistakes instead)
+    \item[] {\scriptsize\textcolor{gray}{($g'=g(1-g)$ and the softmax for $K$-class outputs: see \emph{Logistic Regression})}}
+  \end{itemize}}
 \end{frame}
 
 
 \subsection{Backpropagation Algorithm}
 
+%> Key point: backpropagation is gradient descent on the training error; the only difficulty is computing the
+%> derivatives for weights deep inside the network.
+%>
+%> Read the update: Δw = -η times the partial derivative of the error, with learning rate η > 0. The typical error is
+%> the mean squared error: one half times the sum over output units of (t_k - y_k^(L))², with target t_k from the
+%> training data. The factor 1/2 only cancels the 2 from differentiating. Written for one training sample; over a
+%> training set the errors are summed or averaged, or the weights are updated sample by sample.
+%>
+%> The last sentence is the motivation for the name: the error is only known at the output, so we correct the weights
+%> backwards, layer by layer.
 \begin{frame}
   \frametitle{Backpropagation Algorithm}
+  \demolink{10_mlp}{training}
 
   \structure{Supervised Learning Algorithm}
 
@@ -180,11 +554,15 @@
       \begin{displaymath}
         \Delta w_{ij}^{(l)} = - \eta \, \frac{\partial \varepsilon}{\partial w_{ij}^{(l)}}
       \end{displaymath}
+      {\scriptsize\textcolor{gray}{(step size and gradient descent in general: see \emph{Optimization})}}
 
     \item Typical error function: \structure{mean squared error}
       \begin{displaymath}
         \varepsilon_{MSE}(\vec{w}) = \frac{1}{2} \sum_{k=1}^{M^{(L)}} (t_k - y_k^{(L)})^2
       \end{displaymath}
+      {\small target $t_k$ (desired output of unit $k$, from the training data), output $y_k^{(L)}$, learning rate
+      $\eta>0$, $\vec w$: all weights and biases. The error is known only at the output: correct the weights
+      \structure{backwards}.}
   \end{itemize}
 \end{frame}
 
@@ -194,6 +572,16 @@
 \newcommand{\w}[2]{w_{#1}^{(#2)}}
 \newcommand{\y}[2]{y_{#1}^{(#2)}}
 
+%> Key point: the gradient for an output weight is minus the sensitivity of the output unit times the input coming into
+%> that weight.
+%>
+%> Figure: unit j in layer L-1 sends its output through w_jk^(L) to output unit k (dark).
+%>
+%> Walk through: chain rule over net_k: the derivative of net_k with respect to w_jk is just y_j^(L-1). The sensitivity
+%> δ_k^(L) is defined as minus the derivative of the error with respect to net_k; by the chain rule it is (t_k -
+%> y_k^(L)) times f'(net_k^(L)) -- output error times slope of the activation.
+%>
+%> Pitfall: the minus sign in the definition of δ. It is chosen so that the update becomes Δw = +η δ y without a minus.
 \begin{frame}
   \frametitle{Backpropagation Algorithm \cont}
 
@@ -222,7 +610,7 @@
       }
     \column{.3\linewidth}
       \begin{center}
-        \resizebox{\linewidth}{!}{
+        \resizebox{!}{.55\textheight}{
           \input{\texfigdir/backpropagation3.pstex_t}
         }
       \end{center}
@@ -230,10 +618,20 @@
 \end{frame}
 
 
+%> Key point: for hidden units we have no target, so we use the chain rule once more.
+%>
+%> Figure: the weight from unit i (layer L-2) into hidden unit j (dark, layer L-1); unit j feeds all output units.
+%>
+%> Walk through the three factors: how the error changes with the output y_j of the hidden unit (not known yet), the
+%> slope f'(net_j), and the input y_i^(L-2) of the weight. The last two are local and easy; the first one is the topic
+%> of the next slide.
+%>
+%> Notation: w_ij^(l) goes from unit i of layer l-1 to unit j of layer l -- the first index is the sending unit, the
+%> second the receiving one.
 \begin{frame}
   \frametitle{Backpropagation Algorithm \cont}
 
-  \structure{Adjusting the weights $\w{jk}{l}$ of the hidden layers} \\[.25cm]
+  \structure{Adjusting the weights $\w{ij}{l}$ of the hidden layers} \\[.25cm]
 
   \begin{itemize}
     \item Desired output values for the hidden layers are not known. \\[.15cm]
@@ -254,7 +652,7 @@
       \end{eqnarray*}
     \column{.4\linewidth}
       \begin{center}
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.42\textheight}{
           \input{\texfigdir/backpropagation2.pstex_t}
         }
       \end{center}
@@ -262,17 +660,25 @@
 \end{frame}
 
 
+%> Key point: the error derivative at a hidden unit is the weighted sum of the sensitivities of the layer above -- the
+%> error flows backwards through the same weights.
+%>
+%> Walk through the lines: differentiate the squared error; y_j influences every output unit k, so we sum over all k
+%> (multivariable chain rule); chain through net_k; the derivative of net_k with respect to y_j is the weight w_jk; the
+%> factor (t_k - y_k) f'(net_k) is exactly δ_k. Result: minus the sum over k of δ_k w_jk.
+%>
+%> Figure: unit j (dark) connects to all output units -- every path contributes one term of the sum.
 \begin{frame}
   \frametitle{Backpropagation Algorithm \cont}
 %
    \begin{itemize}
-      \vspace*{-0.5cm}
      \item {\small The differentiation of $\partial \err$ w.\,r.\,t.\ $\y{j}{L-1}$ can be computed as the sum of the sensitivity values $\delta_k^{(L)}$ of the layer above weighted by the weights $\w{jk}{L}$:}
    \end{itemize}
-  \begin{columns}
+  \begin{columns}[T]
     \column{.6\linewidth}
-      \footnotesize
-       \vspace*{-0.5cm}
+      \scriptsize
+      \setlength{\jot}{0pt}
+      \vspace*{-0.6cm}
       \begin{eqnarray*}
         \frac{\partial \err}{\partial \y{j}{L-1}} & = &
         \frac{\partial}{\partial \y{j}{L-1}} \Bigg[
@@ -286,7 +692,7 @@
       \end{eqnarray*}
     \column{.4\linewidth}
       \begin{center}
-        \resizebox{.8\linewidth}{!}{
+        \resizebox{!}{.5\textheight}{
           \input{\texfigdir/backpropagation.pstex_t}
         }
       \end{center}
@@ -294,10 +700,22 @@
 \end{frame}
 
 
+%> Key point: the complete algorithm in two formulas -- the sensitivity recursion and the update rule, identical for
+%> every layer.
+%>
+%> Recursion: δ_j^(l) = f'(net_j^(l)) times the sum over the units k of layer l+1 of w_jk^(l+1) δ_k^(l+1). Update:
+%> Δw_ij^(l) = η δ_j^(l) y_i^(l-1), the sensitivity of the receiving unit times the input of the weight.
+%>
+%> Algorithm to say aloud: 1 forward pass, store all nets and outputs; 2 compute δ at the output; 3 go backwards layer
+%> by layer with the recursion; 4 update all weights.
+%>
+%> Likely question about the bias: with the minus-sign convention its input is -1, so Δw_0j = -η δ_j.
+%>
+%> Transition: a numeric example.
 \begin{frame}
   \frametitle{Backpropagation Algorithm \cont}
 
-  \structure{Sensivity $\delta_j^{(l)}$ for any hidden layer $l$, $0<l<L$}
+  \structure{Sensitivity $\delta_j^{(l)}$ for any hidden layer $l$, $0<l<L$}
 
   \begin{displaymath}
     \delta_j^{(l)} = f'(\net{j}{l}) \, \sum_{k=1}^{M^{(l+1)}} \w{jk}{l+1} \, \delta_k^{(l+1)}
@@ -311,55 +729,465 @@
   \end{displaymath} 
 \end{frame}
 
+
+%> Key point: one forward and one backward pass with real numbers; encourage the students to recompute one value
+%> themselves.
+%>
+%> Network: inputs x = (1, 0), two sigmoid hidden units, one sigmoid output, zero biases, target t = 1. Weights from
+%> the figure: x1 to the hidden units 0.5 and -0.5, x2 to both 0.5, hidden to output 1 and -1.
+%>
+%> Click 2, forward pass: net^(1) = (0.5, -0.5), sigmoid gives (0.6225, 0.3775); net^(2) = 0.6225 - 0.3775 = 0.2449,
+%> output 0.5609.
+%>
+%> Click 3, backward pass: f'(net^(2)) = y(1 - y) = 0.5609 times 0.4391 = 0.2463; δ^(2) = 0.4391 times 0.2463 = 0.1081.
+%> Hidden: f'(0.5) = 0.6225 times 0.3775 = 0.2350; multiplied by the outgoing weight ±1 and δ^(2) gives ±0.0254.
+%> Updates with η = 1: output weights grow by 0.1081 times 0.6225 = 0.0673 and 0.1081 times 0.3775 = 0.0408; weights
+%> from x1 change by ±0.0254; weights from x2 do not change because x2 = 0 (zero input, zero update).
+%>
+%> Interpretation: the output is too small, so everything moves to increase it; hidden unit 2 gets a negative δ because
+%> it reaches the output through a negative weight.
+\begin{frame}
+  \frametitle{Backpropagation by Hand}
+  \demolink{10_mlp}{backpropagation}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, scale=1,
+          neu/.style={circle,draw,thick,minimum size=.75cm,inner sep=0pt,font=\scriptsize},
+          wl/.style={font=\tiny,fill=white,inner sep=1pt}]
+        \node[neu] (x1) at (0,1.2) {$x_1$};
+        \node[neu] (x2) at (0,-.6) {$x_2$};
+        \node[neu] (h1) at (2,1.2) {$y_1^{(1)}$};
+        \node[neu] (h2) at (2,-.6) {$y_2^{(1)}$};
+        \node[neu] (o)  at (4,.3) {$y^{(2)}$};
+        \draw[->] (x1) -- node[wl,pos=.25]{$0.5$} (h1);
+        \draw[->] (x1) -- node[wl,pos=.25]{$-0.5$} (h2);
+        \draw[->] (x2) -- node[wl,pos=.25]{$0.5$} (h1);
+        \draw[->] (x2) -- node[wl,pos=.25]{$0.5$} (h2);
+        \draw[->] (h1) -- node[wl,above]{$1$} (o);
+        \draw[->] (h2) -- node[wl,below]{$-1$} (o);
+        \node[font=\scriptsize] at (0,1.85) {$1$};
+        \node[font=\scriptsize] at (0,-1.25) {$0$};
+        \node[font=\scriptsize] at (4,1.0) {$t=1$};
+        \uncover<2->{
+          \node[font=\tiny,BaseColor] at (2,1.95) {$0.6225$};
+          \node[font=\tiny,BaseColor] at (2,-1.35) {$0.3775$};
+          \node[font=\tiny,BaseColor] at (4,-.4) {$0.5609$};}
+        \uncover<3->{
+          \node[font=\tiny,PhilOrange] at (2,2.25) {$\delta=0.0254$};
+          \node[font=\tiny,PhilOrange] at (2,-1.65) {$\delta=-0.0254$};
+          \node[font=\tiny,PhilOrange] at (4,-.7) {$\delta=0.1081$};}
+      \end{tikzpicture} \\
+      {\scriptsize sigmoid units, zero biases, $\vec x=(1,0)^T$}
+    \end{column}
+    \begin{column}{.58\textwidth}
+      \small
+      \uncover<2->{
+      \structure{Forward pass}
+      \begin{eqnarray*}
+        \text{net}^{(1)}=(0.5,\,-0.5), && \vec y^{(1)}=(0.6225,\,0.3775)\\
+        \text{net}^{(2)}=0.2449, && y^{(2)}=0.5609
+      \end{eqnarray*}}
+      \uncover<3->{
+      \structure{Backward pass}
+      \begin{eqnarray*}
+        \delta^{(2)} &=& (t-y^{(2)})\,f'(\text{net}^{(2)}) = 0.4391\cdot 0.2463 = 0.1081\\
+        \delta_j^{(1)} &=& f'(\text{net}_j^{(1)})\,w_{j1}^{(2)}\,\delta^{(2)} = (0.0254,\,-0.0254)
+      \end{eqnarray*}
+      \structure{Updates} ($\eta=1$)
+      \begin{eqnarray*}
+        \Delta w_{j1}^{(2)} &=& \eta\,\delta^{(2)}\,y_j^{(1)} = (0.0673,\,0.0408)\\
+        \Delta w_{1j}^{(1)} &=& \eta\,\delta_j^{(1)}\,x_1 = (0.0254,\,-0.0254), \quad \Delta w_{2j}^{(1)} = 0
+      \end{eqnarray*}
+      Zero input, zero update.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for the three vanishing-gradient slides): if time is short, show only the plot of
+%> part 2 and the list of remedies in part 3.
+%>
+%> Key point: backpropagation multiplies one factor f' times w per layer; factors below 1 make the gradient vanish
+%> geometrically.
+%>
+%> Walk through: the recursion from the previous slides; simplest case, a chain of single neurons; unrolled, δ^(1) is
+%> δ^(L) times a product of L-1 factors. With the sigmoid f' ≤ 1/4 and |w| ≈ 1, ten layers give (1/4)^10 ≈ 10^-6; with
+%> large weights the product can explode instead.
+%>
+%> Figure: five layers, δ^(5) = 1 at the output, each step back multiplies by 1/4: 0.25, 0.063, 0.016, 0.004. This is
+%> the best case for the sigmoid (net = 0); otherwise it is even worse. Click 2: idea box.
+\begin{frame}[t,geekbreak]{\geekbreak}{Vanishing gradients (1/3) A chain of one-neuron layers}
+
+  % sigmoid: f' <= 1/4 (at net = 0); |w| = 1: delta shrinks by 1/4 per layer, (1/4)^10 = 9.5e-7
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the recursion $\delta_j^{(l)} = f'(\text{net}_j^{(l)})\sum_k w_{jk}^{(l+1)}\delta_k^{(l+1)}$
+          passes the error backwards
+        \item Simplest case: $L$ layers with one neuron each, weights $w^{(l)}$:
+          $\delta^{(l)} = f'(\text{net}^{(l)})\,w^{(l+1)}\,\delta^{(l+1)}$
+        \item Unroll: a \structure{product} of $L-1$ factors,
+          \begin{displaymath}
+            \delta^{(1)} = \delta^{(L)}\prod_{l=1}^{L-1} f'(\text{net}^{(l)})\,w^{(l+1)}
+          \end{displaymath}
+        \item Sigmoid $f'\le\frac14$, $|w|\approx 1$, ten layers: $(\frac14)^{10}\approx 10^{-6}$; large $|w|$: the
+          product explodes
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, font=\scriptsize,
+          neu/.style={circle, draw=BaseColor, thick, fill=BaseColor!10, minimum size=.62cm, inner sep=0pt}]
+        \foreach \l/\v in {1/0.004,2/0.016,3/0.063,4/0.25,5/1} {
+          \node[neu] (n\l) at (\l*1.05,0) {$\l$};
+          \fill[PhilOrange!70] (\l*1.05-.15,.5) rectangle (\l*1.05+.15,{.5+1.3*\v});
+          \node[anchor=south, font=\tiny] at (\l*1.05,{.5+1.3*\v}) {$\v$};
+        }
+        \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[->, thick] (n\a) -- (n\b);
+        \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[<-, thick, PhilOrange] ({\a*1.05+.25},-.42) -- node[below, font=\tiny] {$\times\frac14$} ({\b*1.05-.25},-.42);
+        \node[anchor=east, align=right] at (.5,0) {layer};
+        \node[PhilOrange, anchor=east, align=right] at (.6,1.0) {$|\delta^{(l)}|$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize best case for the sigmoid ($\text{net} = 0$, $w = 1$), $\delta^{(5)} = 1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} backpropagation multiplies one factor per layer -- factors below $1$ make the
+    gradient vanish geometrically.}
+\end{frame}
+
+
+%> Optional Geek Break, part 2: the same effect in a real network.
+%>
+%> Key point: with sigmoids the first layers of a deep network get practically no gradient; ReLU keeps it alive.
+%>
+%> Setup: 20 layers of 50 units, random weights with variance 1/50 (2/50 for ReLU), 200 random inputs, a random error
+%> at the output; averaged over 10 random networks. Plotted on a log scale: the size of the sensitivities in layer l
+%> relative to the output layer, input side on the left.
+%>
+%> Read the curves: sigmoid (blue) loses a factor of about 0.23 per layer and reaches 10^-12 at layer 1; tanh (orange)
+%> decays mildly to about 0.17; ReLU (green) stays around 1. Click 2: observation box.
+\begin{frame}[t,geekbreak]{\geekbreak}{Vanishing gradients (2/3) In a real network}
+  \demolink{10_mlp}{vanishing-gradients}
+
+  % simulation (numpy default_rng(0)): 20 layers of 50 units, no biases, weights N(0, 1/50) (sigmoid, tanh) or
+  % N(0, 2/50) (ReLU); 200 random inputs, random output error; norm of delta^(l) relative to the output layer,
+  % geometric mean over 10 networks. Layer 1: sigmoid 1.1e-12, tanh 0.17, ReLU 1.06
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \small
+      \begin{itemize}
+        \item $20$ layers of $50$ units, random weights (variance $\frac{1}{50}$; ReLU: $\frac{2}{50}$),
+          $200$ random inputs
+        \item Size of the sensitivities $\|\delta^{(l)}\|_2$ relative to the output layer
+        \item Sigmoid: about $\times 0.23$ per layer $\Rightarrow$ $10^{-12}$ at layer $1$
+        \item tanh ($f'\le 1$): mild decay; ReLU ($f'\in\{0,1\}$): stays at about $1$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.8cm, height=5.2cm, ymode=log, xmin=1, xmax=20, ymin=1e-13, ymax=50, axis lines=left,
+            xlabel={\scriptsize layer $l$ (input side left)}, ylabel={\scriptsize $\|\delta^{(l)}\|_2/\|\delta^{(20)}\|_2$},
+            tick label style={font=\tiny}, xtick={1,5,10,15,20}, ytick={1e-12,1e-9,1e-6,1e-3,1},
+            legend style={font=\tiny, at={(0.98,0.5)}, anchor=east, draw=none, fill=none}, legend cell align=left]
+          \addplot[very thick, NatGreen!70!black] coordinates {(1,1.06) (2,1.07) (3,1.08) (4,1.11) (5,1.1) (6,1.13) (7,1.14) (8,1.18) (9,1.2) (10,1.18) (11,1.24) (12,1.17) (13,1.16) (14,1.16) (15,1.13) (16,1.16) (17,1.13) (18,1.06) (19,1.02) (20,1)};
+          \addlegendentry{ReLU}
+          \addplot[very thick, PhilOrange] coordinates {(1,0.173) (2,0.258) (3,0.329) (4,0.379) (5,0.436) (6,0.484) (7,0.524) (8,0.555) (9,0.604) (10,0.65) (11,0.691) (12,0.741) (13,0.762) (14,0.808) (15,0.846) (16,0.886) (17,0.916) (18,0.943) (19,0.981) (20,1)};
+          \addlegendentry{tanh}
+          \addplot[very thick, BaseColor] coordinates {(1,1.06e-12) (2,5.03e-12) (3,2.18e-11) (4,9e-11) (5,3.72e-10) (6,1.62e-09) (7,6.93e-09) (8,2.92e-08) (9,1.24e-07) (10,5.32e-07) (11,2.32e-06) (12,9.61e-06) (13,4.13e-05) (14,0.000173) (15,0.000728) (16,0.00307) (17,0.0132) (18,0.056) (19,0.237) (20,1)};
+          \addlegendentry{sigmoid}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} with sigmoids the first layers of a deep network get a gradient $10^{12}$ times
+    smaller than the last one.}
+\end{frame}
+
+
+%> Optional Geek Break, part 3: history and remedies.
+%>
+%> Key point: the vanishing gradient was understood in 1991, and modern deep learning is largely a collection of
+%> remedies.
+%>
+%> History: Sepp Hochreiter identified it in his 1991 diploma thesis at TU Munich; for recurrent networks this led to
+%> the LSTM (Hochreiter and Schmidhuber, 1997). Remedies: ReLU (derivative 1 for active units); initialization with
+%> weight variance about 1/n for n inputs (Glorot and Bengio 2010) or 2/n for ReLU (He et al. 2015), so that the factor
+%> per layer stays near 1; residual connections (He et al. 2016); and later normalization layers.
+%>
+%> Figure: a residual block -- the input skips the two layers F and is added to their output. Its derivative is the
+%> identity plus the derivative of F, so the gradient always has a direct path back (orange arrow). Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Vanishing gradients (3/3) History and remedies}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Identified by Sepp Hochreiter in his 1991 diploma thesis (TU Munich); for recurrent networks it led to
+          the LSTM (Hochreiter \& Schmidhuber, 1997)
+        \item \structure{ReLU}: $f' = 1$ for every active unit (see \emph{(2/3)})
+        \item \structure{Initialization}: weight variance about $\frac1n$ for $n$ inputs per unit
+          (Glorot \& Bengio, 2010), $\frac2n$ for ReLU (He et al., 2015) -- the factor per layer stays near $1$
+        \item \structure{Residual connections} (He et al., 2016): $\vec y^{(l)} = \vec y^{(l-1)} + F(\vec y^{(l-1)})$;
+          the derivative is $\mat I$ + (derivative of $F$): the gradient always has a direct path
+        \item Later also normalization layers
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, font=\scriptsize,
+          blk/.style={draw=BaseColor, thick, fill=BaseColor!10, rounded corners=2pt, minimum width=1.5cm, minimum height=.5cm}]
+        \node (in) at (0,0) {$\vec y^{(l-1)}$};
+        \node[blk] (f1) at (0,-1.0) {layer};
+        \node[blk] (f2) at (0,-1.8) {layer};
+        \node[circle, draw, thick, inner sep=1pt] (plus) at (0,-2.8) {$+$};
+        \node (out) at (0,-3.6) {$\vec y^{(l)}$};
+        \draw[->, thick] (in) -- (f1); \draw[->, thick] (f1) -- (f2); \draw[->, thick] (f2) -- (plus);
+        \draw[->, thick] (plus) -- (out);
+        \draw[->, very thick, NatGreen!70!black] (in.east) -- ++(.9,0) |- (plus.east) node[pos=.25, right, align=left] {skip\\$\times 1$};
+        \node[BaseColor, anchor=east] at (-.8,-1.4) {$F$};
+        \draw[->, thick, PhilOrange, dashed] (-1.3,-3.5) -- (-1.3,-.1) node[pos=.5, left, align=center] {gradient\\flows\\back};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a chain rule is a product -- and products of small numbers vanish.}
+\end{frame}
+
+%> Key point: without activation functions an MLP is a product of matrices; we use this linear network to see the
+%> structure of the gradient.
+%>
+%> Overlays: step 1 -- fully connected layers are matrix multiplications; three layers give W3 W2 W1 x. Click 2 -- the
+%> loss is one half the squared L2 distance between the network output and y; θ stands for all weights. Click 3 -- the
+%> layers fuse into one matrix W = W3 W2 W1, so depth without nonlinearity buys nothing; we drop the activations only
+%> to see the gradient structure. Click 4 -- how do we get the gradients? Next slides.
+%>
+%> Notation pitfall: in this part y is the target and ŷ the network output, while the previous slides used t for the
+%> target and y for unit outputs.
 \begin{frame}{Linear Network in Matrix Notation}
 	\begin{itemize}
 		\item Fully connected layers can be expressed as matrix multiplications.
 		\begin{align*}
-		\hat{\mat y}= \hat{\mat f}_{3}(\hat{\mat f}_{2}(\hat{\mat f}_{1}(\mat x)))) = \mat W_3 \mat W_2 \mat W_1\mat x
+		\hat{\vec y}= \hat{\mat f}_{3}(\hat{\mat f}_{2}(\hat{\mat f}_{1}(\vec x))) = \mat W_3 \mat W_2 \mat W_1\vec x
 		\end{align*}
 		\onslide<2->{ \item Associated loss function:
 			\begin{align*}
-			L(\mat \theta)= \frac{1}{2} || \mat W_3 \mat W_2  \mat W_1 \mat x - \mat y ||_2^2 
+			L(\mat \theta)= \frac{1}{2} || \mat W_3 \mat W_2  \mat W_1 \vec x - \vec y ||_2^2 
 			\end{align*}}
-		\onslide<3->{\item Gradients?}
+		\onslide<3->{\item Without activation functions the layers \structure{fuse}: $\mat W=\mat W_3\mat W_2\mat W_1$
+			is one matrix, so a deep linear network is just one linear map -- depth only pays off with nonlinear
+			activations. Here we drop them to see the structure of the gradient.}
+		\onslide<4->{\item Gradients?}
 	\end{itemize}
 \end{frame}
 
-\begin{frame}{Linear Network in Matrix notation}
+%> Key point: the linear network drawn as a computation graph.
+%>
+%> Point at the blocks: the input x, the three layers f̂1, f̂2, f̂3 with their matrices W1, W2, W3, then y and the loss
+%> L(θ). Here y is the target that enters the loss together with the output of the last layer.
+%>
+%> Transition: first the forward pass.
+\begin{frame}{Linear Network in Matrix Notation}
 	\begin{center}
-		\includegraphics[width=0.797\textwidth]{png/gradient_derviation1.png}
+		\includegraphics[width=0.797\textwidth,height=.72\textheight,keepaspectratio]{png/gradient_derviation1.png}
 	\end{center}
 \end{frame}
 
-\begin{frame}{Linear Network in Matrix notation}
+%> Key point: the forward pass computes, and stores, the intermediate results W1 x, W2 W1 x and the output.
+%>
+%> Follow the green arrow from x through the three layers to the loss. Stress that the intermediate results are kept in
+%> memory: the backward pass needs them as the inputs of the layers.
+\begin{frame}{Linear Network in Matrix Notation}
 	\begin{center}
-		\includegraphics[width=0.8\textwidth]{png/gradient_derviation2.png}
+		\includegraphics[width=0.8\textwidth,height=.72\textheight,keepaspectratio]{png/gradient_derviation2.png}
 	\end{center}
 \end{frame}
 
-\begin{frame}{Linear Network in Matrix notation}
+%> Key point: the backward pass multiplies derivatives along the red paths -- the deeper the layer, the longer the
+%> path.
+%>
+%> Walk through from the right: the loss gives the error e = W3 W2 W1 x - y. Going left, each layer multiplies by its
+%> transposed matrix: W3^T, then W2^T. At each layer the path branches down: the derivative with respect to the weights
+%> brings in the input of that layer, transposed: (W2 W1 x)^T, (W1 x)^T, x^T. The bottom row shows the results: e (W2
+%> W1 x)^T for W3, W3^T e (W1 x)^T for W2, W2^T W3^T e x^T for W1; the right column lists the three gradients.
+%>
+%> The handwritten-style formulas in the figure are compact; the clean version is on the next slide.
+\begin{frame}{Linear Network in Matrix Notation}
 	\begin{center}
-		\includegraphics[width=0.9\textwidth]{png/gradient_derviation3.png}
+		\includegraphics[width=0.9\textwidth,height=.72\textheight,keepaspectratio]{png/gradient_derviation3.png}
 	\end{center}
+\end{frame}
+
+%> Key point: every layer gradient is (error sent backwards) times (input of the layer) transposed -- the matrix form
+%> of the node-level update rule.
+%>
+%> Read the three formulas with e = W3 W2 W1 x - y. Dimension check: e is a column vector of output size, (W2 W1 x)^T a
+%> row vector of hidden size, so their outer product has the shape of W3.
+%>
+%> Overlays: step 1 -- the backward factor is minus the sensitivity vector (here f' = 1) and the input is y^(l-1); this
+%> is Δw_ij = η δ_j y_i for a whole layer at once. Click 2 -- the error is computed once and reused: W3^T e appears in
+%> the gradients of W2 and W1; that is why backpropagation is cheap. Click 3 -- the deeper the layer, the more matrices
+%> (and with activations, the more factors f') multiply the error: vanishing or exploding gradients.
+\begin{frame}
+  \frametitle{Gradients Are Products}
+
+  With the output error $\vec e=\mat W_3\mat W_2\mat W_1\vec x-\vec y$ the chain rule gives
+  \begin{displaymath}
+    \frac{\partial L}{\partial\mat W_3}=\vec e\,(\mat W_2\mat W_1\vec x)^T,\qquad
+    \frac{\partial L}{\partial\mat W_2}=\mat W_3^T\vec e\,(\mat W_1\vec x)^T,\qquad
+    \frac{\partial L}{\partial\mat W_1}=\mat W_2^T\mat W_3^T\vec e\,\vec x^T
+  \end{displaymath}
+
+  {\small
+  \begin{itemize}
+    \item Every gradient = (error sent backwards) $\times$ (input of the layer)$^T$: \\
+      the backward factor is $-\vec\delta^{(l)}$ (sensitivities, here $f'=1$), the input is $\vec y^{(l-1)}$ --
+      the node-level rule $\Delta w_{ij}^{(l)}=\eta\,\delta_j^{(l)}y_i^{(l-1)}$ written for a whole layer at once \pause
+    \item The error is computed once and reused: $\mat W_3^T\vec e$ appears in the gradients of $\mat W_2$ and $\mat W_1$
+      (see \emph{Gradients by wiggling? (2/2)}) \pause
+    \item The deeper the layer, the more matrices (and, with activations, derivatives $f'$) multiply the error:
+      small factors make it vanish, large ones make it explode (see \emph{Vanishing gradients (1/3)})
+  \end{itemize}}
+\end{frame}
+
+
+%> Optional Geek Break (about 5 min for both "Gradients by wiggling?" slides): if time is short, skip them and only say
+%> that backpropagation gives exact gradients for the cost of about one extra pass.
+%>
+%> Key point: finite differences are a good check of a gradient, but inexact and too slow for training.
+%>
+%> Walk through: forward difference (ε(w + h) - ε(w)) / h. Test on the Backpropagation by Hand network with w =
+%> w_11^(1) = 0.5; the exact derivative is -δ_1^(1) x_1 = -0.0254130.
+%>
+%> Plot (log-log, h decreasing to the right): the error first falls proportional to h (truncation error: the curve is
+%> not a straight line), from about 5e-4 at h = 0.1 to its best value of about 6e-10 near h = 1e-8; for smaller h,
+%> rounding errors of size 1e-16 / h take over, up to 2.5e-2 at h = 1e-15. The best h is about the square root of the
+%> machine precision. Click 2: observation box.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gradients by wiggling? (1/2) Finite differences}
+  \demolink{10_mlp}{finite-differences}
+
+  % network of "Backpropagation by Hand": eps = 1/2 (t - y)^2 = 0.0964 at w = w_11^(1) = 0.5; exact derivative
+  % -delta_1^(1) x_1 = -0.0254130; forward difference in float64 for h = 10^-1 ... 10^-15: error 5.3e-4 (h = 0.1),
+  % 5.2e-6 (1e-3), 5.2e-8 (1e-5), 6.1e-10 (1e-8, best), 5.2e-8 (1e-9), 5.6e-6 (1e-11), 5.7e-4 (1e-13), 2.5e-2 (1e-15)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.54\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} backpropagation needs pages of chain rule. Why not \emph{measure} the
+          derivative?
+        \item \structure{Finite difference} for one weight $w$, step $h > 0$:
+          \begin{displaymath}
+            \frac{\partial\varepsilon}{\partial w} \approx \frac{\varepsilon(w+h)-\varepsilon(w)}{h}
+          \end{displaymath}
+        \item Test: \emph{Backpropagation by Hand}, $w = w_{11}^{(1)} = 0.5$, exact: $-\delta_1^{(1)}x_1 = -0.0254130$
+        \item Large $h$: the curve is not a line (error $\propto h$); tiny $h$: rounding errors of size
+          $10^{-16}/h$ -- at best $10^{-9}$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=5cm, xmode=log, ymode=log, xmin=5e-16, xmax=0.2, ymin=1e-10, ymax=0.1,
+            axis lines=left, x dir=reverse, xlabel={\scriptsize step $h$}, ylabel={\scriptsize absolute error},
+            tick label style={font=\tiny}, xtick={1e-1,1e-4,1e-8,1e-12,1e-15}, ytick={1e-10,1e-7,1e-4,1e-1}]
+          \addplot[very thick, BaseColor, mark=*, mark size=1.2pt] coordinates {(1e-1,5.27e-4) (1e-2,5.16e-5) (1e-3,5.15e-6) (1e-4,5.15e-7) (1e-5,5.15e-8) (1e-6,5.19e-9) (1e-7,1.02e-9) (1e-8,6.06e-10) (1e-9,5.20e-8) (1e-10,7.18e-7) (1e-11,5.58e-6) (1e-12,1.67e-5) (1e-13,5.72e-4) (1e-14,4.33e-4) (1e-15,2.54e-2)};
+          \node[font=\tiny, align=center] at (axis cs:1e-3,1e-8) {truncation\\error $\propto h$};
+          \node[font=\tiny, align=center] at (axis cs:1e-12,1e-8) {rounding\\error};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} finite differences are inexact -- good for \emph{checking} a gradient, not for
+    training.}
+\end{frame}
+
+
+%> Optional Geek Break, part 2: why backpropagation is cheap.
+%>
+%> Key point: a full gradient costs about as much as a few evaluations of the model, independent of the number of
+%> weights.
+%>
+%> Finite differences need one extra forward pass per weight, N + 1 passes for N weights. Backpropagation is reverse-
+%> mode automatic differentiation: one forward and one backward pass give all N derivatives, roughly the cost of 3
+%> forward passes. The reason: each δ is computed once and reused for all weights into that unit.
+%>
+%> Plot (log-log): orange line N + 1, blue constant 3; examples: the by-hand network (6 weights, 7 passes), LeNet-5
+%> (about 60 thousand weights), GPT-3 (175 billion). History: Linnainmaa (1970), Werbos (1974), Rumelhart, Hinton and
+%> Williams (1986). Click 2: punchline.
+\begin{frame}[t,geekbreak]{\geekbreak}{Gradients by wiggling? (2/2) Backpropagation is cheap}
+
+  % cost in forward passes: finite differences N + 1, backpropagation about 3 (forward + backward);
+  % N = 6 (Backpropagation by Hand), 6e4 (LeNet-5), 1.75e11 (GPT-3)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \small
+      \begin{itemize}
+        \item Finite differences: one extra forward pass per weight -- $N$ weights need $N+1$ passes
+        \item Backpropagation = \structure{reverse-mode automatic differentiation}: one forward and one backward
+          pass give all $N$ derivatives (about $3$ forward passes)
+        \item Why so cheap: each $\delta_j^{(l)}$ is computed once and reused by all weights $w_{ij}^{(l)}$ into unit $j$
+        \item S.\ Linnainmaa (1970), P.\ Werbos (1974), Rumelhart, Hinton \& Williams (1986)
+      \end{itemize}
+      {\scriptsize\textcolor{gray}{(autograd vs.\ deriving by hand: see the Geek Break in \emph{Logistic Regression II})}}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.2cm, height=5cm, xmode=log, ymode=log, xmin=2, xmax=1e12, ymin=1, ymax=1e12,
+            axis lines=left, clip=false, xlabel={\scriptsize number of weights $N$}, ylabel={\scriptsize cost [forward passes]},
+            tick label style={font=\tiny}, xtick={1e1,1e4,1e7,1e10}, ytick={1,1e4,1e8,1e12},
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, PhilOrange, domain=2:1e12, samples=2] {x+1};
+          \addlegendentry{finite differences $N+1$}
+          \addplot[very thick, BaseColor, domain=2:1e12, samples=2] {3};
+          \addlegendentry{backpropagation $\approx 3$}
+          \addplot[only marks, mark=*, mark size=1.4pt, PhilOrange] coordinates {(6,7) (6e4,6e4) (1.75e11,1.75e11)};
+          \node[font=\tiny, anchor=south east] at (axis cs:6,7) {by hand};
+          \node[font=\tiny, anchor=north west] at (axis cs:6e4,6e4) {LeNet-5};
+          \node[font=\tiny, anchor=north east] at (axis cs:1.75e11,1.75e11) {GPT-3};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a gradient costs about as much as evaluating the model -- that makes deep learning possible.}
 \end{frame}
 
 \subsection{Lessons Learned}
 
+%> Use this slide to summarize the chapter: topology and the notation w_ij^(l), y_j^(l); hidden layers learn feature
+%> transforms (XOR); without activation functions all layers fuse into one matrix; backpropagation is gradient descent,
+%> written per node or per layer in matrix form; vanishing gradients come from products of small derivatives. The first
+%> bullet mentions synapses and action potentials -- in this version only the neuron picture was shown, so just mention
+%> it briefly. Training deep networks in detail is the topic of the Deep Learning lecture.
 \begin{frame}
   \frametitle{Lessons Learned}
   
   \begin{itemize}  
-    \item Physiological background: neurons, synapses, action potentials, \\[.25cm]
-    \item Topology of multi-layer perceptrons \\[.25cm]
-    \item Activation functions \\[.25cm]
-    \item Backpropagation algorithm: gradient descent method
+    \item Physiological background: neurons, synapses, action potentials, \\[.2cm]
+    \item Topology of multi-layer perceptrons and the notation $w_{ij}^{(l)}$, $y_j^{(l)}$ \\[.2cm]
+    \item Hidden layers learn feature transforms: an MLP solves XOR, a single perceptron cannot \\[.2cm]
+    \item Activation functions: without them all layers fuse into one matrix \\[.2cm]
+    \item Backpropagation algorithm: gradient descent method, per node or per layer in matrix form \\[.2cm]
+    \item Vanishing gradients: products of small derivatives $f'$ over many layers
   \end{itemize}
+  \vfill
+  {\scriptsize\textcolor{gray}{(training deep networks in detail -- optimizers, initialization, architectures: lecture \emph{Deep Learning})}}
 \end{frame}
 
 \input{nextTime.tex}
 
 \subsection{Further Readings}
 
+%> Optional background reading on the biology: two German physiology textbooks (Schmidt; Schmidt, Lang and Heckmann).
+%> Not needed for the exam; mention them only for students interested in the physiological side.
 \begin{frame}
   \frametitle{Further Readings}
   

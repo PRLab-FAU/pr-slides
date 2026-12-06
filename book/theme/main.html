@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+{#- The companion book's page frame: the Pattern Recognition Lab look of agent-m (github.com/akmaier/agent-m,
+    src/site-frame): header with the lab's logo, the site's name and the menu; white panels on the metallic
+    background; the dark footer with the lab's sign. Colours and layout: look.css. -#}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page and page.title and not page.is_homepage %}{{ page.title | striptags }} · {% endif %}{{ config.site_name }}</title>
+  {%- if config.site_description %}<meta name="description" content="{{ config.site_description }}">{% endif %}
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ 'brand/favicon-32.png' | url }}">
+  <link rel="apple-touch-icon" href="{{ 'brand/apple-touch-icon.png' | url }}">
+  <link rel="stylesheet" href="{{ 'look.css' | url }}">
+  {%- for path in config.extra_css %}
+  <link rel="stylesheet" href="{{ path | url }}">
+  {%- endfor %}
+</head>
+{%- set chapters = [] %}
+{%- for item in nav %}{% if item.children %}{% for child in item.children %}{% if child.url and 'chapters/' in child.url %}{% set _ = chapters.append(child) %}{% endif %}{% endfor %}{% endif %}{% endfor %}
+{%- set is_chapter = page and page.url and 'chapters/' in page.url %}
+<body>
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="{{ nav.homepage.url | url }}">
+      <img src="{{ 'brand/prl-lettered.png' | url }}" alt="Pattern Recognition Lab" width="125" height="44">
+      <span class="name">Pattern Recognition<small>Interactive companion to the lecture slides</small></span>
+    </a>
+    <div class="header-tools">
+      {%- if config.repo_url %}<a class="repo" href="{{ config.repo_url }}">{{ config.repo_name }}</a>{% endif %}
+    </div>
+    <button class="menu-button btn small" type="button" aria-expanded="false" aria-controls="site-menu">Menu</button>
+    <nav class="menu" id="site-menu" aria-label="Main">
+      {%- for item in nav %}
+        {%- if item.children %}
+          {%- set first = item.children[0] %}
+      <a href="{{ first.url | url }}" class="{% if item.active %}active{% endif %}">{{ item.title }}</a>
+        {%- else %}
+      <a href="{{ item.url | url }}" class="{% if item.active %}active{% endif %}">{{ item.title }}</a>
+        {%- endif %}
+      {%- endfor %}
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="{% if is_chapter %}cols{% else %}single{% endif %}">
+    <article class="panel md">
+      {{ page.content }}
+      {%- if is_chapter %}
+      <nav class="pager" aria-label="Chapters">
+        {%- if page.previous_page and 'chapters/' in page.previous_page.url %}
+        <a class="btn" href="{{ page.previous_page.url | url }}">← {{ page.previous_page.title }}</a>
+        {%- else %}<span></span>{% endif %}
+        {%- if page.next_page and 'chapters/' in page.next_page.url %}
+        <a class="btn" href="{{ page.next_page.url | url }}">{{ page.next_page.title }} →</a>
+        {%- endif %}
+      </nav>
+      {%- endif %}
+    </article>
+    {%- if is_chapter %}
+    <aside class="side-col">
+      {%- if page.toc %}
+      <section class="panel toc">
+        <h3>On this page</h3>
+        <ul>
+          {%- for h1 in page.toc %}{% for h2 in h1.children %}
+          <li><a href="{{ h2.url }}">{{ h2.title }}</a></li>
+          {%- endfor %}{% endfor %}
+        </ul>
+      </section>
+      {%- endif %}
+      <section class="panel chapters">
+        <h3>Chapters</h3>
+        <ol>
+          {%- for child in chapters %}
+          <li class="{% if child.active %}active{% endif %}"><a href="{{ child.url | url }}">{{ child.title }}</a></li>
+          {%- endfor %}
+        </ol>
+      </section>
+    </aside>
+    {%- endif %}
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="inner">
+    <img src="{{ 'brand/prl-sign-white.png' | url }}" alt="" width="52" height="52">
+    <p><strong>Pattern Recognition</strong> -- the interactive companion to the lecture slides of the
+      <a href="https://lme.tf.fau.de/">Pattern Recognition Lab</a>, FAU Erlangen-Nürnberg.</p>
+    <p>The demos run in your browser and send no data anywhere. Slides and texts: CC BY 4.0; code: MIT licence.</p>
+    <p>Source: <a href="{{ config.repo_url }}">{{ config.repo_name }}</a>{% if page and page.edit_url %} ·
+      <a href="{{ page.edit_url }}">edit this page</a>{% endif %}</p>
+  </div>
+</footer>
+
+<script>
+  // the menu on a phone: a button folds the entries (as agent-m's menu.mjs)
+  (function () {
+    var b = document.querySelector('.menu-button');
+    if (b) b.addEventListener('click', function () { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') === 'true' ? 'false' : 'true'); });
+  })();
+</script>
+{%- for script in config.extra_javascript %}
+{{ script | script_tag }}
+{%- endfor %}
+</body>
+</html>

@@ -1,5 +1,18 @@
+%> Chapter overview: Logistic Regression I. We show that the posterior of a two-class problem can always be written
+%> as a sigmoid of one function F(x), the log-odds, and we study what the decision boundary F(x) = 0 looks like for
+%> Gaussian and other exponential-family class densities.
+%>
+%> Why it matters: this is the bridge from the generative Bayes view of the last chapter to discriminative
+%> classifiers, and the sigmoid/softmax output we meet here is exactly the output layer of neural networks later
+%> on.
 \section{Logistic Regression I}
 
+%> Key point: logistic regression is a discriminative model, it models the posterior p(y|x) directly instead of
+%> modeling p(x|y) and p(y) and applying Bayes' rule.
+%>
+%> Contrast with the generative approach from the Bayes chapter: there we estimate class-conditional densities and
+%> priors. Here we only need the posterior, which is all the Bayes decision rule uses. We start, however, from
+%> Bayes' rule to see which functional form the posterior must have; the next slides derive it.
 \begin{frame}
   \frametitle{Logistic Regression}
 
@@ -10,6 +23,14 @@
 
 \subsection{Posteriors and the Logistic Function}
 
+%> Key point: Bayes' rule for two classes can be rearranged into the form 1 over (1 plus a ratio).
+%>
+%> Step 1 reveals Bayes' rule: prior times class-conditional over the evidence p(x). Step 2 expands p(x) by
+%> marginalization over the two classes. Step 3 divides numerator and denominator by p(y=0) p(x|y=0), so the
+%> posterior becomes 1 / (1 + ratio of the joint probabilities of class 1 and class 0).
+%>
+%> Note that the classes are labeled 0 and 1 on purpose: this labeling is used later to write the likelihood
+%> compactly.
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function}
  
@@ -24,6 +45,14 @@
 \end{frame}
  
  
+%> Key point: with the trick 'ratio = e to the log of the ratio' the posterior becomes 1 / (1 + e^(-something)).
+%>
+%> Walk through the steps: step 1 announces the trick, step 2 puts the ratio into the exponent as e^(log ratio).
+%> Step 3 splits the log of the ratio into the prior part and the likelihood part and flips both fractions, which
+%> produces the minus signs. Step 4 recombines both: by Bayes' rule, the prior ratio times the likelihood ratio is
+%> the ratio of the posteriors p(y=0|x) / p(y=1|x).
+%>
+%> So the exponent is minus the log of the posterior ratio. The next slide gives it a name, F(x).
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function \cont}
 
@@ -38,6 +67,15 @@
 \end{frame}
 
 
+%> Key point: p(y=0|x) = 1 / (1 + e^(-F(x))), with F(x) the log ratio of the posteriors; and p(y=1|x) = 1 / (1 +
+%> e^(F(x))).
+%>
+%> First line: name the exponent F(x) = log of p(y=0|x) / p(y=1|x). Then the overlays derive the other posterior: 1
+%> minus the first, put on a common denominator, and finally multiply numerator and denominator by e^(F(x)).
+%>
+%> Point out the symmetry: swapping the classes just flips the sign of F. Likely question: is this an assumption?
+%> No, so far it is an exact rewriting of Bayes' rule for any densities; the modeling assumption only enters when
+%> we choose the form of F.
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function \cont}
 
@@ -59,6 +97,113 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 2 min): explains what F(x) is, namely the log-odds, and why a classifier is called
+%> regression. Can be skipped together with the next slide if time is short.
+%>
+%> Odds = p / (1 - p), for example p = 0.8 gives odds 4, 'four to one'. The log-odds or logit maps the interval (0,
+%> 1) onto all real numbers: 0.5 maps to 0, 0.8 to 1.39, 0.2 to -1.39 (show these three orange points on the
+%> curve).
+%>
+%> The formula at the bottom: F(x) is exactly the log-odds of class 0. Since it can take any real value, it is
+%> something a regression function can fit; the plot shows the logit is the inverse of the sigmoid.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``regression''? (1/2) Odds and log-odds}
+  \demolink{03_logistic_regression}{log-odds}
+
+  % logit(p) = log(p/(1-p)): p = 0.2 -> -1.39, 0.5 -> 0, 0.8 -> 1.39, 0.9 -> 2.20 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} we just wrote $p(y=0|\vec x)=g(F(\vec x))$ -- what \emph{is} $F(\vec x)$,
+          and why is a classifier called ``regression''?
+        \item \structure{Odds} of an event with probability $p\in(0,1)$: ``for'' divided by ``against'',
+          $\frac{p}{1-p}\in(0,\infty)$; e.\,g.\ $p=0.8$ gives odds $4$ (``4 to 1'').
+        \item \structure{Log-odds} (\structure{logit}) $\log\frac{p}{1-p}\in\real$: $p=0.5\mapsto 0$,
+          $p=0.8\mapsto 1.39$, $p=0.2\mapsto -1.39$ -- every real number, symmetric around $0$.
+        \item For a feature vector $\vec x\in\real^d$:
+          \begin{displaymath}
+            F(\vec x) = \log\frac{p(y=0|\vec x)}{p(y=1|\vec x)} \quad\text{= log-odds of class } 0
+          \end{displaymath}
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=0, xmax=1, ymin=-3.2, ymax=3.2, axis lines=left,
+            xtick={0,0.2,0.5,0.8,1}, ytick={-1.39,0,1.39}, yticklabels={$-1.39$,$0$,$1.39$},
+            tick label style={font=\tiny}, xlabel={\scriptsize probability $p$},
+            ylabel={\scriptsize $\log\frac{p}{1-p}$}, samples=100, domain=0.035:0.965]
+          \addplot[very thick, BaseColor] {ln(x/(1-x))};
+          \draw[gray, dashed] (axis cs:0,0) -- (axis cs:1,0);
+          \addplot[only marks, mark=*, mark size=1.5pt, PhilOrange] coordinates {(0.2,-1.386) (0.5,0) (0.8,1.386)};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the logit stretches $(0,1)$ onto all of $\real$; \\ it is the inverse of the sigmoid $g$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} log-odds can take any real value -- exactly what a regression function delivers.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): the regression part is fitting F(x), the classification part is thresholding.
+%>
+%> Use the 1-D example F(x) = 1.5 - x: top plot is the regressed line, bottom plot the sigmoid of it. Both dotted
+%> lines are at x = 1.5, where F = 0 and the probability is 1/2. Left of it we decide class 0, right of it class 1.
+%>
+%> Contrast with ordinary regression: predicting a student's grade is regression of a value, logistic regression
+%> predicts the probability of passing. History as on the slide: Verhulst named the logistic curve for population
+%> growth, Cox popularized logistic regression for binary data in 1958.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``regression''? (2/2) Regress first, threshold later}
+
+  % 1-D example (d = 1): F(x) = 1.5 - x; g(F(x)) = 1/(1+exp(-(1.5-x))); F = 0 and g = 1/2 at x = 1.5
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Regression} $=$ fitting a function with real-valued output to data. Logistic regression fits
+          the log-odds $F(\vec x)$, e.\,g.\ a line $F(x)=1.5-x$ for one feature $x\in\real$.
+        \item The sigmoid turns it into a \structure{probability} $g(F(\vec x))\in(0,1)$; a class decision only
+          arises by thresholding at $\frac{1}{2}$, i.\,e.\ $F(\vec x)=0$ (here $x=1.5$).
+        \item Not to be confused with predicting a student's grade (ordinary regression of a value):
+          logistic regression predicts the \emph{probability} of passing.
+        \item History: P.\,F.~Verhulst named the ``logistic'' curve (population growth, 1838--1845);
+          D.\,R.~Cox popularized logistic regression for binary data (1958).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[name=top, width=5.4cm, height=2.9cm, xmin=-2, xmax=5, ymin=-3.6, ymax=3.6, axis lines=left,
+            xtick={-2,0,1.5,3,5}, xticklabels={}, ytick={-3,0,3}, tick label style={font=\tiny},
+            ylabel={\scriptsize $F(x)$}, samples=2, domain=-2:5]
+          \addplot[very thick, PhilOrange] {1.5-x};
+          \draw[gray, dashed] (axis cs:-2,0) -- (axis cs:5,0);
+          \draw[gray, dotted, thick] (axis cs:1.5,-3.6) -- (axis cs:1.5,3.6);
+          \node[font=\tiny, anchor=south west] at (axis cs:1.6,1.6) {regression: a line};
+        \end{axis}
+        \begin{axis}[at={(top.south)}, anchor=north, yshift=-.15cm, width=5.4cm, height=2.9cm,
+            xmin=-2, xmax=5, ymin=0, ymax=1.05, axis lines=left, xtick={-2,0,1.5,3,5},
+            xticklabels={$-2$,$0$,$1.5$,$3$,$5$}, ytick={0,0.5,1}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, ylabel={\scriptsize $g(F(x))$}, samples=80, domain=-2:5]
+          \addplot[very thick, BaseColor] {1/(1+exp(-(1.5-x)))};
+          \draw[gray, dashed] (axis cs:-2,0.5) -- (axis cs:5,0.5);
+          \draw[gray, dotted, thick] (axis cs:1.5,0) -- (axis cs:1.5,1.05);
+          \node[font=\tiny, anchor=west] at (axis cs:-1.9,0.62) {decide $0$};
+          \node[font=\tiny, anchor=east] at (axis cs:4.9,0.38) {decide $1$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the \emph{regression} lives in $F(\vec x)$, the \emph{classification} in
+    $g(F(\vec x))\gtrless\frac{1}{2}$ -- one model, both views.}
+\end{frame}
+
+
+%> Key point: the formal definition of the logistic or sigmoid function g(x) = 1 / (1 + e^(-x)) for real x.
+%>
+%> Connect to the previous slides: p(y=0|x) = g(F(x)) and p(y=1|x) = g(-F(x)). The names logistic function and
+%> sigmoid are used synonymously in this lecture (strictly, sigmoid means any S-shaped curve, tanh is another one).
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function \cont}
 
@@ -72,7 +217,121 @@
   \end{citeblock}
 \end{frame}
 
+%> Optional Geek Break (about 2-3 min): generalizes the sigmoid to K classes. Skip both softmax slides if time is
+%> short.
+%>
+%> Same trick as before: every term in Bayes' rule is positive, so write prior times class conditional as
+%> e^(F_k(x)) with the score F_k = log of p(y=k) p(x|y=k). The posterior becomes e^(F_k) divided by the sum of all
+%> e^(F_j): the softmax.
+%>
+%> Read out the example: scores 2, 1, 0 give e^F = 7.39, 2.72, 1.00, sum 11.11, so the probabilities are 0.67,
+%> 0.24, 0.09 (left bar plot scores, right bar plot probabilities). Positive and summing to one, the largest score
+%> wins.
+\begin{frame}[t,geekbreak]{\geekbreak}{Softmax (1/2) Bayes' rule for $K$ classes}
+  \demolink{03_logistic_regression}{softmax}
 
+  % K = 3, scores F = (2, 1, 0): e^F = (7.39, 2.72, 1.00), sum 11.11, softmax = (0.665, 0.245, 0.090) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the sigmoid came from Bayes' rule with \emph{two} classes. Most problems have
+          $K>2$ classes (digits: $K=10$) -- the same trick works.
+        \item Every term of Bayes' rule is positive, so write it as $e^{\log(\cdot)}$, with the \structure{score}
+          $F_k(\vec x)=\log\big(p(y=k)\,p(\vec x|y=k)\big)\in\real$ of class $k=1,\dots,K$:
+          \begin{displaymath}
+            p(y=k|\vec x) = \frac{p(y=k)\,p(\vec x|y=k)}{\sum_{j=1}^K p(y=j)\,p(\vec x|y=j)}
+              = \frac{e^{F_k(\vec x)}}{\sum_{j=1}^K e^{F_j(\vec x)}}
+          \end{displaymath}
+          -- the \structure{softmax}
+        \item $K=3$, scores $(2,1,0)$: $e^{F_k}=(7.39,\,2.72,\,1.00)$, sum $11.11$ $\Rightarrow$ $(0.67,\,0.24,\,0.09)$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[name=sc, width=3.3cm, height=4.0cm, ybar, bar width=7pt, xmin=0.4, xmax=3.6,
+            ymin=0, ymax=2.4, axis lines=left, xtick={1,2,3}, ytick={0,1,2},
+            tick label style={font=\tiny}, xlabel={\scriptsize class $k$}, title={\scriptsize score $F_k$},
+            title style={yshift=-4pt}, nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed}]
+          \addplot[PhilOrange, fill=PhilOrange!60] coordinates {(1,2) (2,1) (3,0)};
+        \end{axis}
+        \begin{axis}[at={(sc.east)}, anchor=west, xshift=.35cm, width=3.3cm, height=4.0cm, ybar, bar width=7pt,
+            xmin=0.4, xmax=3.6, ymin=0, ymax=0.8, axis lines=left, xtick={1,2,3}, ytick={0,0.5},
+            tick label style={font=\tiny}, xlabel={\scriptsize class $k$}, title={\scriptsize $p(y=k|\vec x)$},
+            title style={yshift=-4pt}, nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=2}]
+          \addplot[BaseColor, fill=BaseColor!60] coordinates {(1,0.665) (2,0.245) (3,0.090)};
+        \end{axis}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize exponentiate, then divide by the sum: \\ positive numbers that add up to $1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} scores in, probabilities out -- the largest score gets the largest probability.}
+\end{frame}
+
+%> Optional Geek Break (about 2-3 min): three properties of the softmax.
+%>
+%> First: adding the same constant to all scores changes nothing, only differences matter. Second: for two classes,
+%> dividing by e^(F_0) gives exactly the sigmoid with F = F_0 - F_1, so the sigmoid is the two-class softmax.
+%> Third: scaling all scores by a: for a going to 0 all classes get 1/K, for a going to infinity we get a one-hot
+%> argmax; hence the name soft argmax (Bridle, 1990).
+%>
+%> The plot shows exactly this for scores 2, 1, 0: at a = 0 all three curves start at 1/3, for large a class 1
+%> takes everything. Punchline: the output layer of a classification network is this posterior form; the network
+%> only learns the scores.
+\begin{frame}[t,geekbreak]{\geekbreak}{Softmax (2/2) Two classes and the sharp limit}
+
+  % scores (2, 1, 0) scaled by a: p_k(a) = exp(a F_k) / sum_j exp(a F_j); a = 0: 1/3 each,
+  % a = 1: (0.67, 0.24, 0.09), a = 5: (0.993, 0.007, 0.00005) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Adding a constant $c$ to all scores cancels:
+          $\frac{e^{F_k+c}}{\sum_j e^{F_j+c}}=\frac{e^{F_k}}{\sum_j e^{F_j}}$ -- only \structure{differences} matter.
+        \item Two classes $y\in\{0,1\}$, divide by $e^{F_0(\vec x)}$: the sigmoid \emph{is} the two-class softmax,
+          \begin{displaymath}
+            p(y=0|\vec x)=\frac{1}{1+e^{-(F_0(\vec x)-F_1(\vec x))}}=g(F(\vec x)),\quad F=F_0-F_1
+          \end{displaymath}
+        \item Scale all scores by $a>0$: $a\to 0$ gives $\frac{1}{K}$ each, $a\to\infty$ the one-hot $\argmax$
+          (like $g(ax)$ becomes a step) -- a ``soft'' argmax (J.\,S.~Bridle, 1990).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=0, xmax=5, ymin=0, ymax=1.05, axis lines=left,
+            xtick={0,1,2,3,4,5}, ytick={0,0.333,1}, yticklabels={$0$,$\frac13$,$1$}, tick label style={font=\tiny},
+            xlabel={\scriptsize scale $a$}, ylabel={\scriptsize $p(y=k|\vec x)$}, samples=80, domain=0:5,
+            legend style={font=\tiny, at={(0.98,0.6)}, anchor=east, draw=none, fill=none}, legend cell align=left]
+          \addplot[very thick, BaseColor] {exp(2*x)/(exp(2*x)+exp(x)+1)};
+          \addlegendentry{$k=1$ (score $2$)}
+          \addplot[very thick, PhilOrange] {exp(x)/(exp(2*x)+exp(x)+1)};
+          \addlegendentry{$k=2$ (score $1$)}
+          \addplot[very thick, NatGreen!70!black] {1/(exp(2*x)+exp(x)+1)};
+          \addlegendentry{$k=3$ (score $0$)}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize scores $(2,1,0)$ times $a$: from uniform to one-hot}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the output layer of every classification network is the Bayes posterior in log-odds
+    form -- the network only has to learn the $F_k(\vec x)$.}
+\end{frame}
+
+
+%> Key point: the derivative of the sigmoid is g'(x) = g(x)(1 - g(x)), we will need it for the gradient and Hessian
+%> in Logistic Regression II.
+%>
+%> Step through the overlays: write g as (1 + e^(-x)) to the power -1, apply the chain rule (the inner derivative
+%> is -e^(-x), which cancels the minus from the power). Split the result into two factors, rewrite the second
+%> factor by dividing by e^(-x), which gives g(-x), and finally use g(-x) = 1 - g(x).
+%>
+%> Ask the students to remember this identity; it makes the gradient of the log-likelihood extremely simple.
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function \cont}
 
@@ -88,11 +347,68 @@
 \end{frame}
 
 
+%> Key point: summary of the sigmoid's properties in one picture.
+%>
+%> Point at the plot: blue is g, orange is g', dashed gray the step function. Mark g(0) = 1/2 and g'(0) = 1/4. Then
+%> reveal the bullets one by one: range (0, 1) so any F becomes a probability; point symmetry g(-x) = 1 - g(x);
+%> maximal slope 1/4 at x = 0; the inverse is the logit, so F is the log-odds; and g(ax) tends to the step function
+%> for large a, so the sigmoid is a smooth, differentiable surrogate of a hard decision.
+%>
+%> Important pitfall, see the gray note at the bottom: chapter II models p(y=1|x) = g(theta^T x), so theta^T x
+%> plays the role of -F(x). Both conventions describe the same model; only the class that gets the sigmoid swaps.
+\begin{frame}
+  \frametitle{The Sigmoid Function at a Glance}
+  \demolink{03_logistic_regression}{logistic-function}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=6.6cm, height=3.9cm, xmin=-6, xmax=6, ymin=-0.05, ymax=1.1,
+            axis lines=middle, xlabel={$x$}, xlabel style={at={(1,0)},anchor=north east},
+            xtick={-4,-2,2,4}, ytick={1}, tick label style={font=\scriptsize},
+            legend style={font=\scriptsize, at={(0.5,-0.2)}, anchor=north, draw=none, legend columns=2},
+            legend cell align=left, samples=121, domain=-6:6]
+          \addplot[very thick, BaseColor] {1/(1+exp(-x))};
+          \addlegendentry{$g(x)$}
+          \addplot[very thick, PhilOrange] {exp(-x)/(1+exp(-x))^2};
+          \addlegendentry{$g'(x)=g(x)(1-g(x))$}
+          \addplot[thick, gray, dashed] coordinates {(-6,0) (0,0) (0,1) (6,1)};
+          \addlegendentry{step $=\lim_{a\to\infty} g(ax)$}
+          \addplot[only marks, mark=*, mark size=1.5pt, black] coordinates {(0,0.5) (0,0.25)};
+          \node[font=\scriptsize, anchor=west] at (axis cs:0.25,0.5) {$g(0)=\frac{1}{2}$};
+          \node[font=\scriptsize, anchor=west] at (axis cs:0.25,0.22) {$g'(0)=\frac{1}{4}$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \small
+      \begin{itemize}
+        \item Maps $\real \to (0,1)$: any $F(\vec x)$ becomes a probability \pause
+        \item Point symmetry: $g(-x) = 1-g(x)$ \pause
+        \item Slope is largest at $x=0$ (where $g=\frac{1}{2}$) with $g'(0)=\frac{1}{4}$ \pause
+        \item Inverse is the \structure{logit}: $g^{-1}(p)=\log\frac{p}{1-p}$, \\
+          hence $F(\vec x)$ is the \structure{log-odds} \pause
+        \item $g(ax)$ approaches the step function for $a\to\infty$: \\
+          a smooth, differentiable surrogate of a hard decision
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{.2cm}
+  {\scriptsize\color{gray} Note: chapter II uses $p(y=1|\vec x)=g(\vec\theta^T\vec x)$, i.\,e.\ $\vec\theta^T\vec x$ plays the role of $-F(\vec x)$.}
+\end{frame}
+
+
+%> Key point: the steepness parameter a in g(ax) controls how sharp the transition from 0 to 1 is.
+%>
+%> The overlays add the curves for a = 1, 2, 3, 4 one by one. All pass through 1/2 at x = 0; the larger a, the
+%> steeper the curve. In the limit the sigmoid becomes the step function, i.e. a hard decision. In the posterior, a
+%> large a means very confident posteriors, e.g. well separated classes.
 \begin{frame}
   \frametitle{Posteriors and the Logistic Function \cont}
  
   \begin{figure}
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{!}{.64\textheight}{
       \alt<4->{
         \input{\texfigdir/sigmoid4.pstex_t}
       }{\alt<3>{
@@ -109,14 +425,72 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 1 min): an exam-skills slide.
+%>
+%> Ask the students what is wrong with the left plot before revealing the answer: it has no axes, no labels and no
+%> scale, so one cannot tell where 0 and 1/2 are or which curve is steeper. The middle plot shows the same two
+%> curves (a = 1 and a = 3) done properly. Sketching g(ax) is a classic exam task, and unlabeled curves lose
+%> points.
+\begin{frame}[t,geekbreak]{\geekbreak}{What is wrong with the left plot?}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.3\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=4.6cm, height=3.6cm, axis lines=none, samples=81, domain=-6:6]
+          \addplot[very thick, BaseColor] {1/(1+exp(-x))};
+          \addplot[very thick, PhilOrange] {1/(1+exp(-3*x))};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.2cm, height=3.8cm, axis lines=left, samples=81, domain=-6:6,
+            xlabel={$x$}, ylabel={$g(ax)$}, xtick={-6,-3,0,3,6}, ytick={0,0.5,1}, ymin=0, ymax=1.05,
+            tick label style={font=\scriptsize}, label style={font=\scriptsize},
+            legend style={font=\tiny, at={(0.03,0.97)}, anchor=north west, draw=none}, legend cell align=left]
+          \addplot[very thick, BaseColor] {1/(1+exp(-x))};
+          \addlegendentry{$a=1$}
+          \addplot[very thick, PhilOrange] {1/(1+exp(-3*x))};
+          \addlegendentry{$a=3$}
+          \draw[gray, dashed] (axis cs:-6,0.5) -- (axis cs:6,0.5);
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.32\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} ``sketch $g(ax)$'' (steepness $a>0$) is a classic exam task
+        \item From the exam corrections: curves drawn \structure{without axes, labels, or scale}
+        \item Without them, nobody can tell where $0$ and $\frac{1}{2}$ are, or which curve is steeper
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} a plot without labeled axes and scale is not an answer.
+    Always mark what is plotted, where zero is, and the units.}
+\end{frame}
+
+
 \input{nextTime.tex}
 
 \subsection{Decision Boundary}
 
+%> Key point: the decision boundary is the set of points where both posteriors are equal, i.e. where the log of
+%> their ratio is 0.
+%>
+%> The boundary is the zero level set of a decision function; in d dimensions it is a (d-1)-dimensional
+%> hypersurface: a point on the line, a curve in the plane, a surface in 3-D. The symbol delta(x) for the decision
+%> function is not defined elsewhere on the slides; just read it as 'some function whose sign tells the class',
+%> which will turn out to be F.
+%>
+%> The overlay reveals: equal posteriors give log 1 = 0.
 \begin{frame}
   \frametitle{Decision Boundary}
 
   The \structure{decision boundary} $\delta(\vec x)=0$ (zero level set) in feature space separates the two classes. \\[.3cm]
+  In $\real^d$ it is a $(d-1)$-dimensional hypersurface: a point in 1-D, a curve in 2-D, a surface in 3-D. \\[.3cm]
   Points $\vec x$ on the decision boundary satisfy:
  
   \begin{eqnarray*}
@@ -131,6 +505,13 @@
 \end{frame}
 
 
+%> Key point (lemma): the decision boundary is F(x) = 0.
+%>
+%> How to read the proof: F(x) was defined as the log of the posterior ratio, so log ratio = 0 is the same as F(x)
+%> = 0; that is the actual content of the lemma. The following lines (exponentiate, multiply by p(y=1|x)) do not
+%> prove more, they start the reverse direction: given F, recover the posterior, which is finished on the next
+%> slide. If students find the '= 0' in the first line confusing: the proof is written for points on the boundary,
+%> but the algebra in the following lines holds for any F.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
  
@@ -150,6 +531,11 @@
 \end{frame}
 
 
+%> Key point: given only F(x), the posterior follows immediately: p(y=0|x) = 1 / (1 + e^(-F(x))).
+%>
+%> Replace p(y=1|x) by 1 - p(y=0|x), then solve for p(y=0|x) (step 2), and divide numerator and denominator by
+%> e^(F(x)) (step 3). So knowing the decision boundary function F, we know the posterior; this is one of the
+%> lessons learned of the chapter.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
  
@@ -163,11 +549,19 @@
 \end{frame}
 
 
+%> Key point: an example with two 1-D Gaussians shows how conditionals turn into posteriors that switch at the
+%> decision boundary.
+%>
+%> The overlays build up the plot: first the class conditional p(x|y=0) (mean -2), then p(x|y=1) (mean 1), then the
+%> two posteriors as dashed lines. With equal, very narrow spreads (0.25) the posteriors are almost a step at the
+%> midpoint between the means, around x = -0.5. Note that the posteriors are 1 even far away from both Gaussians:
+%> the posterior says which class is more likely, not how typical the point is.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
+  \demolink{03_logistic_regression}{decision-boundary}
  
   \begin{figure}
-    \resizebox{1\linewidth}{!}{
+    \resizebox{!}{.64\textheight}{
       \alt<4->{
         \input{\texfigdir/logit3.pstex_t}
       }{\alt<3>{
@@ -185,6 +579,11 @@
 \end{frame}
 
 
+%> Key point: for Gaussian class conditionals the posterior is a sigmoid of a quadratic function of x.
+%>
+%> Step 1: d-dimensional Gaussian with class-dependent mean mu_y and covariance Sigma_y. Step 2: the claim, F(x) =
+%> x^T A x + alpha^T x + alpha_0. Step 3: by definition F is the log of the posterior ratio, which equals log prior
+%> ratio plus log of the ratio of the class-conditional densities. The next slides compute A, alpha and alpha_0.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
   
@@ -208,6 +607,14 @@
 \end{frame}
 
 
+%> Key point: insert the Gaussians into F and separate the constant terms.
+%>
+%> The first line is just the definition with the two Gaussian densities written out. Step 2 extracts the constant
+%> c: the log prior ratio plus half the log of det(2 pi Sigma_1) / det(2 pi Sigma_0) (from the normalization
+%> factors, note the swapped indices because they sit in the denominator).
+%>
+%> Observations to stress: priors only shift F by a constant, they never enter A or alpha. If priors and
+%> covariances are equal for both classes, this constant vanishes.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
 
@@ -219,7 +626,7 @@
         \log
         \frac{
           \frac{1}{ \sqrt{ \det{( 2 \pi \mat{\Sigma}_0)}} }
-          e^{ -\frac{1}{2} (\vec{x} - \mat{\mu}_0)^T \mat{\Sigma}_0^{-1} (\vec{x} - \vec{\mu}_0) }         
+          e^{ -\frac{1}{2} (\vec{x} - \vec{\mu}_0)^T \mat{\Sigma}_0^{-1} (\vec{x} - \vec{\mu}_0) }         
         }{
           \frac{1}{ \sqrt{ \det{(2 \pi \mat{\Sigma}_1)}} }
           e^{ -\frac{1}{2} (\vec{x} - \vec{\mu}_1)^T \mat{\Sigma}_1^{-1} (\vec{x} - \vec{\mu}_1)}
@@ -239,13 +646,21 @@
     We observe:
     \begin{itemize}
       \small
-      \item Priors imply a constant offset of the decision boundary. 
+      \item Priors only add a constant offset to $F(\vec x)$ (they never enter $\mat A$ or $\vec\alpha$).
       \item If priors and covariance matrices of both classes are identical, this offset is $c=0$.
     \end{itemize}
   \end{ovalblock}
 \end{frame}
 
 
+%> Key point: the log of the ratio of the exponentials is a quadratic form in x.
+%>
+%> Step 1: the log cancels the exponentials, leaving one half of the difference of two Mahalanobis distances (note
+%> the order: class 1 minus class 0, because of the minus signs in the exponents). Step 2: expand both quadratic
+%> forms: a quadratic term with Sigma_1^-1 - Sigma_0^-1, a linear term with -2 times the mean terms, and a
+%> constant. The linear term uses that the covariance inverses are symmetric, so the two mixed terms are equal.
+%>
+%> Students can verify this expansion at home; just highlight the three groups quadratic, linear, constant.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
 
@@ -275,6 +690,13 @@
 \end{frame}
  
  
+%> Key point: reading off the coefficients of F(x) = x^T A x + alpha^T x + alpha_0.
+%>
+%> A = 1/2 (Sigma_1^-1 - Sigma_0^-1): it depends only on the covariances, so if they are equal, A vanishes. alpha^T
+%> = mu_0^T Sigma_0^-1 - mu_1^T Sigma_1^-1 (the factor 1/2 and the -2 from the previous slide cancel). alpha_0
+%> collects the log prior ratio, the log determinant ratio and the two constant mean terms.
+%>
+%> Conclusion: Gaussian classes give a quadratic decision boundary in general.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
   
@@ -295,14 +717,72 @@
     \end{eqnarray*}
   \end{ovalblock}
 \end{frame}
+
+
+%> Key point: in 1-D with unequal variances F is a quadratic, so there can be two thresholds.
+%>
+%> Top plot: prior times class conditional for class 0 (blue, mean 0, sigma 0.6) and class 1 (orange, mean 1, sigma
+%> 1.6), equal priors. Bottom plot: the posterior of class 0. The two dashed lines are the zeros of F at about
+%> -1.17 and 0.84.
+%>
+%> Message: the wider class 1 wins on both tails, so its decision region consists of two separate intervals. In 2-D
+%> the analogous boundary is a conic, e.g. an ellipse around the narrow class or a hyperbola.
+\begin{frame}
+  \frametitle{Decision Boundary \cont}
+
+  \structure{1-D example with unequal variances:} $F(x)$ is a quadratic $\Rightarrow$ up to \structure{two} thresholds
+  \vspace{-.1cm}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.6cm, height=3.3cm, xmin=-3.5, xmax=5, ymin=0, ymax=0.36,
+            axis lines=left, xticklabels={}, ytick={0,0.2}, tick label style={font=\tiny},
+            ylabel={$p(y)\,p(x|y)$}, label style={font=\scriptsize}, samples=150, domain=-3.5:5,
+            name=top]
+          \addplot[very thick, BaseColor] {0.5*exp(-x^2/(2*0.36))/sqrt(2*pi*0.36)};
+          \addplot[very thick, PhilOrange] {0.5*exp(-(x-1)^2/(2*2.56))/sqrt(2*pi*2.56)};
+          \draw[gray, dashed] (axis cs:-1.170,0) -- (axis cs:-1.170,0.36);
+          \draw[gray, dashed] (axis cs:0.842,0) -- (axis cs:0.842,0.36);
+        \end{axis}
+        \begin{axis}[width=7.6cm, height=3.3cm, xmin=-3.5, xmax=5, ymin=0, ymax=1.05,
+            axis lines=left, ytick={0,0.5,1}, xtick={-3,-2,-1,0,1,2,3,4}, tick label style={font=\tiny},
+            xlabel={$x$}, ylabel={$p(y=0|x)$}, label style={font=\scriptsize}, samples=200, domain=-3.5:5,
+            at={(top.south west)}, anchor=north west, yshift=-.15cm]
+          \addplot[very thick, BaseColor]
+            {1/(1+exp(-(ln(1.6/0.6) - x^2/(2*0.36) + (x-1)^2/(2*2.56))))};
+          \draw[gray] (axis cs:-3.5,0.5) -- (axis cs:5,0.5);
+          \draw[gray, dashed] (axis cs:-1.170,0) -- (axis cs:-1.170,1.05);
+          \draw[gray, dashed] (axis cs:0.842,0) -- (axis cs:0.842,1.05);
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \small
+      \begin{itemize}
+        \item {\color{BaseColor}$\mu_0=0$, $\sigma_0=0.6$}, {\color{PhilOrange}$\mu_1=1$, $\sigma_1=1.6$}, equal priors
+        \item $F(x)=0$ at $x\approx -1.17$ and $x\approx 0.84$
+        \item The wider class~1 wins on \emph{both} tails: its region is not connected
+        \item In 2-D, the boundary is a conic: e.\,g.\ an ellipse around the narrow class, or the two branches of a hyperbola
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
   
   
+%> Key point: in 2-D, Gaussians with different covariances give a curved, quadratic decision boundary.
+%>
+%> Step 1 shows the two sample sets with their one-sigma ellipses: the elongated, tilted orange class and the axis-
+%> aligned blue class, equal priors. Step 2 adds the decision boundary, clearly curved. Step 3 changes the priors
+%> to 0.8 / 0.2: the boundary shifts only slightly, away from the more probable class 0. Step 4 zooms out by a
+%> large factor: the boundary is a hyperbola with a second branch far away, invisible in the zoomed view.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
   
   \begin{figure}
     
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.64\textheight}{
       \alt<4->{
         \input{\texfigdir/plot_decision_boundary.pstex_t}
       }
@@ -317,8 +797,74 @@
     \caption{Two Gaussian sample sets and the decision boundary}
   \end{figure}
 \end{frame}
+
+
+%> Key point: changing the priors adds a constant to F, so the boundary becomes a different level set of the same
+%> function.
+%>
+%> Formula: F = F_equal + log of the prior ratio, so the boundary is where F_equal equals minus the log prior
+%> ratio. Left picture: shared covariance, linear F, labels are the prior p(y=0) = 0.2, 0.5, 0.8: the line shifts
+%> in parallel away from the more probable class (for p(y=0) = 0.8 it moves towards the orange class 1). Middle
+%> picture: concentric classes with different spread, quadratic F: the boundary circle grows with p(y=0), so it
+%> changes size, not just position.
+%>
+%> Pitfall: the class conditionals do not change; only their weighting by the priors does.
+\begin{frame}
+  \frametitle{Decision Boundary \cont}
+  \demolink{03_logistic_regression}{priors}
+
+  \structure{How priors move the boundary:} $F(\vec x) = F_{=}(\vec x) + \log\frac{p(y=0)}{p(y=1)}$,
+  where $F_{=}$ is $F$ for equal priors \\
+  $\Rightarrow$ the boundary is the level set $F_{=}(\vec x) = -\log\frac{p(y=0)}{p(y=1)}$
+  \vspace{.1cm}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.27\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.78, lab/.style={font=\scriptsize}]
+        \draw[->,gray] (-2.4,0) -- (2.4,0) node[below left,lab]{$x_1$};
+        \draw[->,gray] (0,-2.1) -- (0,2.2) node[below left,lab]{$x_2$};
+        \fill[BaseColor] (-1,0) circle (2.5pt); \fill[PhilOrange] (1,0) circle (2.5pt);
+        \draw[BaseColor] (-1,0) circle (1);  \draw[PhilOrange] (1,0) circle (1);
+        \draw[thick, black!70, dashed] (-.693,-1.9) -- (-.693,1.9) node[above,lab]{.2};
+        \draw[thick, black] (0,-1.9) -- (0,1.9) node[above right,lab]{.5};
+        \draw[thick, black!70, dashed] (.693,-1.9) -- (.693,1.9) node[above,lab]{.8};
+      \end{tikzpicture}\\
+      {\scriptsize shared $\mat\Sigma$: parallel shift}
+    \end{column}
+    \begin{column}{.27\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.78, lab/.style={font=\scriptsize}]
+        \draw[->,gray] (-2.4,0) -- (2.4,0) node[below left,lab]{$x_1$};
+        \draw[->,gray] (0,-2.1) -- (0,2.2) node[below left,lab]{$x_2$};
+        \draw[BaseColor] (0,0) circle (.6);  \draw[PhilOrange] (0,0) circle (1.4);
+        \fill[black] (0,0) circle (2.5pt);
+        \draw[thick, black!70, dashed] (0,0) circle (.522);
+        \draw[thick, black] (0,0) circle (1.222);
+        \draw[thick, black!70, dashed] (0,0) circle (1.648);
+        \node[lab] at (1.6,1.6) {.8}; \node[lab] at (1.2,.62) {.5}; \node[lab] at (.62,-.62) {.2};
+      \end{tikzpicture}\\
+      {\scriptsize different $\mat\Sigma_y$: other contour}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \small
+      \begin{itemize}
+        \item Labels: prior $p(y=0)$; circles: $1\sigma$ of {\color{BaseColor}class 0}, {\color{PhilOrange}class 1}
+        \item \structure{Linear $F$:} the line moves parallel, \\ away from the more probable class
+        \item \structure{Quadratic $F$:} a different contour of the same quadratic -- it can grow, shrink,
+          or bend differently, not just shift
+        \item The class conditionals $p(\vec x|y)$ do not change; only $p(y)\,p(\vec x|y)$ is rescaled
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
  
  
+%> Key point: in 2-D the decision boundary F(x) = 0 is a quadratic curve, i.e. a conic section.
+%>
+%> Expand x^T A x + alpha^T x + alpha_0 into the six coefficients a to f. The zero set of such a polynomial is a
+%> conic: circle or ellipse, parabola, or hyperbola (pictures: cutting a cone with a plane). Degenerate cases like
+%> a pair of lines or a single line also occur. The next slide shows which one we get for given covariances.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
 
@@ -358,14 +904,102 @@
   \end{figure}
 \end{frame}
 
+%> Key point: the signs of the eigenvalues of A = 1/2 (Sigma_1^-1 - Sigma_0^-1) decide the type of the boundary.
+%>
+%> Go through the four panels, always equal priors, shaded region = decision for class 1. Line: equal covariances,
+%> A = 0. Circle: both isotropic but class 1 wider, A is (negative) definite, eigenvalues -1.19 twice, class 1 wins
+%> outside the circle. Parabola: one direction has equal variance, A is singular, eigenvalues -0.375 and 0.
+%> Hyperbola: the two classes are elongated in perpendicular directions, A is indefinite with eigenvalues
+%> plus/minus 1.875.
+%>
+%> Means and priors only shift and scale the curve. In the hyperbola case the decision region of class 1 consists
+%> of two disconnected parts, above and below the class 0 ellipse.
+\begin{frame}
+  \frametitle{Which Conic? Read It off $\mat A$}
+  \demolink{03_logistic_regression}{gaussian-boundary}
 
+  \structure{Equal priors}, 1-$\sigma$ ellipses of {\color{BaseColor}class 0} and {\color{PhilOrange}class 1},
+  boundary $F(\vec x)=0$ in black, {\color{PhilOrange}shaded}: decision for class 1
+  \vspace{.15cm}
+
+  \begin{center}
+    \footnotesize
+    \begin{tabular}{@{}c@{\hspace{.25cm}}c@{\hspace{.25cm}}c@{\hspace{.25cm}}c@{}}
+      \begin{tikzpicture}[scale=.55]
+        \begin{scope}
+          \clip (-2.6,-2.6) rectangle (2.6,2.6);
+          \fill[PhilOrange!15] (0,-2.6) rectangle (2.6,2.6);
+          \draw[thick, BaseColor] (-1,0) circle (1);
+          \draw[thick, PhilOrange] (1,0) circle (1);
+          \draw[very thick] (0,-2.6) -- (0,2.6);
+        \end{scope}
+        \fill[BaseColor] (-1,0) circle (2pt); \fill[PhilOrange] (1,0) circle (2pt);
+        \draw[gray] (-2.6,-2.6) rectangle (2.6,2.6);
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.55]
+        \begin{scope}
+          \clip (-2.6,-2.6) rectangle (2.6,2.6);
+          \fill[PhilOrange!15, even odd rule] (-2.6,-2.6) rectangle (2.6,2.6) (-0.164,0) circle (1.354);
+          \draw[thick, BaseColor] (0,0) circle (0.6);
+          \draw[thick, PhilOrange] (1,0) circle (1.6);
+          \draw[very thick] (-0.164,0) circle (1.354);
+        \end{scope}
+        \fill[BaseColor] (0,0) circle (2pt); \fill[PhilOrange] (1,0) circle (2pt);
+        \draw[gray] (-2.6,-2.6) rectangle (2.6,2.6);
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.55]
+        \begin{scope}
+          \clip (-2.6,-2.6) rectangle (2.6,2.6);
+          \fill[PhilOrange!15] plot[domain=-2.6:2.6, samples=40] ({0.347-0.1875*\x*\x},\x) -- (2.6,2.6) -- (2.6,-2.6) -- cycle;
+          \draw[thick, BaseColor] (-1,0) circle (1);
+          \draw[thick, PhilOrange] (1,0) ellipse (1 and 2);
+          \draw[very thick] plot[domain=-2.6:2.6, samples=40] ({0.347-0.1875*\x*\x},\x);
+        \end{scope}
+        \fill[BaseColor] (-1,0) circle (2pt); \fill[PhilOrange] (1,0) circle (2pt);
+        \draw[gray] (-2.6,-2.6) rectangle (2.6,2.6);
+      \end{tikzpicture} &
+      \begin{tikzpicture}[scale=.55]
+        \begin{scope}
+          \clip (-2.6,-2.6) rectangle (2.6,2.6);
+          \fill[PhilOrange!15] plot[domain=-2.6:2.6, samples=40] (\x,{1.133+sqrt(0.284+\x*\x)}) -- (2.6,4) -- (-2.6,4) -- cycle;
+          \fill[PhilOrange!15] plot[domain=-2.6:2.6, samples=40] (\x,{1.133-sqrt(0.284+\x*\x)}) -- (2.6,-4) -- (-2.6,-4) -- cycle;
+          \draw[thick, BaseColor] (0,1) ellipse (2 and 0.5);
+          \draw[thick, PhilOrange] (0,-1) ellipse (0.5 and 2);
+          \draw[very thick] plot[domain=-2.6:2.6, samples=40] (\x,{1.133+sqrt(0.284+\x*\x)});
+          \draw[very thick] plot[domain=-2.6:2.6, samples=40] (\x,{1.133-sqrt(0.284+\x*\x)});
+        \end{scope}
+        \fill[BaseColor] (0,1) circle (2pt); \fill[PhilOrange] (0,-1) circle (2pt);
+        \draw[gray] (-2.6,-2.6) rectangle (2.6,2.6);
+      \end{tikzpicture} \\[.05cm]
+      \structure{line} & \structure{circle} & \structure{parabola} & \structure{hyperbola} \\
+      $\mat A=\mat 0$ & $\mat A$ definite & $\mat A$ singular & $\mat A$ indefinite \\
+      $\mat\Sigma_0=\mat\Sigma_1=\mat I$ & $\mat\Sigma_0=0.36\,\mat I$, $\mat\Sigma_1=2.56\,\mat I$ &
+      $\mat\Sigma_0=\mat I$, $\mat\Sigma_1=\mbox{diag}(1,4)$ & $\mat\Sigma_0=\mbox{diag}(4,\frac{1}{4})$, $\mat\Sigma_1=\mbox{diag}(\frac{1}{4},4)$ \\
+      eig.\ $0,0$ & eig.\ $-1.19,-1.19$ & eig.\ $-0.375,0$ & eig.\ $\pm 1.875$
+    \end{tabular}
+  \end{center}
+  \vspace{.1cm}
+
+  \begin{itemize}
+    \item The \structure{signs of the eigenvalues} of $\mat A=\frac{1}{2}(\mat\Sigma_1^{-1}-\mat\Sigma_0^{-1})$ decide the shape;
+      means and priors only move and scale it
+    \item Hyperbola: the decision region of class 1 is \structure{not connected}
+  \end{itemize}
+\end{frame}
+
+
+%> Key point: 3-D view of a posterior: a plateau where one class wins, smooth flanks around the boundary.
+%>
+%> Point at the surface: the posterior is close to 1 in one region and close to 0 outside, with a sigmoid
+%> transition across the decision boundary. The decision boundary is the level line at height 1/2. Keep this short;
+%> it is a visual summary before the break.
 \begin{frame}
   \frametitle{Decision Boundary \cont}
 
   \structure{Posterior probability}
 
   \begin{center}
-    \resizebox{.85\linewidth}{!}{
+    \resizebox{!}{.6\textheight}{
       \input{\texfigdir/plot_posterior.pstex_t}
     }
   \end{center}
@@ -373,6 +1007,14 @@
 
 \input{nextTime.tex}
  
+%> Key point: if both classes share the same covariance Sigma, the quadratic term vanishes and F is affine in x.
+%>
+%> Set Sigma_0 = Sigma_1 = Sigma in the formulas from before: A = 0, alpha^T = (mu_0 - mu_1)^T Sigma^-1, and
+%> alpha_0 = log prior ratio + 1/2 (mu_1 + mu_0)^T Sigma^-1 (mu_1 - mu_0). The determinant term cancels. The
+%> constant term is the expanded difference of the two mean terms, rewritten with the symmetry of Sigma^-1.
+%>
+%> So the decision boundary is a hyperplane; this is the classic linear case, also the basis of linear discriminant
+%> analysis later.
 \begin{frame}
   \frametitle{Decision Boundary in Distributions with Equal Dispersion}
  
@@ -384,17 +1026,72 @@
       \mat{A}        &=& \mat{0} \\[.5cm]
       \vec{\alpha}^T &=& (\vec{\mu}_0 - \vec{\mu}_1)^T \mat{\Sigma}^{-1} \\[.5cm]
       \alpha_0       &=& \log \frac{p(y=0)}{p(y=1)} + 
-                         \frac{1}{2}(\vec{\mu}_1 - \vec{\mu}_0)^T \mat{\Sigma}^{-1} (\vec{\mu}_1 - \vec{\mu}_0)  
+                         \frac{1}{2}(\vec{\mu}_1 + \vec{\mu}_0)^T \mat{\Sigma}^{-1} (\vec{\mu}_1 - \vec{\mu}_0)  
      \end{eqnarray*}
   \end{ovalblock}
 \end{frame}
 
+%> Key point: with a shared, non-isotropic covariance the linear boundary is generally not the perpendicular
+%> bisector of the means.
+%>
+%> Example: means (-1, 0) and (1, 0), correlation 0.8, equal priors. Then alpha = Sigma^-1 (mu_0 - mu_1) = (-5.56,
+%> 4.44), and the boundary alpha^T x = 0 is the line x_2 = 1.25 x_1 (black), not the bisector x_1 = 0 (gray
+%> dashed). The blue arrow alpha is the normal of the boundary.
+%>
+%> Why: the boundary follows the elongation of the clouds; the difference of the means is seen through Sigma^-1.
+%> Only for Sigma = sigma^2 I it is the bisector; after whitening the data it always is (Discriminant Analysis
+%> chapter).
+\begin{frame}
+  \frametitle{Shared Covariance, Tilted Boundary}
 
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.95]
+        \begin{scope}
+          \clip (-3,-2.4) rectangle (3,2.4);
+          \draw[thick, BaseColor, rotate around={45:(-1,0)}] (-1,0) ellipse (1.342 and 0.447);
+          \draw[thick, PhilOrange, rotate around={45:(1,0)}] (1,0) ellipse (1.342 and 0.447);
+          \draw[gray, dashed] (0,-2.4) -- (0,2.4);
+          \draw[very thick] (-1.92,-2.4) -- (1.92,2.4);
+        \end{scope}
+        \draw[dotted, thick] (-1,0) -- (1,0);
+        \fill[BaseColor] (-1,0) circle (2pt) node[below right=-1pt] {\scriptsize $\vec\mu_0$};
+        \fill[PhilOrange] (1,0) circle (2pt) node[below right=-1pt] {\scriptsize $\vec\mu_1$};
+        \draw[->, very thick, FAUBlue] (0,0) -- (-1.171,0.937) node[above left=-2pt] {\scriptsize $\vec\alpha$};
+        \node[gray, font=\tiny] at (0.55,-2.15) {bisector $x_1=0$};
+        \node[font=\tiny] at (2.25,2.05) {$x_2=1.25\,x_1$};
+        \draw[gray] (-3,-2.4) rectangle (3,2.4);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \small
+      $\vec\mu_{0/1}=(\mp 1,0)^T$, $\mat\Sigma=\left(\begin{array}{cc}1&0.8\\0.8&1\end{array}\right)$, equal priors
+      \vspace{.2cm}
+
+      \begin{itemize}
+        \item $\vec\alpha=\mat\Sigma^{-1}(\vec\mu_0-\vec\mu_1)=(-5.56,\,4.44)^T$: $\vec\mu_0-\vec\mu_1$
+          \structure{seen through} $\mat\Sigma^{-1}$ \\[.1cm]
+        \item The boundary $\vec\alpha^T\vec x=0$, i.\,e.\ $x_2=1.25\,x_1$, \structure{follows the elongation} of the clouds \\[.1cm]
+        \item Only for $\mat\Sigma=\sigma^2\mat I$ it is the {\color{gray}perpendicular bisector} of
+          $\vec\mu_0$ and $\vec\mu_1$ \\[.1cm]
+        \item After whitening it \emph{is} the bisector (see \emph{Discriminant Analysis})
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: identical covariances lead to a linear decision boundary.
+%>
+%> Step 1 shows two sample sets with the same covariance (same ellipse shape, equal priors). Step 2 adds the
+%> boundary: a straight line between the two clouds. Compare with the curved boundary for different covariances a
+%> few slides earlier.
 \begin{frame}
   \frametitle{Decision Boundary in Distributions with Equal Dispersion \cont}
    
   \begin{figure}
-    \resizebox{.6\linewidth}{!}{
+    \resizebox{!}{.6\textheight}{
       \alt<2>{
         \input{\texfigdir/gaussian3.pstex_t}
       }{
@@ -416,6 +1113,11 @@
 % \end{frame}
 
 
+%> Key point: linearity of F is not special to Gaussians.
+%>
+%> First bullet: Gaussians with shared covariance give an affine argument of the exponential function in the
+%> sigmoid, i.e. an affine F. Second bullet: the same holds for a much larger family of densities, the exponential
+%> family with equal dispersion. The next slides define it and show examples.
 \begin{frame}
   \frametitle{Decision Boundary in Distributions with Equal Dispersion \cont}
 
@@ -428,8 +1130,16 @@
 \end{frame}
 
 
+%> Key point: definition of the exponential family in canonical form.
+%>
+%> Explain the pieces: theta^T x is the only term coupling parameter and data, linear in x; b(theta) depends only
+%> on the parameter (it normalizes); a(phi) scales with the dispersion parameter phi; c(x, phi) depends only on
+%> data and dispersion. Theta is the natural (canonical) parameter vector, as in the Geek Break later.
+%>
+%> Remember the structure 'linear in x in the exponent': that is why the decision boundary will become linear.
 \begin{frame}
   \frametitle{Decision Boundary in Distributions with Equal Dispersion \cont}
+  \demolink{03_logistic_regression}{exponential-family}
 
   \begin{citeblock}{Definition}
     
@@ -437,7 +1147,7 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
     \begin{eqnarray*}
       p(\vec x;\vec \theta, \phi) &=& e^{\frac{\vec\theta^T \cdot \vec  x -b(\vec \theta)}{a(\phi)}+c(\vec x,\phi)}
     \end{eqnarray*}
-    where $\vec \theta\in \real^d$ is the {\em location parameter vector}, $\phi$ the {\em dispersion parameter}.
+    where $\vec \theta\in \real^d$ is the {\em natural (canonical) parameter vector}, $\phi$ the {\em dispersion parameter}.
   \end{citeblock}
 \end{frame}
 
@@ -447,32 +1157,37 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 %  \end{ovalblock}
 
 
+%> Key point: first member of the exponential family, the multivariate Gaussian; the pictures show how the
+%> covariance shapes the samples.
+%>
+%> All three examples have mean 0; the covariance matrix is printed below each plot. Point at: a small round cloud,
+%> a larger round cloud, a cloud elongated along x_1 (diagonal covariance with different variances).
 \begin{frame}
   \frametitle{Exponential Family}
 
   \structure{Gaussian Probability Density Function \phantom{\cont}}
 
   \begin{displaymath}
-    \mathcal{N}(\vec{x}; \vec{\mu},\mat{\Sigma}) = \frac{1}{ \sqrt{ \det{(2 \pi \mat{\Sigma}_y})} } 
+    \mathcal{N}(\vec{x}; \vec{\mu},\mat{\Sigma}) = \frac{1}{ \sqrt{ \det{(2 \pi \mat{\Sigma}})} } 
                     e^{-\frac{1}{2} (\vec{x} - \vec{\mu})^T \mat{\Sigma}^{-1} (\vec{x} - \vec{\mu})  } 
   \end{displaymath}
 %
   \begin{figure}
     \centering
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss1.pstex_t}       
       }
     }
     \quad
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss2.pstex_t}
       }
     }
     \quad
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss3.pstex_t}
       }
     }
@@ -482,32 +1197,37 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 \end{frame}
 
 
+%> Key point: continuation, now with elongated and correlated covariances.
+%>
+%> First plot: elongated along x_2. Second and third plots: non-zero off-diagonal entries, the cloud is tilted,
+%> positive correlation gives an ascending, negative correlation a descending orientation. With the covariances
+%> printed below the plots, ask the students to match sign of the off-diagonal entry and tilt.
 \begin{frame}
   \frametitle{Exponential Family}
 
   \structure{Gaussian Probability Density Function \cont}
 %
   \begin{displaymath}
-    \mathcal{N}(\vec{x}; \vec{\mu},\mat{\Sigma}) = \frac{1}{ \sqrt{ \det{(2 \pi \mat{\Sigma}_y})} } 
+    \mathcal{N}(\vec{x}; \vec{\mu},\mat{\Sigma}) = \frac{1}{ \sqrt{ \det{(2 \pi \mat{\Sigma}})} } 
                     e^{-\frac{1}{2} (\vec{x} - \vec{\mu})^T \mat{\Sigma}^{-1} (\vec{x} - \vec{\mu})  } 
   \end{displaymath}
 %
   \begin{figure}
     \centering
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss4.pstex_t}
       }
     }
     \quad
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss5.pstex_t}
       }
     }
     \quad
     \subfloat{
-      \resizebox{.3\linewidth}{!}{
+      \resizebox{!}{.38\textheight}{
         \input{\texfigdir/gauss6.pstex_t}
       }
     }
@@ -517,6 +1237,11 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 \end{frame}
 
 
+%> Key point: the exponential distribution lambda e^(-lambda x) for x >= 0 is a member of the exponential family.
+%>
+%> The overlays add curves for different rates lambda. The curve starts at height lambda at x = 0 and decays faster
+%> for larger lambda; mean is 1 / lambda. Typical use: waiting times. Its canonical form is shown in the table a
+%> few slides later (theta = -lambda).
 \begin{frame}
   \frametitle{Exponential Family \cont}
 
@@ -532,7 +1257,7 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
   \end{displaymath}
 %
   \begin{figure}
-    \resizebox{.65\linewidth}{!}{
+    \resizebox{!}{.44\textheight}{
       \alt<4->{
         \input{\texfigdir/exponential4.pstex_t}
       }{\alt<3>{
@@ -548,6 +1273,11 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 \end{frame}
 
 
+%> Key point: the binomial distribution (number of successes k in n trials) is also in the exponential family, for
+%> fixed n.
+%>
+%> The overlays show the pmf for n = 20 and different success probabilities p; the mass sits around n p. Note that
+%> this is a probability mass function, discrete k from 0 to n.
 \begin{frame}
   \frametitle{Exponential Family \cont}
 
@@ -558,7 +1288,7 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
   \end{displaymath}
 %
   \begin{figure}
-    \resizebox{.65\linewidth}{!}{
+    \resizebox{!}{.44\textheight}{
       \alt<3->{
         \input{\texfigdir/binomial3.pstex_t}
       }{\alt<2>{
@@ -572,6 +1302,11 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 \end{frame}
 
 
+%> Key point: the Poisson distribution (counts) is in the exponential family.
+%>
+%> The overlays add pmfs for different lambda; lambda is both mean and variance, so larger lambda shifts the mass
+%> to the right and spreads it. Typical use: counts of events, e.g. words in an e-mail, which we use in the Poisson
+%> example later.
 \begin{frame}
   \frametitle{Exponential Family \cont}
 
@@ -582,7 +1317,7 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
   \end{displaymath}
 %
   \begin{figure}
-    \resizebox{.70\linewidth}{!}{
+    \resizebox{!}{.46\textheight}{
       \alt<3->{
         \input{\texfigdir/poisson3.pstex_t}
       }{\alt<2>{
@@ -595,17 +1330,24 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
   \end{figure}
 \end{frame}
 
+%> Key point: the hypergeometric distribution is a counterexample, it is not in the exponential family (w.r.t. its
+%> parameter M).
+%>
+%> It describes drawing n items without replacement from N items of which M are 'successes'; k is the number of
+%> successes drawn. The overlays show different parameter settings. Why not exponential family: its support, max(0,
+%> n+M-N) to min(n, M), depends on the parameter M; in the canonical form the support cannot depend on theta,
+%> because e^(...) is never 0.
 \begin{frame}
   \frametitle{Exponential Family \cont}
 
-  \structure{Hypergeometric Probability Mass Function}
+  \structure{Hypergeometric Probability Mass Function} \hfill {\small\color{PhilOrange} counterexample: \emph{not} in the exponential family}
 
   \begin{displaymath}
     h(k; N,M,n) = \frac{{M \choose k}{N-M \choose n-k}}{{N \choose n}}
   \end{displaymath}
 %
   \begin{figure}
-    \resizebox{.65\linewidth}{!}{
+    \resizebox{!}{.37\textheight}{
       \alt<3->{
         \input{\texfigdir/hypergeometric3.pstex_t}
       }{\alt<2>{
@@ -614,10 +1356,204 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
         \input{\texfigdir/hypergeometric1.pstex_t}
       }}
     }
-    \caption{Hypergeometric probability mass functions}
+    \caption{Hypergeometric probability mass functions (drawing without replacement); \\
+      the support $\max(0,n+M-N)\le k\le\min(n,M)$ depends on the parameter $M$}
   \end{figure}
 \end{frame}
 
+
+%> Key point: for each family we can read off theta, b(theta), a(phi) and c(x, phi).
+%>
+%> Go through one or two rows, e.g. Bernoulli: p^x (1-p)^(1-x) = exp(x log(p/(1-p)) + log(1-p)), so theta is the
+%> logit of p and b(theta) = log(1 + e^theta). Hence p = g(theta), the sigmoid appears again. Poisson: theta = log
+%> lambda, b = e^theta, c = -log k!. Gaussian with fixed sigma: theta = mu, a = sigma^2.
+%>
+%> Hypergeometric: no such form, because its support depends on M (previous slide).
+\begin{frame}
+  \frametitle{Exponential Family \cont}
+
+  \structure{Canonical form:} $p(x;\theta,\phi) = e^{\frac{\theta x - b(\theta)}{a(\phi)}+c(x,\phi)}$ -- read off the parameters:
+  \vspace{.2cm}
+
+  \begin{center}
+    \small
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{lcccc}
+      \hline
+      pdf / pmf & $\theta$ & $b(\theta)$ & $a(\phi)$ & $c(x,\phi)$ \\ \hline
+      Gaussian $\mathcal{N}(x;\mu,\sigma^2)$, $\sigma$ fixed & $\mu$ & $\frac{\theta^2}{2}$ & $\sigma^2$ & $-\frac{x^2}{2\sigma^2}-\frac{1}{2}\log(2\pi\sigma^2)$ \\
+      Bernoulli $p^x(1-p)^{1-x}$ & $\log\frac{p}{1-p}$ & $\log(1+e^\theta)$ & $1$ & $0$ \\
+      Binomial $B(k;p,n)$, $n$ fixed & $\log\frac{p}{1-p}$ & $n\log(1+e^\theta)$ & $1$ & $\log{n \choose k}$ \\
+      Poisson $P_\lambda(X=k)$ & $\log\lambda$ & $e^\theta$ & $1$ & $-\log k!$ \\
+      Exponential $f_\lambda(x)$, $x\ge 0$ & $-\lambda$ & $-\log(-\theta)$ & $1$ & $0$ \\ \hline
+    \end{tabular}
+  \end{center}
+  \vspace{.1cm}
+
+  \begin{itemize}
+    \item Bernoulli: $\theta$ is the \structure{logit} of $p$, i.\,e.\ $p=g(\theta)$ -- the sigmoid appears again
+    \item Hypergeometric: no such form exists, because its support depends on $M$
+  \end{itemize}
+\end{frame}
+
+%> Optional Geek Break (about 2 min per slide, 6 min for all three): what b(theta) is good for. If time is short,
+%> skip all three and only state the punchline of the third: b is convex, so logistic regression is a convex
+%> problem.
+%>
+%> b(theta) is the only term that makes the probabilities sum to one: e^(b/a) equals the sum (or integral) of the
+%> unnormalized weights. Bernoulli example: weights e^(theta x) are 1 and e^theta, so b = log(1 + e^theta).
+%>
+%> Numbers for theta = 1: weights 1 and 2.72, sum 3.72 = e^b, b = 1.31, normalized probabilities 0.27 and 0.73 (bar
+%> plots). Name: log-partition function.
+\begin{frame}[t,geekbreak]{\geekbreak}{What does $b(\theta)$ do? (1/3) It normalizes}
+
+  % Bernoulli, theta = 1: weights e^{theta x} = (1, 2.718), sum 3.718 = e^b, b = 1.313; p = (0.269, 0.731) (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the table lists a $b(\theta)$ for every family. It looks like bookkeeping --
+          but it carries mean, variance and the convexity that logistic regression relies on.
+        \item One scalar random variable $x$, \structure{natural parameter} $\theta\in\real$, dispersion $\phi$
+          with $a(\phi)>0$: \hfill $p(x;\theta,\phi)=e^{\frac{\theta x-b(\theta)}{a(\phi)}+c(x,\phi)}$
+        \item $b(\theta)$ is the only term that makes the probabilities sum to $1$
+          (an integral for continuous $x$):
+          \begin{displaymath}
+            \sum_x p(x;\theta,\phi)=1 \;\Leftrightarrow\; e^{b(\theta)/a(\phi)}=\sum_x e^{\theta x/a(\phi)+c(x,\phi)}
+          \end{displaymath}
+        \item Bernoulli ($x\in\{0,1\}$, $a=1$, $c=0$): $e^{b}=e^{0}+e^{\theta}$ $\Rightarrow$ $b(\theta)=\log(1+e^\theta)$
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[name=raw, width=3.3cm, height=4.0cm, ybar, bar width=8pt, xmin=-0.6, xmax=1.6,
+            ymin=0, ymax=3.3, axis lines=left, xtick={0,1}, ytick={0,1,2,3}, tick label style={font=\tiny},
+            xlabel={\scriptsize $x$}, title={\scriptsize weights $e^{\theta x}$}, title style={yshift=-4pt},
+            nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=2}]
+          \addplot[PhilOrange, fill=PhilOrange!60] coordinates {(0,1) (1,2.718)};
+        \end{axis}
+        \begin{axis}[at={(raw.east)}, anchor=west, xshift=.35cm, width=3.3cm, height=4.0cm, ybar, bar width=8pt,
+            xmin=-0.6, xmax=1.6, ymin=0, ymax=1, axis lines=left, xtick={0,1}, ytick={0,0.5,1},
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, title={\scriptsize $p(x;\theta)$},
+            title style={yshift=-4pt}, nodes near coords, nodes near coords style={font=\tiny},
+            every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=2}]
+          \addplot[BaseColor, fill=BaseColor!60] coordinates {(0,0.269) (1,0.731)};
+        \end{axis}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $\theta=1$: divide by the sum $3.72=e^{b(1)}$, \\ i.\,e.\ $b(1)=\log 3.72=1.31$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} $b(\theta)$ is ($a(\phi)$ times) the logarithm of the normalizing sum, the
+    \structure{log-partition function}.}
+\end{frame}
+
+%> Optional Geek Break: the derivatives of b give mean and variance.
+%>
+%> Steps: 1. the sum of probabilities is 1 for every theta, so its derivative is 0. 2. Differentiating p gives (x -
+%> b'(theta)) / a times p. 3. Hence the expectation of x - b' is 0, i.e. E[x] = b'(theta). 4. Differentiating once
+%> more gives Var[x] = a(phi) b''(theta).
+%>
+%> Plot: Bernoulli b(theta) with tangents at theta = -2, 0, 2; their slopes 0.12, 0.50, 0.88 are the probabilities
+%> p(x = 1) = g(theta).
+\begin{frame}[t,geekbreak]{\geekbreak}{What does $b(\theta)$ do? (2/3) Mean and variance}
+
+  % Bernoulli b = log(1+e^theta); tangents at theta = -2, 0, 2: b = 0.127, 0.693, 2.127, slopes g = 0.119, 0.5, 0.881
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      Mean $E[x]=\sum_x x\,p(x;\theta,\phi)$, variance $\mathrm{Var}[x]=E\big[(x-E[x])^2\big]$.
+      \begin{enumerate}
+        \item The sum $\sum_x p(x;\theta,\phi)=1$ holds for \emph{every} $\theta$: its derivative
+          w.\,r.\,t.\ $\theta$ is $0$.
+        \item Chain rule: $\frac{\partial}{\partial\theta}p(x;\theta,\phi)=\frac{x-b'(\theta)}{a(\phi)}\,p(x;\theta,\phi)$
+        \item Hence $\sum_x\big(x-b'(\theta)\big)\,p(x;\theta,\phi)=0$, i.\,e.\
+          \begin{displaymath}
+            E[x]=b'(\theta)
+          \end{displaymath}
+        \item Differentiate step 3 once more: $\sum_x\Big(-b''(\theta)+\frac{(x-b'(\theta))^2}{a(\phi)}\Big)\,p=0$
+          $\Rightarrow$ $\mathrm{Var}[x]=a(\phi)\,b''(\theta)$
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=-4, xmax=4, ymin=0, ymax=4.2, axis lines=left,
+            xtick={-4,-2,0,2,4}, ytick={0,1,2,3,4}, tick label style={font=\tiny},
+            xlabel={\scriptsize $\theta$}, ylabel={\scriptsize $b(\theta)=\log(1+e^\theta)$}, samples=80, domain=-4:4]
+          \addplot[very thick, BaseColor] {ln(1+exp(x))};
+          \addplot[PhilOrange, thick, domain=-3.4:-0.6] {0.127+0.119*(x+2)};
+          \addplot[PhilOrange, thick, domain=-1.4:1.4] {0.693+0.5*x};
+          \addplot[PhilOrange, thick, domain=0.9:3.1] {2.127+0.881*(x-2)};
+          \addplot[only marks, mark=*, mark size=1.3pt, PhilOrange] coordinates {(-2,0.127) (0,0.693) (2,2.127)};
+          \node[font=\tiny, anchor=south] at (axis cs:-2.4,0.3) {$0.12$};
+          \node[font=\tiny, anchor=south east] at (axis cs:0,0.8) {$0.50$};
+          \node[font=\tiny, anchor=south east] at (axis cs:1.9,2.3) {$0.88$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize Bernoulli: the slope $b'(\theta)$ is the mean $p=P(x=1)$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the slope of $b$ is the mean, its curvature (times $a(\phi)$) the variance.}
+\end{frame}
+
+%> Optional Geek Break: check with the table, and the convexity argument.
+%>
+%> Gaussian: b = theta^2 / 2 gives mean mu and variance sigma^2. Poisson: b = e^theta gives mean = variance =
+%> lambda. Bernoulli: b' = g(theta) = p, b'' = g(1 - g) = p(1 - p), so the sigmoid derivative identity is the
+%> Bernoulli variance.
+%>
+%> Since a variance is never negative and a(phi) > 0, b'' >= 0, b is convex, and the log-likelihood (theta x - b) /
+%> a + c is concave in theta. This is why logistic regression training has no bad local optima (Hessian in Logistic
+%> Regression II).
+\begin{frame}[t,geekbreak]{\geekbreak}{What does $b(\theta)$ do? (3/3) Check the table, convexity}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Gaussian ($\sigma$ fixed): $b=\frac{\theta^2}{2}$, $a=\sigma^2$ $\Rightarrow$ $E=\theta=\mu$, Var $=\sigma^2$
+        \item Poisson: $b=e^\theta$, $a=1$ $\Rightarrow$ $E=\mbox{Var}=e^\theta=\lambda$
+        \item Bernoulli: $b=\log(1+e^\theta)$ $\Rightarrow$ $b'=g(\theta)=p$, $b''=g(\theta)(1-g(\theta))=p(1-p)$:
+          the sigmoid identity $g'=g(1-g)$ \structure{is the Bernoulli variance}
+        \item A variance is never negative and $a(\phi)>0$ $\Rightarrow$ $b''\ge 0$: $b$ is \structure{convex}
+          (bends upwards). So the log-likelihood $\frac{\theta x-b(\theta)}{a(\phi)}+c$ is \structure{concave} in $\theta$
+          (Hessian: \emph{Logistic Regression II}; convexity: \emph{Optimization})
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=-2, xmax=2, ymin=0, ymax=4.2, axis lines=left,
+            xtick={-2,-1,0,1,2}, ytick={0,1,2,3,4}, tick label style={font=\tiny},
+            xlabel={\scriptsize $\theta$}, ylabel={\scriptsize $b(\theta)$}, samples=60, domain=-2:2,
+            legend style={font=\tiny, at={(0.02,0.98)}, anchor=north west, draw=none, fill=none},
+            legend cell align=left]
+          \addplot[very thick, BaseColor] {x^2/2};
+          \addlegendentry{Gaussian $\frac{\theta^2}{2}$}
+          \addplot[very thick, PhilOrange] {exp(x)};
+          \addlegendentry{Poisson $e^\theta$}
+          \addplot[very thick, NatGreen!70!black] {ln(1+exp(x))};
+          \addlegendentry{Bernoulli $\log(1+e^\theta)$}
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize all three bend upwards: $b''(\theta)\ge 0$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} in the exponential family the normalizer generates the moments -- and its convexity
+    is what makes logistic regression a well-behaved optimization problem.}
+\end{frame}
+
+%> Key point (lemma): if all class conditionals come from the same exponential family with equal dispersion phi,
+%> the decision boundary F(x) = 0 is linear in x.
+%>
+%> This generalizes the shared-covariance Gaussian result. Emphasize the two conditions: same family (same
+%> functions a, b, c) and same dispersion phi; only the natural parameter theta_y differs between the classes. The
+%> proof follows.
 \begin{frame}
    \frametitle{Decision Boundary \cont}
 
@@ -627,8 +1563,195 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 \end{frame}
 
 
+%> Key point: in the log ratio, the only nonlinear term c(x, phi) cancels, so F is affine.
+%>
+%> Step 1: F = log prior ratio + log of the ratio of class conditionals. Step 2: inserting the canonical form, the
+%> exponents subtract; c(x, phi) appears in both and cancels because phi is shared. Step 3: collect alpha =
+%> (theta_0 - theta_1) / a(phi) and alpha_0 = log prior ratio minus the b-difference over a(phi).
+%>
+%> Step 4: the Gaussian check: with shared Sigma, theta_y = Sigma^-1 mu_y and the quadratic term -1/2 x^T Sigma^-1
+%> x sits in c, so it cancels and we recover alpha^T = (mu_0 - mu_1)^T Sigma^-1.
+\begin{frame}
+  \frametitle{Decision Boundary \cont}
+
+  \small
+  \structure{Proof:} insert $p(\vec x|y)=e^{\frac{\vec\theta_y^T\vec x-b(\vec\theta_y)}{a(\phi)}+c(\vec x,\phi)}$ into $F(\vec x)$:
+  \begin{eqnarray*}
+    F(\vec x) &=& \log\frac{p(y=0)}{p(y=1)} + \log\frac{p(\vec x|y=0)}{p(\vec x|y=1)} \\[.05cm] \pause
+              &=& \log\frac{p(y=0)}{p(y=1)} +
+                  \frac{\vec\theta_0^T\vec x - b(\vec\theta_0) - \vec\theta_1^T\vec x + b(\vec\theta_1)}{a(\phi)}
+                  + \underbrace{c(\vec x,\phi)-c(\vec x,\phi)}_{=0} \\[.05cm] \pause
+              &=& \underbrace{\frac{(\vec\theta_0-\vec\theta_1)^T}{a(\phi)}}_{\vec\alpha^T}\vec x +
+                  \underbrace{\log\frac{p(y=0)}{p(y=1)} - \frac{b(\vec\theta_0)-b(\vec\theta_1)}{a(\phi)}}_{\alpha_0}
+  \end{eqnarray*}
+  \pause
+  \begin{itemize}
+    \item The only non-linear term $c(\vec x,\phi)$ cancels because $\phi$ is shared \hfill $\square$
+    \item Gaussians with shared $\mat\Sigma$: $\vec\theta_y = \mat\Sigma^{-1}\vec\mu_y$, $c(\vec x)$ contains
+      $-\frac{1}{2}\vec x^T\mat\Sigma^{-1}\vec x$ \\
+      $\Rightarrow$ $\vec\alpha^T=(\vec\mu_0-\vec\mu_1)^T\mat\Sigma^{-1}$, as found before
+  \end{itemize}
+\end{frame}
+
+%> Key point: a concrete non-Gaussian example where F is linear: word counts in ham and spam e-mails.
+%>
+%> Ham has Poisson rate 3, spam rate 8, equal priors. F(k) = (log 3 - log 8) k - (3 - 8) = 5 - 0.981 k, which is
+%> zero at k = 5.1 (dashed line in the plot). So k <= 5 is classified as ham, k >= 6 as spam; compare with the
+%> bars, blue ham dominates on the left, orange spam on the right.
+%>
+%> The term -log k! cancels in the ratio, that is the whole proof in this case. With unequal dispersion, e.g.
+%> Gaussians with different sigma, a nonlinear term would remain.
+\begin{frame}
+  \frametitle{Equal Dispersion: Two Poisson Classes}
+  \demolink{03_logistic_regression}{equal-dispersion}
+
+  \structure{Example:} count $k$ of a word per e-mail, {\color{BaseColor}ham $\lambda_0=3$} vs.\
+  {\color{PhilOrange}spam $\lambda_1=8$}, equal priors; $\theta_y=\log\lambda_y$, $b(\theta)=e^\theta$, $a=1$
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.55\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.4cm, height=4.4cm, ybar, bar width=3pt, xmin=-0.7, xmax=15.7, ymin=0, ymax=0.25,
+            axis lines=left, xtick={0,5,10,15}, ytick={0,0.1,0.2}, tick label style={font=\tiny},
+            xlabel={$k$}, ylabel={$P_\lambda(X=k)$}, label style={font=\scriptsize}, enlargelimits=false]
+          \addplot[BaseColor, fill=BaseColor, bar shift=-1.6pt] coordinates {(0,0.0498) (1,0.1494) (2,0.2240) (3,0.2240)
+            (4,0.1680) (5,0.1008) (6,0.0504) (7,0.0216) (8,0.0081) (9,0.0027) (10,0.0008) (11,0.0002) (12,0.0001)
+            (13,0.0000) (14,0.0000) (15,0.0000)};
+          \addplot[PhilOrange, fill=PhilOrange, bar shift=1.6pt] coordinates {(0,0.0003) (1,0.0027) (2,0.0107) (3,0.0286)
+            (4,0.0573) (5,0.0916) (6,0.1221) (7,0.1396) (8,0.1396) (9,0.1241) (10,0.0993) (11,0.0722) (12,0.0481)
+            (13,0.0296) (14,0.0169) (15,0.0090)};
+          \draw[black, dashed, thick] (axis cs:5.1,0) -- (axis cs:5.1,0.25);
+          \node[font=\tiny, anchor=west] at (axis cs:5.2,0.23) {$F(k)=0$ at $k=5.1$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \small
+      \begin{eqnarray*}
+        F(k) &=& (\log 3-\log 8)\,k-(3-8) \\
+             &=& 5-0.981\,k
+      \end{eqnarray*}
+      \begin{itemize}
+        \item $k\le 5$: ham, $k\ge 6$: spam
+        \item $c(k)=-\log k!$ cancels -- that is the whole proof
+        \item Unequal dispersion (Gaussians with different $\sigma$) would leave a non-linear term
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 2 min): reading the result backwards, choosing the shape of F is an assumption about
+%> the class densities.
+%>
+%> 1-D, equal priors. Shared sigma = 1 with means 0 and 2: F(x) = 2 - 2x, one threshold at x = 1 (blue line).
+%> Different sigma 1 and 2, both means 0: F(x) = log 2 - 3/8 x^2, two thresholds at plus/minus 1.36 (orange
+%> parabola): the wide class 1 wins on both sides.
+%>
+%> F > 0 means class 0, F < 0 class 1. A linear F can only cut once.
+\begin{frame}[t,geekbreak]{\geekbreak}{Choosing $F(\vec x)$ (1/2) One cut or two?}
+
+  % 1-D, equal priors. shared sigma: mu_0 = 0, mu_1 = 2, sigma = 1 -> F(x) = 2 - 2x, zero at x = 1
+  % different sigma: mu_0 = mu_1 = 0, sigma_0 = 1, sigma_1 = 2 -> F(x) = log 2 - 3x^2/8, zeros at +-1.36 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} we derived $F(\vec x)$ from the class densities. Read it backwards: choosing the
+          shape of $F$ is an assumption about the densities.
+        \item 1-D example, one feature $x\in\real$, equal priors, Gaussian class densities
+          $\mathcal N(x;\mu_y,\sigma_y^2)$ with mean $\mu_y$, standard deviation $\sigma_y$:
+        \item \structure{Shared} $\sigma_0=\sigma_1=1$, $\mu_0=0$, $\mu_1=2$: \;$F(x)=2-2x$ \\
+          linear $\Rightarrow$ \emph{one} threshold ($x=1$)
+        \item \structure{Different} $\sigma_0=1$, $\sigma_1=2$, $\mu_0=\mu_1=0$: \;$F(x)=\log 2-\frac{3}{8}x^2$ \\
+          quadratic $\Rightarrow$ \emph{two} thresholds ($x=\pm 1.36$): the wide class~1 wins on both sides
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.4cm, height=4.3cm, xmin=-3, xmax=3, ymin=-3.2, ymax=3.2, axis lines=left,
+            xtick={-3,-1.36,0,1,1.36,3}, xticklabels={$-3$,$-1.36$,,$1$,,$3$}, ytick={-3,0,3},
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $F(x)$},
+            samples=60, domain=-3:3]
+          \draw[gray, dashed] (axis cs:-3,0) -- (axis cs:3,0);
+          \addplot[very thick, BaseColor] {2-2*x};
+          \addplot[very thick, PhilOrange] {ln(2)-3*x^2/8};
+          \addplot[only marks, mark=*, mark size=1.4pt, black] coordinates {(1,0) (-1.36,0) (1.36,0)};
+          \node[BaseColor, font=\tiny, anchor=east] at (axis cs:-0.6,2.6) {shared $\sigma$};
+          \node[PhilOrange, font=\tiny, anchor=north] at (axis cs:0,-0.4) {different $\sigma$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize $F>0$ decides class $0$, $F<0$ class $1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a linear $F$ can only cut once; a class that surrounds the other needs a quadratic $F$.}
+\end{frame}
+
+%> Optional Geek Break (about 2 min): what a choice of F implies.
+%>
+%> Table: linear F is Bayes-optimal for shared-covariance Gaussians and any exponential family with equal phi;
+%> quadratic F for Gaussians with class-wise covariances; deep networks for complex, multimodal distributions.
+%>
+%> Caution, the converse is false: a linear F does not prove the data are Gaussian. Example on the right: two
+%> exponential densities with rates 1 and 3 give F(x) = log(1/3) + 2x, a single linear cut at x = 0.55, although
+%> the densities are skewed and not Gaussian at all. The Poisson example is another case.
+\begin{frame}[t,geekbreak]{\geekbreak}{Choosing $F(\vec x)$ (2/2) What your choice assumes}
+
+  % exponential classes p(x|y) = lambda_y exp(-lambda_y x), x >= 0, lambda_0 = 1, lambda_1 = 3, equal priors:
+  % F(x) = log(1/3) + 2x, zero at x = log(3)/2 = 0.55 (numpy)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.62\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}p{.36\linewidth}p{.6\linewidth}@{}}
+        \hline
+        \structure{choice of $F(\vec x)$} & \structure{Bayes-optimal, e.\,g., for} \\ \hline
+        linear $\vec\alpha^T\vec x+\alpha_0$ & Gaussians with shared covariance matrix $\mat\Sigma$;
+          any exponential family with equal $\phi$ \\
+        quadratic $\vec x^T\mat A\vec x+\vec\alpha^T\vec x+\alpha_0$ & Gaussians with class-wise covariance
+          matrices $\mat\Sigma_y$ \\
+        deep network & complex, multimodal class distributions \\ \hline
+      \end{tabular}
+      \small
+      \begin{itemize}
+        \item The converse does not hold: a linear $F$ does not prove Gaussian data. Skewed exponential densities
+          $\lambda_y e^{-\lambda_y x}$ (rate $\lambda_y$) give $F(x)=\log\frac13+2x$ (right); counts in
+          \emph{Equal Dispersion: Two Poisson Classes} too.
+        \item We move back and forth between \structure{statistical modeling} and \structure{regression}
+          throughout the lecture.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.36\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.0cm, height=4.1cm, xmin=0, xmax=3, ymin=0, ymax=3.1, axis lines=left,
+            xtick={0,0.55,1,2,3}, xticklabels={$0$,$0.55$,$1$,$2$,$3$}, ytick={0,1,2,3},
+            tick label style={font=\tiny}, xlabel={\scriptsize $x$}, ylabel={\scriptsize $p(x|y)$},
+            samples=80, domain=0:3]
+          \addplot[very thick, BaseColor] {exp(-x)};
+          \addplot[very thick, PhilOrange] {3*exp(-3*x)};
+          \draw[black, dashed, thick] (axis cs:0.549,0) -- (axis cs:0.549,3.1);
+          \node[BaseColor, font=\tiny, anchor=south west] at (axis cs:1.3,0.3) {$y=0$, $\lambda_0=1$};
+          \node[PhilOrange, font=\tiny, anchor=west] at (axis cs:0.62,2.2) {$y=1$, $\lambda_1=3$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize not Gaussian at all -- still one linear cut at $x=0.55$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} every decision function is a hidden statement about the data distribution --
+    choose $F(\vec x)$ as deliberately as you would choose a generative model.}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Short summary: read the four bullets one by one (they appear step by step) and connect each to its slide: the
+%> sigmoid form of the posterior, posterior from F directly, quadratic boundary for general Gaussians, linear
+%> boundary for shared covariance (and more generally for exponential families with equal dispersion).
 \begin{frame}
   \frametitle{Lessons Learned}
 
@@ -644,6 +1767,9 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 
 \subsection{Further Readings}
 
+%> Point to the two books: Hastie, Tibshirani and Friedman for the statistical learning view (logistic regression
+%> and linear methods for classification), and Hosmer and Lemeshow as the standard applied reference on logistic
+%> regression. No need to go through them in class.
 \begin{frame}
   \frametitle{Further Readings}
   
@@ -661,6 +1787,9 @@ The {\em exponential family} is a class of pdf's that can be written in the foll
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation; the questions appear one by one. Optionally ask the audience for
+%> quick answers: posterior as a sigmoid of F; boundary F(x) = 0; quadratic for different covariances, linear for
+%> shared ones; priors only add a constant to F and shift the boundary.
 \begin{frame}
   \frametitle{Comprehensive Questions}
   

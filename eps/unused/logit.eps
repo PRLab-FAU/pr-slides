@@ -1,0 +1,924 @@
+%!PS-Adobe-2.0 EPSF-1.2
+%%Creator: MATLAB, The Mathworks, Inc.
+%%Title: logit.eps
+%%CreationDate: 04/25/2010  09:40:43
+%%DocumentNeededFonts: Helvetica
+%%+ Times-Roman
+%%DocumentProcessColors: Cyan Magenta Yellow Black
+%%Extensions: CMYK
+%%Pages: 1
+%%BoundingBox:    44   188   547   616
+%%EndComments
+
+%%BeginProlog
+% MathWorks dictionary
+/MathWorks 160 dict begin
+% definition operators
+/bdef {bind def} bind def
+/ldef {load def} bind def
+/xdef {exch def} bdef
+/xstore {exch store} bdef
+% operator abbreviations
+/c  /clip ldef
+/cc /concat ldef
+/cp /closepath ldef
+/gr /grestore ldef
+/gs /gsave ldef
+/mt /moveto ldef
+/np /newpath ldef
+/cm /currentmatrix ldef
+/sm /setmatrix ldef
+/rm /rmoveto ldef
+/rl /rlineto ldef
+/s {show newpath} bdef
+/sc {setcmykcolor} bdef
+/sr /setrgbcolor ldef
+/sg /setgray ldef
+/w /setlinewidth ldef
+/j /setlinejoin ldef
+/cap /setlinecap ldef
+/rc {rectclip} bdef
+/rf {rectfill} bdef
+% page state control
+/pgsv () def
+/bpage {/pgsv save def} bdef
+/epage {pgsv restore} bdef
+/bplot /gsave ldef
+/eplot {stroke grestore} bdef
+% orientation switch
+/portraitMode 0 def /landscapeMode 1 def /rotateMode 2 def
+% coordinate system mappings
+/dpi2point 0 def
+% font control
+/FontSize 0 def
+/FMS {/FontSize xstore findfont [FontSize 0 0 FontSize neg 0 0]
+  makefont setfont} bdef
+/ISOLatin1Encoding where {pop /WindowsLatin1Encoding 256 array bdef
+ISOLatin1Encoding WindowsLatin1Encoding copy pop
+/.notdef/.notdef/quotesinglbase/florin/quotedblbase/ellipsis/dagger
+/daggerdbl/circumflex/perthousand/Scaron/guilsinglleft/OE/.notdef/.notdef
+/.notdef/.notdef/quoteleft/quoteright/quotedblleft/quotedblright/bullet
+/endash/emdash/tilde/trademark/scaron/guilsinglright/oe/.notdef/.notdef
+/Ydieresis WindowsLatin1Encoding 128 32 getinterval astore pop}
+{/WindowsLatin1Encoding StandardEncoding bdef} ifelse
+/reencode {exch dup where {pop load} {pop StandardEncoding} ifelse
+  exch dup 3 1 roll findfont dup length dict begin
+  { 1 index /FID ne {def}{pop pop} ifelse } forall
+  /Encoding exch def currentdict end definefont pop} bdef
+/isroman {findfont /CharStrings get /Agrave known} bdef
+/FMSR {3 1 roll 1 index dup isroman {reencode} {pop pop} ifelse
+  exch FMS} bdef
+/csm {1 dpi2point div -1 dpi2point div scale neg translate
+ dup landscapeMode eq {pop -90 rotate}
+  {rotateMode eq {90 rotate} if} ifelse} bdef
+% line types: solid, dotted, dashed, dotdash
+/SO { [] 0 setdash } bdef
+/DO { [.5 dpi2point mul 4 dpi2point mul] 0 setdash } bdef
+/DA { [6 dpi2point mul] 0 setdash } bdef
+/DD { [.5 dpi2point mul 4 dpi2point mul 6 dpi2point mul 4
+  dpi2point mul] 0 setdash } bdef
+% macros for lines and objects
+/L {lineto stroke} bdef
+/MP {3 1 roll moveto 1 sub {rlineto} repeat} bdef
+/AP {{rlineto} repeat} bdef
+/PDlw -1 def
+/W {/PDlw currentlinewidth def setlinewidth} def
+/PP {closepath eofill} bdef
+/DP {closepath stroke} bdef
+/MR {4 -2 roll moveto dup  0 exch rlineto exch 0 rlineto
+  neg 0 exch rlineto closepath} bdef
+/FR {MR stroke} bdef
+/PR {MR fill} bdef
+/L1i {{currentfile picstr readhexstring pop} image} bdef
+/tMatrix matrix def
+/MakeOval {newpath tMatrix currentmatrix pop translate scale
+0 0 1 0 360 arc tMatrix setmatrix} bdef
+/FO {MakeOval stroke} bdef
+/PO {MakeOval fill} bdef
+/PD {currentlinewidth 2 div 0 360 arc fill
+   PDlw -1 eq not {PDlw w /PDlw -1 def} if} def
+/FA {newpath tMatrix currentmatrix pop translate scale
+  0 0 1 5 -2 roll arc tMatrix setmatrix stroke} bdef
+/PA {newpath tMatrix currentmatrix pop	translate 0 0 moveto scale
+  0 0 1 5 -2 roll arc closepath tMatrix setmatrix fill} bdef
+/FAn {newpath tMatrix currentmatrix pop translate scale
+  0 0 1 5 -2 roll arcn tMatrix setmatrix stroke} bdef
+/PAn {newpath tMatrix currentmatrix pop translate 0 0 moveto scale
+  0 0 1 5 -2 roll arcn closepath tMatrix setmatrix fill} bdef
+/vradius 0 def /hradius 0 def /lry 0 def
+/lrx 0 def /uly 0 def /ulx 0 def /rad 0 def
+/MRR {/vradius xdef /hradius xdef /lry xdef /lrx xdef /uly xdef
+  /ulx xdef newpath tMatrix currentmatrix pop ulx hradius add uly
+  vradius add translate hradius vradius scale 0 0 1 180 270 arc 
+  tMatrix setmatrix lrx hradius sub uly vradius add translate
+  hradius vradius scale 0 0 1 270 360 arc tMatrix setmatrix
+  lrx hradius sub lry vradius sub translate hradius vradius scale
+  0 0 1 0 90 arc tMatrix setmatrix ulx hradius add lry vradius sub
+  translate hradius vradius scale 0 0 1 90 180 arc tMatrix setmatrix
+  closepath} bdef
+/FRR {MRR stroke } bdef
+/PRR {MRR fill } bdef
+/MlrRR {/lry xdef /lrx xdef /uly xdef /ulx xdef /rad lry uly sub 2 div def
+  newpath tMatrix currentmatrix pop ulx rad add uly rad add translate
+  rad rad scale 0 0 1 90 270 arc tMatrix setmatrix lrx rad sub lry rad
+  sub translate rad rad scale 0 0 1 270 90 arc tMatrix setmatrix
+  closepath} bdef
+/FlrRR {MlrRR stroke } bdef
+/PlrRR {MlrRR fill } bdef
+/MtbRR {/lry xdef /lrx xdef /uly xdef /ulx xdef /rad lrx ulx sub 2 div def
+  newpath tMatrix currentmatrix pop ulx rad add uly rad add translate
+  rad rad scale 0 0 1 180 360 arc tMatrix setmatrix lrx rad sub lry rad
+  sub translate rad rad scale 0 0 1 0 180 arc tMatrix setmatrix
+  closepath} bdef
+/FtbRR {MtbRR stroke } bdef
+/PtbRR {MtbRR fill } bdef
+/stri 6 array def /dtri 6 array def
+/smat 6 array def /dmat 6 array def
+/tmat1 6 array def /tmat2 6 array def /dif 3 array def
+/asub {/ind2 exch def /ind1 exch def dup dup
+  ind1 get exch ind2 get sub exch } bdef
+/tri_to_matrix {
+  2 0 asub 3 1 asub 4 0 asub 5 1 asub
+  dup 0 get exch 1 get 7 -1 roll astore } bdef
+/compute_transform {
+  dmat dtri tri_to_matrix tmat1 invertmatrix 
+  smat stri tri_to_matrix tmat2 concatmatrix } bdef
+/ds {stri astore pop} bdef
+/dt {dtri astore pop} bdef
+/db {2 copy /cols xdef /rows xdef mul dup 3 mul string
+  currentfile exch readhexstring pop
+  dup 0 3 index getinterval /rbmap xdef
+  dup 2 index dup getinterval /gbmap xdef
+  1 index dup 2 mul exch getinterval /bbmap xdef pop pop}bdef
+/it {gs np dtri aload pop moveto lineto lineto cp c
+  cols rows 8 compute_transform 
+  rbmap gbmap bbmap true 3 colorimage gr}bdef
+/il {newpath moveto lineto stroke}bdef
+currentdict end def
+%%EndProlog
+
+%%BeginSetup
+MathWorks begin
+
+0 cap
+
+end
+%%EndSetup
+
+%%Page: 1 1
+%%BeginPageSetup
+%%PageBoundingBox:    44   188   547   616
+MathWorks begin
+bpage
+%%EndPageSetup
+
+%%BeginObject: obj1
+bplot
+
+/dpi2point 12 def
+portraitMode 0216 7344 csm
+
+  317   -48  6033  5126 MR c np
+85 dict begin %Colortable dictionary
+/c0 { 0.000000 0.000000 0.000000 sr} bdef
+/c1 { 1.000000 1.000000 1.000000 sr} bdef
+/c2 { 0.900000 0.000000 0.000000 sr} bdef
+/c3 { 0.000000 0.820000 0.000000 sr} bdef
+/c4 { 0.000000 0.000000 0.800000 sr} bdef
+/c5 { 0.910000 0.820000 0.320000 sr} bdef
+/c6 { 1.000000 0.260000 0.820000 sr} bdef
+/c7 { 0.000000 0.820000 0.820000 sr} bdef
+c0
+1 j
+1 sg
+   0    0 6919 5187 PR
+6 w
+0 4227 5362 0 0 -4227 899 4616 4 MP
+PP
+-5362 0 0 4227 5362 0 0 -4227 899 4616 5 MP stroke
+4 w
+DO
+SO
+6 w
+0 sg
+ 899  389 mt 6261  389 L
+ 899 4616 mt 6261 4616 L
+6261 4616 mt 6261  389 L
+ 899 4616 mt  899  389 L
+ 899 4616 mt 6261 4616 L
+ 899 4616 mt  899  389 L
+ 899 4616 mt  899 4562 L
+ 899  389 mt  899  442 L
+%%IncludeResource: font Helvetica
+/Helvetica /WindowsLatin1Encoding 144 FMSR
+
+ 775 4784 mt 
+(-5) s
+1435 4616 mt 1435 4562 L
+1435  389 mt 1435  442 L
+1311 4784 mt 
+(-4) s
+1971 4616 mt 1971 4562 L
+1971  389 mt 1971  442 L
+1847 4784 mt 
+(-3) s
+2507 4616 mt 2507 4562 L
+2507  389 mt 2507  442 L
+2383 4784 mt 
+(-2) s
+3043 4616 mt 3043 4562 L
+3043  389 mt 3043  442 L
+2919 4784 mt 
+(-1) s
+3580 4616 mt 3580 4562 L
+3580  389 mt 3580  442 L
+3540 4784 mt 
+(0) s
+4116 4616 mt 4116 4562 L
+4116  389 mt 4116  442 L
+4076 4784 mt 
+(1) s
+4652 4616 mt 4652 4562 L
+4652  389 mt 4652  442 L
+4612 4784 mt 
+(2) s
+5188 4616 mt 5188 4562 L
+5188  389 mt 5188  442 L
+5148 4784 mt 
+(3) s
+5724 4616 mt 5724 4562 L
+5724  389 mt 5724  442 L
+5684 4784 mt 
+(4) s
+6261 4616 mt 6261 4562 L
+6261  389 mt 6261  442 L
+6221 4784 mt 
+(5) s
+ 899 4616 mt  952 4616 L
+6261 4616 mt 6207 4616 L
+ 784 4669 mt 
+(0) s
+ 899 4193 mt  952 4193 L
+6261 4193 mt 6207 4193 L
+ 664 4246 mt 
+(0.2) s
+ 899 3770 mt  952 3770 L
+6261 3770 mt 6207 3770 L
+ 664 3823 mt 
+(0.4) s
+ 899 3347 mt  952 3347 L
+6261 3347 mt 6207 3347 L
+ 664 3400 mt 
+(0.6) s
+ 899 2925 mt  952 2925 L
+6261 2925 mt 6207 2925 L
+ 664 2978 mt 
+(0.8) s
+ 899 2502 mt  952 2502 L
+6261 2502 mt 6207 2502 L
+ 784 2555 mt 
+(1) s
+ 899 2079 mt  952 2079 L
+6261 2079 mt 6207 2079 L
+ 664 2132 mt 
+(1.2) s
+ 899 1657 mt  952 1657 L
+6261 1657 mt 6207 1657 L
+ 664 1710 mt 
+(1.4) s
+ 899 1234 mt  952 1234 L
+6261 1234 mt 6207 1234 L
+ 664 1287 mt 
+(1.6) s
+ 899  811 mt  952  811 L
+6261  811 mt 6207  811 L
+ 664  864 mt 
+(1.8) s
+ 899  389 mt  952  389 L
+6261  389 mt 6207  389 L
+ 784  442 mt 
+(2) s
+ 899  389 mt 6261  389 L
+ 899 4616 mt 6261 4616 L
+6261 4616 mt 6261  389 L
+ 899 4616 mt  899  389 L
+gs 899 389 5363 4228 MR c np
+DA
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 5730 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5199 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 4668 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 4137 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 3606 4616 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 1 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 3075 4615 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 1 5 0 5 0 6 1 5 0 5 1 6 0 5 1 
+5 1 6 1 5 1 6 2 5 1 5 3 6 2 5 3 
+5 3 6 4 5 4 5 5 6 6 5 6 6 8 5 8 
+5 10 6 11 5 13 5 14 6 15 5 18 5 20 6 22 
+5 24 6 27 5 30 5 33 6 36 5 39 5 43 6 47 
+5 51 5 55 6 59 5 64 6 68 5 73 5 77 6 82 
+5 87 5 92 6 96 5 100 5 105 6 109 5 112 5 116 
+6 120 5 122 6 124 5 126 5 127 6 128 5 127 5 127 
+6 126 5 124 5 121 6 117 5 114 6 108 5 103 5 96 
+6 89 5 82 5 74 2545 650 100 MP stroke
+6 65 5 56 5 46 6 36 5 26 6 16 5 5 5 -5 
+6 -16 5 -26 5 -36 6 -46 5 -56 5 -65 6 -74 5 -82 
+6 -89 5 -96 5 -103 6 -108 5 -114 5 -117 6 -121 5 -124 
+5 -126 6 -127 5 -127 6 -128 5 -127 5 -126 6 -124 5 -122 
+5 -120 6 -116 5 -112 5 -109 6 -105 5 -100 5 -96 6 -92 
+5 -87 6 -82 5 -77 5 -73 6 -68 5 -64 5 -59 6 -55 
+5 -51 5 -47 6 -43 5 -39 6 -36 5 -33 5 -30 6 -27 
+5 -24 5 -22 6 -20 5 -18 5 -15 6 -14 5 -13 6 -11 
+5 -10 5 -8 6 -8 5 -6 5 -6 6 -5 5 -4 5 -4 
+6 -3 5 -3 6 -2 5 -3 5 -1 6 -2 5 -1 5 -1 
+6 -1 5 -1 5 0 6 -1 5 0 5 -1 6 0 5 0 
+6 -1 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 2014 4615 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 -1 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 1483 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 952 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 899 4616 11 MP stroke
+/c8 { 1.000000 0.000000 0.000000 sr} bdef
+c8
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 5730 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5199 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 1 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 4668 4615 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 1 5 0 6 0 
+5 1 5 0 6 1 5 0 6 1 5 1 5 1 6 1 
+5 2 5 1 6 3 5 2 5 3 6 3 5 4 5 4 
+6 5 5 6 6 6 5 8 5 8 6 10 5 11 5 13 
+6 14 5 15 5 18 6 20 5 22 6 24 5 27 5 30 
+6 33 5 36 5 39 6 43 5 47 5 51 6 55 5 59 
+6 64 5 68 5 73 6 77 5 82 5 87 6 92 5 96 
+5 100 6 105 5 109 6 112 5 116 5 120 6 122 5 124 
+5 126 6 127 5 128 5 127 6 127 5 126 6 124 5 121 
+5 117 6 114 5 108 5 103 6 96 5 89 5 82 6 74 
+5 65 5 56 6 46 4137 483 100 MP stroke
+5 36 6 26 5 16 5 5 6 -5 5 -16 5 -26 6 -36 
+5 -46 5 -56 6 -65 5 -74 6 -82 5 -89 5 -96 6 -103 
+5 -108 5 -114 6 -117 5 -121 5 -124 6 -126 5 -127 6 -127 
+5 -128 5 -127 6 -126 5 -124 5 -122 6 -120 5 -116 5 -112 
+6 -109 5 -105 6 -100 5 -96 5 -92 6 -87 5 -82 5 -77 
+6 -73 5 -68 5 -64 6 -59 5 -55 6 -51 5 -47 5 -43 
+6 -39 5 -36 5 -33 6 -30 5 -27 5 -24 6 -22 5 -20 
+5 -18 6 -15 5 -14 6 -13 5 -11 5 -10 6 -8 5 -8 
+5 -6 6 -6 5 -5 5 -4 6 -4 5 -3 6 -3 5 -2 
+5 -3 6 -1 5 -2 5 -1 6 -1 5 -1 5 -1 6 0 
+5 -1 6 0 5 -1 5 0 6 0 5 -1 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 3606 4615 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 -1 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 3075 4616 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 2545 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 2014 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 1483 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 952 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 899 4616 11 MP stroke
+SO
+0 sg
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 5730 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5199 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 4668 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 4137 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 3606 4616 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 1 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 1 5 1 6 3 5 6 
+5 12 6 25 5 52 6 101 5 184 5 293 6 378 5 379 
+5 292 6 184 5 102 5 51 6 26 5 12 5 6 6 3 
+5 1 6 0 5 1 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 3075 2502 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 2545 2502 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 2014 2502 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 1483 2502 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 952 2502 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 899 2502 11 MP stroke
+c8
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 5730 2502 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5199 2502 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 4668 2502 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 4137 2502 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 3606 2502 100 MP stroke
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 -1 5 0 5 -1 6 -3 5 -6 
+5 -12 6 -26 5 -51 6 -102 5 -184 5 -292 6 -379 5 -378 
+5 -293 6 -184 5 -101 5 -52 6 -25 5 -12 5 -6 6 -3 
+5 -1 6 -1 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 3075 4615 100 MP stroke
+5 0 5 0 6 0 5 0 5 -1 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 2545 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 2014 4616 100 MP stroke
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 1483 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 6 0 
+5 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 6 0 5 0 5 0 6 0 5 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+6 0 5 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 6 0 5 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 6 0 5 0 
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 6 0 5 0 952 4616 100 MP stroke
+5 0 6 0 5 0 5 0 6 0 5 0 5 0 6 0 
+5 0 5 0 899 4616 11 MP stroke
+gr
+
+c8
+0 sg
+%%IncludeResource: font Times-Roman
+/Times-Roman /WindowsLatin1Encoding 240 FMSR
+
+3519 5001 mt 
+(x) s
+ 557 2563 mt  -90 rotate
+(p) s
+90 rotate
+%%IncludeResource: font Times-Roman
+/Times-Roman /WindowsLatin1Encoding 264 FMSR
+
+2123  250 mt 
+(Conditionals and Posteriors) s
+1 sg
+0 738 1025 0 0 -738 5120 1213 4 MP
+PP
+-1025 0 0 738 1025 0 0 -738 5120 1213 5 MP stroke
+4 w
+DO
+SO
+6 w
+0 sg
+5120  475 mt 6145  475 L
+5120 1213 mt 6145 1213 L
+6145 1213 mt 6145  475 L
+5120 1213 mt 5120  475 L
+5120 1213 mt 6145 1213 L
+5120 1213 mt 5120  475 L
+5120  475 mt 6145  475 L
+5120 1213 mt 6145 1213 L
+6145 1213 mt 6145  475 L
+5120 1213 mt 5120  475 L
+%%IncludeResource: font Helvetica
+/Helvetica /WindowsLatin1Encoding 144 FMSR
+
+5596  633 mt 
+(p\(x|y=0\)) s
+gs 5120 475 1026 739 MR c np
+DA
+366 0 5193 582 2 MP stroke
+SO
+gr
+
+5596  808 mt 
+(p\(x|y=1\)) s
+gs 5120 475 1026 739 MR c np
+DA
+c8
+366 0 5193 756 2 MP stroke
+SO
+gr
+
+c8
+0 sg
+5596  983 mt 
+(p\(y=0|x\)) s
+gs 5120 475 1026 739 MR c np
+366 0 5193 931 2 MP stroke
+gr
+
+5596 1158 mt 
+(p\(y=1|x\)) s
+gs 5120 475 1026 739 MR c np
+c8
+366 0 5193 1105 2 MP stroke
+gr
+
+c8
+
+end %%Color Dict
+
+eplot
+%%EndObject
+
+epage
+end
+
+showpage
+
+%%Trailer
+%%EOF

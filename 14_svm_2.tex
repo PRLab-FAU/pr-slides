@@ -1,7 +1,20 @@
+%> This chapter continues Support Vector Machines I: we take the hard and soft margin problems, build the Lagrangian
+%> and derive the Lagrange dual. The dual shows that only a few samples, the support vectors, determine the solution,
+%> and that the samples enter only through inner products x_i^T x_j. That last fact opens the door to kernels in the
+%> next chapter.
 \section{Support Vector Machines II}
 
 \subsection{Hard Margin Problem}
 
+%> Key point: recap of the hard margin primal problem from Support Vector Machines I.
+%>
+%> Read it out: minimize one half of the squared norm of α subject to y_i (α^T x_i + α_0) − 1 ≥ 0 for every training
+%> sample i. α is the normal vector of the separating hyperplane, α_0 its offset, y_i ∈ {−1, +1} the class label.
+%> Remind the audience why this maximizes the margin: the width of the margin (the "street") is 2 / ‖α‖₂, so a small
+%> ‖α‖ means a wide street. The constraint says every sample is on the correct side and at least on the margin. The
+%> factor one half and the square do not change the minimizer; they only make the derivative nicer.
+%>
+%> Pitfall: this problem has a solution only if the data are linearly separable. That motivates the next slide.
 \begin{frame}
   \frametitle{Hard Margin Problem}
 
@@ -16,6 +29,17 @@
 
 \subsection{Soft Margin Problem}
 
+%> Key point: recap of the soft margin primal. Slack variables ξ_i allow a sample to violate the margin, and the term
+%> μ Σ ξ_i makes every violation cost something.
+%>
+%> Walk through the constraints: the first one is the margin constraint y_i f(x_i) ≥ 1 − ξ_i, rewritten in the
+%> standard form "g_i ≤ 0" that we use for Lagrangians (hence the leading minus sign). The second one is ξ_i ≥ 0,
+%> again written as −ξ_i ≤ 0. Meaning of ξ_i: 0 means on or outside the margin, between 0 and 1 means inside the
+%> margin but still correctly classified, larger than 1 means misclassified.
+%>
+%> Notation warning, say it now: here μ is the weight of the slack penalty (a meta-parameter chosen by the user). On
+%> the next slides μ_i will also denote Lagrange multipliers, so the slides rename the weight to c. The small remark
+%> at the bottom: the same problem can be written without constraints as hinge loss plus L2 regularization (SVM I).
 \begin{frame}
   \frametitle{Soft Margin Problem}
  
@@ -26,11 +50,71 @@
     & \mbox{subject to} & \forall i: \quad -(y_i\cdot (\vec \alpha^T\vec x_i + \alpha_0) -1+\xi_i) \leq 0~, \\[.3cm]
     &                   & \forall i: \quad -\xi_i \leq 0
   \end{eqnarray*}
+
+  \vspace{.3cm}
+  {\small (hinge-loss form of the soft margin: see \emph{Support Vector Machines I})}
 \end{frame}
 
 
 \subsection{Lagrangian}
 
+%> Key point: the whole derivation of this chapter in one picture. Come back to it whenever students lose track.
+%>
+%> Follow the arrows along the top row from left to right, then along the bottom row from right to left. (1) The
+%> primal in α, α_0 and the slacks ξ, with penalty weight c. (2) The Lagrangian with a multiplier λ_i ≥ 0 per margin
+%> constraint and μ_i ≥ 0 per slack constraint. (3) Setting the gradient with respect to the primal variables to zero
+%> gives three identities. (4) Substituting them back gives the dual, which contains only λ. (5) The KKT condition
+%> complementary slackness, (6) which shows that only samples with λ_i > 0, the support vectors, matter, and (7) the
+%> decision function written with the support vectors only.
+%>
+%> Point at the line at the bottom: the primal has d + 1 + m variables (α, α_0 and m slacks), the dual has m. And in
+%> the dual the samples appear only as inner products x_i^T x_j. Both facts come back later (solver, kernels).
+\begin{frame}
+  \frametitle{From Primal to Dual: Roadmap}
+
+  \vspace{.3cm}
+  \begin{center}
+    \begin{tikzpicture}[box/.style={draw=FAUBlue, fill=BaseColor!10, rounded corners=3pt, thick,
+        text width=2.95cm, align=flush center, font=\scriptsize, inner sep=3pt, minimum height=1.5cm},
+        arr/.style={->, very thick, FAUBlue}]
+      \node[box] (p)  at (0,0)     {\structure{Primal} in $\vec\alpha, \alpha_0, \vec\xi$: \\
+        $\min \frac{1}{2}\|\vec\alpha\|_2^2 + c\sum\nolimits_i \xi_i$ \\ s.\,t.\ $y_i f(\vec x_i) \geq 1 - \xi_i$, $\xi_i \geq 0$};
+      \node[box] (l)  at (3.55,0)  {\structure{Lagrangian} \\ $L(\vec\alpha, \alpha_0, \vec\xi, \vec\lambda, \vec\mu)$ \\
+        $\lambda_i \geq 0$, $\mu_i \geq 0$};
+      \node[box] (d)  at (7.1,0)   {\structure{$\nabla L = \vec 0$:} \\ $\vec\alpha = \sum\nolimits_i \lambda_i y_i \vec x_i$ \\
+        $\sum\nolimits_i \lambda_i y_i = 0$ \\[3pt] $c = \mu_i + \lambda_i$};
+      \node[box] (du) at (10.65,0) {\structure{Dual} in $\vec\lambda$ only: \\
+        $\max\ \sum\nolimits_i \lambda_i$ \\ $- \frac{1}{2}\sum\nolimits_{i,j}\lambda_i\lambda_j y_i y_j \vec x_i^T\vec x_j$ \\
+        $0 \leq \lambda_i \leq c$, $\sum\nolimits_i \lambda_i y_i = 0$};
+      \node[box] (cs) at (10.65,-2.2) {\structure{Complementary slackness:} \\
+        $\lambda_i (y_i f(\vec x_i) - 1 + \xi_i) = 0$ \\ $\mu_i \xi_i = 0$};
+      \node[box] (sv) at (7.1,-2.2)  {\structure{Support vectors:} \\ samples with $\lambda_i > 0$ \\
+        (all others: $\lambda_i = 0$)};
+      \node[box] (f)  at (3.55,-2.2) {\structure{Decision function:} \\
+        $f(\vec x) = \sum\nolimits_{i \in \text{SV}} \lambda_i y_i \vec x_i^T\vec x + \alpha_0$};
+      \draw[arr] (p) -- (l);
+      \draw[arr] (l) -- (d);
+      \draw[arr] (d) -- node[above, font=\tiny] {substitute} (du);
+      \draw[arr] (du) -- node[right, font=\tiny] {KKT} (cs);
+      \draw[arr] (cs) -- (sv);
+      \draw[arr] (sv) -- (f);
+    \end{tikzpicture}
+  \end{center}
+
+  \vspace{.2cm}
+  \small The primal has $d + 1 + m$ variables, the dual has $m$; samples enter the dual only through inner products
+  $\vec x_i^T\vec x_j$.
+\end{frame}
+
+%> Key point: build the Lagrangian of the soft margin problem. Recipe: the objective minus a nonnegative multiplier
+%> times each constraint written as "something ≥ 0".
+%>
+%> Walk through the terms: one half ‖α‖² plus μ Σ ξ_i is the original objective; minus Σ μ_i ξ_i belongs to the
+%> constraints ξ_i ≥ 0; minus Σ λ_i (y_i (α^T x_i + α_0) − 1 + ξ_i) belongs to the margin constraints. Primal
+%> variables: α, α_0, ξ. Dual variables (multipliers): λ and μ, all λ_i ≥ 0 and μ_i ≥ 0.
+%>
+%> Do not linger here: the next two slides show the same formula with annotations. You can ask the class whether they
+%> spot the problem with the letter μ.
 \begin{frame}
   \frametitle{Lagrangian}
 
@@ -44,43 +128,50 @@
   \end{eqnarray*}
 \end{frame}
 
-\subsection{Lagrangian}
 
+%> Key point: a notation clash. The same letter appears twice: the plain μ in front of Σ ξ_i is the meta-parameter
+%> (the price of slack, fixed by the user), while the μ_i in the second sum are Lagrange multipliers (one per sample,
+%> found by the optimization). The two have nothing to do with each other. The next slide fixes the clash by renaming
+%> the meta-parameter.
 \begin{frame}
   \frametitle{Lagrangian}
 
   The solution of the \structure{constrained convex optimization problem} \\
   requires the Lagrangian:
 
-~\\ 
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\bf{meta-}~~~~~~~~\bf{Lagrangian}\\
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\bf{parameter}~~~~\bf{multiplier}
   \begin{eqnarray*}
     L(\vec \alpha, \alpha_0, \vec \xi, \vec \lambda, \vec \mu)
-	  & = & \frac{1}{2} {\|\vec \alpha\|^2_2} + {\color{red} \mu} \sum_i \xi_i  -\sum_i {\color{red} \mu_i} \xi_i\\
+	  & = & \frac{1}{2} {\|\vec \alpha\|^2_2} + \overset{\mbox{\tiny\bfseries\begin{tabular}{@{}c@{}}meta-\\parameter\end{tabular}}}{{\color{red} \mu}} \sum_i \xi_i  -\sum_i \overset{\mbox{\tiny\bfseries\begin{tabular}{@{}c@{}}Lagrange\\multiplier\end{tabular}}}{{\color{red} \mu_i}} \xi_i\\
      &   & \quad - \sum_i \lambda_i (y_i\cdot (\vec \alpha^T\vec x_i + \alpha_0) -1+\xi_i)
   \end{eqnarray*}
 \end{frame}
 
-\subsection{Lagrangian}
 
+%> Key point: from now on the slack weight is called c, and μ_i always means a Lagrange multiplier. This matches the
+%> roadmap and most textbooks (often written as capital C).
+%>
+%> Intuition for c: a large c makes violations expensive, so the solution gets close to the hard margin SVM; a small
+%> c allows a wide margin with many violations. Pitfall: the hard margin case has no ξ_i and no μ_i; you get it back
+%> by dropping those terms, which the dual slide will do.
 \begin{frame}
   \frametitle{Lagrangian}
 
   The solution of the \structure{constrained convex optimization problem} \\
   requires the Lagrangian:
 
-~\\ 
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\bf{meta-}~~~~~~~~\bf{Lagrangian}\\
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\bf{parameter}~~~~\bf{multiplier}
   \begin{eqnarray*}
     L(\vec \alpha, \alpha_0, \vec \xi, \vec \lambda, \vec \mu)
-	  & = & \frac{1}{2} {\|\vec \alpha\|^2_2} + {\color{red} c} \sum_i \xi_i  -\sum_i {\color{red} \mu_i} \xi_i\\
+	  & = & \frac{1}{2} {\|\vec \alpha\|^2_2} + \overset{\mbox{\tiny\bfseries\begin{tabular}{@{}c@{}}meta-\\parameter\end{tabular}}}{{\color{red} c}} \sum_i \xi_i  -\sum_i \overset{\mbox{\tiny\bfseries\begin{tabular}{@{}c@{}}Lagrange\\multiplier\end{tabular}}}{{\color{red} \mu_i}} \xi_i\\
      &   & \quad - \sum_i \lambda_i (y_i\cdot (\vec \alpha^T\vec x_i + \alpha_0) -1+\xi_i)
   \end{eqnarray*}
 \end{frame}
 
 
+%> Key point: the first stationarity condition. Differentiate L with respect to the vector α: the derivative of one
+%> half ‖α‖² is α, and the last sum contributes minus Σ λ_i y_i x_i. Setting this to zero gives α = Σ λ_i y_i x_i.
+%>
+%> Message to stress: the normal vector of the hyperplane is a linear combination of the training samples, each
+%> weighted with λ_i y_i. We will see shortly that most λ_i are zero, so only a few samples contribute.
 \begin{frame}
   \frametitle{Lagrangian \cont}
 
@@ -100,6 +191,13 @@
 \end{frame}
  
  
+%> Key point: the remaining two stationarity conditions.
+%>
+%> Derivative with respect to α_0: only the last sum depends on α_0, which gives −Σ λ_i y_i = 0, i.e. Σ λ_i y_i = 0:
+%> the multipliers of the two classes must balance. Derivative with respect to one slack ξ_i: c − μ_i − λ_i = 0.
+%>
+%> Say out loud the consequence, because the following slides use it: since μ_i ≥ 0, λ_i = c − μ_i ≤ c, so 0 ≤ λ_i ≤
+%> c. This box constraint is the only trace of the soft margin that survives in the dual.
 \begin{frame}
 
   \frametitle{Lagrangian \cont}
@@ -125,6 +223,17 @@
 
 \subsection{Lagrange Dual}
 
+%> Key point: substitute the stationarity conditions into L to eliminate α and α_0; what remains depends on λ only.
+%> The slide does this for the hard margin case to keep the formula short.
+%>
+%> Step 1 shows the Lagrangian without slack terms. Step 2 (first click): multiply out. The sum Σ λ_i y_i x_i is
+%> exactly α, so the middle term becomes −α^T α; the α_0 term is multiplied by Σ λ_i y_i, which is zero; and minus
+%> times minus one gives + Σ λ_i. (The transpose and the underbrace belong to the whole sum; the bracket placement in
+%> the formula is a bit unusual.) Step 3 (second click): one half α^T α minus α^T α is minus one half α^T α; insert α
+%> = Σ λ_i y_i x_i to get the double sum −½ Σ_i Σ_j λ_i λ_j y_i y_j x_i^T x_j + Σ λ_i.
+%>
+%> Likely question: what about the soft margin? You get exactly the same function, because the slack terms add up to
+%> Σ (c − μ_i − λ_i) ξ_i, which is zero. Only the constraints change, to 0 ≤ λ_i ≤ c.
 \begin{frame}
   \frametitle{Lagrange Dual}
  
@@ -143,6 +252,18 @@
 \end{frame}
 
 
+%> Key point: the final dual problem. Maximize a concave quadratic function of λ subject to λ ⪰ 0 (the curly sign
+%> means element-wise: every λ_i ≥ 0) and Σ λ_i y_i = 0. This is the hard margin version; for the soft margin the
+%> first constraint becomes 0 ≤ λ_i ≤ c, as on the roadmap. It is a quadratic program with one variable per training
+%> sample.
+%>
+%> After the click, the benefits: first, the samples appear only as inner products x_i^T x_j, so they can later be
+%> replaced by a kernel. Second, the size of the problem depends on the number of samples m, not on the dimension d
+%> of the features, so the SVM works even if d is much larger than m, or infinite.
+%>
+%> Likely questions. "Is the dual always better?" No: if d is small and m is large, the primal is cheaper; the dual
+%> pays off with kernels or when d > m. "Why maximize?" The dual function is a lower bound on the primal optimum, and
+%> we want the best lower bound; for the SVM it is tight (next slides).
 \begin{frame}
   \frametitle{The Lagrange Dual Problem}
  
@@ -186,6 +307,166 @@
 }
 
 
+%> Optional Geek Break (about 4 min for the three slides): how is the dual actually solved? It can be skipped
+%> completely; the main line continues with Lagrange Dual Problem (cont.).
+%>
+%> Key point: a generic quadratic programming solver works with the full m × m matrix of all y_i y_j x_i^T x_j. For m
+%> = 100 000 samples that is 10^10 numbers, 80 GB in double precision. Cheaper idea: coordinate ascent, i.e. improve
+%> only a few λ_i at a time. But the equality constraint Σ λ_i y_i = 0 forbids changing a single λ_i: if one moves,
+%> another one must compensate. So the smallest legal move uses two multipliers and keeps λ_i y_i + λ_j y_j constant.
+%>
+%> Figure: the square is the box 0 ≤ λ_i, λ_j ≤ c. Orange: different labels, λ_i − λ_j stays fixed, the pair moves
+%> along a line with slope +1. Blue: equal labels, λ_i + λ_j stays fixed, a line with slope −1. The box cuts the
+%> lines into segments, and the pair can only move along its segment.
+\begin{frame}[t,geekbreak]{\geekbreak}{Solving the dual (1/3) Too big for a generic solver}
+
+  % m = 10^5 samples: m x m matrix of y_i y_j x_i^T x_j = 10^10 entries, 8 bytes each = 80 GB
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.6\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the dual is a quadratic program in $\vec\lambda\in\real^m$ (one multiplier per
+              sample $\vec x_i\in\real^d$). Generic QP solvers work with the full $m\times m$ matrix of all $y_iy_j\vec x_i^T\vec x_j$:
+              $m = 10^5$ samples $\Rightarrow$ $10^{10}$ numbers, $80$\,GB.
+        \item Cheaper idea (\structure{coordinate ascent}): improve only a few $\lambda_i$ at a time, keep the rest fixed.
+        \item But $\sum_i\lambda_i y_i = 0$: changing \emph{one} $\lambda_i$ alone breaks this constraint.
+              Smallest legal move: \structure{two} multipliers with $\lambda_iy_i+\lambda_jy_j = \text{const}$.
+        \item With the box $0\leq\lambda_i,\lambda_j\leq c$ (soft margin weight $c$) the pair can only move along a
+              segment.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=2.2]
+        \fill[BaseColor!10] (0,0) rectangle (1,1);
+        \draw[thick] (0,0) rectangle (1,1);
+        \node[below, font=\scriptsize] at (.5,0) {$\lambda_i$};
+        \node[left, font=\scriptsize] at (0,.5) {$\lambda_j$};
+        \node[below, font=\tiny] at (0,0) {$0$};
+        \node[below, font=\tiny] at (1,0) {$c$};
+        \node[left, font=\tiny] at (0,1) {$c$};
+        \draw[gray, dashed] (-.15,.25) -- (.85,1.25);
+        \draw[PhilOrange, very thick] (0,.25) -- (.75,1);
+        \draw[gray, dashed] (.15,1.25) -- (1.25,.15);
+        \draw[FAUBlue, very thick] (.4,1) -- (1,.4);
+        \node[PhilOrange, font=\tiny] at (.32,.33) {$y_i \neq y_j$};
+        \node[FAUBlue, font=\tiny] at (.8,.3) {$y_i = y_j$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $y_i\neq y_j$: $\lambda_i-\lambda_j$ fixed; \ $y_i = y_j$: $\lambda_i+\lambda_j$ fixed}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the equality constraint forbids single moves -- so optimize pairs.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: restricted to two multipliers the dual is a one-dimensional parabola,
+%> which we can maximize in closed form.
+%>
+%> Walk through the toy example (the same data as on the Support Vectors slide). Start with all λ = 0 and pick x_i =
+%> (2,3) with y_i = +1 and x_j = (1,1) with y_j = −1. Different labels, so λ_i − λ_j stays 0 and both equal t.
+%> Inserting into W gives Σ λ = 2t and the quadratic term ½ t² ‖x_i − x_j‖². Here x_i − x_j = (1,2) with squared norm
+%> 5, so W(t) = 2t − 2.5 t². Setting W'(t) = 2 − 5t = 0 gives t = 0.4 and W = 0.4 (orange dot), no iterations needed.
+%>
+%> Step 4: clipping. If the box were c = 0.3, the step stops at the box edge t = 0.3 with W = 0.375 (red dot). The
+%> toy problem itself is hard margin; c = 0.3 is only a hypothetical value to show the clipping.
+\begin{frame}[t,geekbreak]{\geekbreak}{Solving the dual (2/3) One pair, solved by hand}
+  \demolink{14_svm_2}{smo-pair}
+
+  % hard margin toy data, start lambda = 0, pair x_i = (2,3) (y = +1), x_j = (1,1) (y = -1): lambda_i = lambda_j = t,
+  % W(t) = 2t - 1/2 t^2 ||x_i - x_j||^2 = 2t - 2.5 t^2, maximum t = 0.4, W = 0.4; with c = 0.3 clipped to t = 0.3, W = 0.375
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      Dual objective $W(\vec\lambda) = \sum_i\lambda_i-\frac12\sum_{i,j}\lambda_i\lambda_jy_iy_j\vec x_i^T\vec x_j$
+      (see \emph{The Lagrange Dual Problem}). Hard margin toy data, start $\vec\lambda = \vec 0$:
+      \begin{enumerate}
+        \item Pick $\vec x_i = (2,3)^T$ ($y_i = +1$), $\vec x_j = (1,1)^T$ ($y_j = -1$); all other $\lambda$ stay $0$.
+        \item Constraint $\lambda_i-\lambda_j = 0$ $\Rightarrow$ $\lambda_i = \lambda_j = t$. Insert:
+              \begin{displaymath}
+                W(t) = 2t-\tfrac12 t^2\|\vec x_i-\vec x_j\|_2^2 = 2t-2.5\,t^2
+              \end{displaymath}
+        \item A 1-D parabola: $W'(t) = 0$ $\Rightarrow$ $t = 0.4$ -- in closed form, no iterations.
+        \item \structure{Clip} to the box: with $c = 0.3$ the step would stop at $t = 0.3$.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=0, xmax=0.85, ymin=0, ymax=0.5, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $t = \lambda_i = \lambda_j$}, ylabel={\scriptsize $W(t)$},
+            ylabel style={yshift=-4pt}, xtick={0,0.3,0.4,0.8}, ytick={0,0.2,0.4}, samples=60, domain=0:0.8]
+          \addplot[very thick, BaseColor] {2*x-2.5*x^2};
+          \addplot[only marks, mark=*, mark size=1.7pt, PhilOrange] coordinates {(0.4,0.4)};
+          \addplot[only marks, mark=*, mark size=1.7pt, RWRed] coordinates {(0.3,0.375)};
+          \draw[RWRed, dashed] (axis cs:0.3,0) -- (axis cs:0.3,0.5);
+          \node[font=\tiny, PhilOrange, anchor=south west] at (axis cs:0.4,0.4) {$t = 0.4$};
+          \node[font=\tiny, RWRed, anchor=east] at (axis cs:0.29,0.45) {box $c = 0.3$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the dual along the segment: maximum, or the box edge}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} for two multipliers the dual is a parabola -- solve it exactly, then clip.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: repeating the pair step is SMO, Sequential Minimal Optimization (J. Platt,
+%> 1998): pick the pair that violates the KKT conditions most, solve it exactly as on the previous slide, repeat.
+%>
+%> On the toy data the next pair is (1,1) and (3,1), from the same class, which then share the weight. The dual value
+%> climbs 0, 0.4, 0.48, 0.496, ... towards 0.5, and the final multipliers are those of the Support Vectors slide
+%> (0.5, 0.25, 0.25). The plot shows the distance to the optimum on a log scale: a straight line, i.e. the error
+%> shrinks by a factor of 5 per step.
+%>
+%> Practical points: SMO only needs the rows of the matrix for the current pair, never the full matrix; LIBSVM-type
+%> solvers build on this idea. The primal has d + 1 variables plus slacks, the dual m, so the dual pays off when d >
+%> m or with kernels.
+\begin{frame}[t,geekbreak]{\geekbreak}{Solving the dual (3/3) Repeat until KKT holds}
+  \demolink{14_svm_2}{smo}
+
+  % SMO on the hard margin toy data (maximal violating pair after the first hand-picked pair):
+  % W = 0, 0.4, 0.48, 0.496, 0.4992, 0.49984, 0.499968 -> 0.5; log10(0.5 - W) = -0.301, -1, -1.699, -2.398, -3.097, -3.796, -4.495
+  % final lambda = 0.5 for (2,3), 0.25 for (1,1) and (3,1), 0 otherwise
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{SMO} (J.~Platt, \emph{Sequential Minimal Optimization}, Microsoft Research MSR-TR-98-14, 1998):
+              pick the pair that violates KKT most, solve it as in \emph{(2/3)}, repeat.
+        \item Toy data: the next pair $(1,1)^T$, $(3,1)^T$ (same class) shares the weight, \dots; $W$ climbs
+              $0, 0.4, 0.48, 0.496,\dots\to 0.5$ and ends at the multipliers of \emph{Support Vectors}.
+        \item Never needs the full matrix -- just the rows of the current pair. LIBSVM-type solvers build on this idea.
+        \item Primal: $d+1$ variables (plus slacks), dual: $m$ -- the dual pays off when $d > m$ or with kernels.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.6cm, xmin=-0.3, xmax=6.3, ymin=-5, ymax=0.3, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize SMO step}, ylabel={\scriptsize $\log_{10}(0.5-W)$},
+            ylabel style={yshift=-4pt}, xtick={0,...,6}, ytick={0,-1,-2,-3,-4,-5}]
+          \addplot[thick, PhilOrange, mark=*, mark size=1.4pt] coordinates {(0,-0.301) (1,-1) (2,-1.699) (3,-2.398) (4,-3.097) (5,-3.796) (6,-4.495)};
+          \node[font=\tiny, anchor=south west] at (axis cs:2.4,-1.6) {factor $5$ per step};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize distance of the dual value to its optimum $0.5$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the equality constraint dictates the algorithm -- two multipliers is the minimal move.}
+\end{frame}
+
+
+%> Key point: for convex problems like the SVM (convex quadratic objective, linear constraints) the KKT conditions
+%> are sufficient for optimality, and the duality gap is zero: the maximum of the dual equals the minimum of the
+%> primal. Solving the dual is therefore as good as solving the primal.
+%>
+%> After the click: the KKT condition we need next is complementary slackness, multiplier times constraint equals
+%> zero, for every constraint i. Notation: here f_i denotes the i-th constraint function in the general form of the
+%> chapter Duality in Optimization, not the SVM decision function f.
+%>
+%> Intuition: either a constraint is active (holds with equality) or its multiplier is zero. Both may be zero, but
+%> they are never both nonzero.
 \begin{frame}
   \frametitle{Lagrange Dual Problem \cont}
  
@@ -196,9 +477,20 @@
   \begin{displaymath}
     \forall i: \quad \lambda_i \, f_i(\vec{x}) = 0 
   \end{displaymath}
+  {\small (KKT conditions: see \emph{Duality in Optimization})}
 \end{frame}
 
 
+%> Key point: complementary slackness for the hard margin SVM produces the support vectors.
+%>
+%> Step 1 shows the condition λ_i (y_i (α^T x_i + α_0) − 1) = 0 for every sample. Step 2, implication 1: if λ_i > 0,
+%> the bracket must be zero, so y_i f(x_i) = 1: the sample lies exactly on one of the two margin hyperplanes, the
+%> boundary of the slab. These samples are the support vectors. Conversely, every sample strictly outside the margin
+%> has λ_i = 0. Step 3, implication 2: combined with α = Σ λ_i y_i x_i only the terms with λ_i > 0 survive, so the
+%> normal vector is a linear combination of the support vectors only.
+%>
+%> Pitfall: the direction of the implication. λ_i > 0 implies "on the margin", but a sample on the margin may (in
+%> degenerate cases) still have λ_i = 0. The next slide shows all of this with numbers.
 \begin{frame}
   \frametitle{Lagrange Dual Problem \cont}
  
@@ -222,6 +514,284 @@
 \end{frame}
 
 
+%> Key point: the theory on a toy example that students can check by hand.
+%>
+%> Left: 7 samples, squares are class −1, circles class +1. The solution is α = (0,1), α_0 = −2, so the boundary is
+%> the horizontal line x_2 = 2 (blue), the margins are x_2 = 1 and x_2 = 3 (dashed), the margin width is 2 / ‖α‖ = 2.
+%> The three ringed samples lie on the margins: (1,1) and (3,1) with λ = 0.25, (2,3) with λ = 0.5; all others have λ
+%> = 0 (small gray zeros).
+%>
+%> Middle: the vector sum α = 0.5·(2,3) − 0.25·(1,1) − 0.25·(3,1) = (1 − 0.25 − 0.75, 1.5 − 0.25 − 0.25) = (0,1),
+%> perpendicular to the boundary. Right column, two checks: Σ λ_i y_i = 0.5 − 0.25 − 0.25 = 0, and the dual value Σ λ
+%> − ½ ‖α‖² = 1 − 0.5 = 0.5 equals the primal value ½ ‖α‖² = 0.5: zero duality gap. If asked about α_0: f(2,3) = 3 −
+%> 2 = +1 and f(1,1) = 1 − 2 = −1, as required on the margins.
+\begin{frame}
+  \frametitle{Support Vectors}
+  \demolink{14_svm_2}{support-vectors}
+
+  Hard margin toy data: $\vec\alpha = (0,1)^T$, $\alpha_0 = -2$; multipliers from the dual \\[.15cm]
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.44\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.8]
+        \fill[BaseColor!7] (-.5,1) rectangle (4,3);
+        \draw[->, gray] (-.5,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.5) node[left] {\scriptsize $x_2$};
+        \draw[FAUBlue, very thick] (-.5,2) -- (4,2);
+        \draw[BaseColor, thick, dashed] (-.5,1) -- (4,1);
+        \draw[PhilOrange, thick, dashed] (-.5,3) -- (4,3);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} { \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18); }
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} { \fill[PhilOrange] \p circle (.1); }
+        \foreach \p in {(1,1),(3,1),(2,3)} { \draw[black, thick] \p circle (.2); }
+        \node[font=\tiny, below] at (1,.8) {$\lambda = 0.25$};
+        \node[font=\tiny, below] at (3,.8) {$\lambda = 0.25$};
+        \node[font=\tiny, above left, inner sep=1pt] at (2,3.15) {$\lambda = 0.5$};
+        \node[font=\tiny, gray, right] at (.1,0) {$0$};
+        \node[font=\tiny, gray, right] at (2.1,-.5) {$0$};
+        \node[font=\tiny, gray, right] at (1.1,4) {$0$};
+        \node[font=\tiny, gray, right] at (3.6,3.5) {$0$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.28\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=2]
+        \draw[->, gray] (-.3,0) -- (1.3,0);
+        \draw[->, thick, PhilOrange] (0,0) -- (1,1.5);
+        \draw[->, thick, BaseColor] (1,1.5) -- (.75,1.25);
+        \draw[->, thick, BaseColor] (.75,1.25) -- (0,1);
+        \draw[->, ultra thick, FAUBlue] (0,0) -- (0,1);
+        \node[font=\tiny, PhilOrange, right] at (.5,.7) {$+0.5\,(2,3)^T$};
+        \node[font=\tiny, BaseColor, above] at (1,1.5) {$-0.25\,(1,1)^T$};
+        \node[font=\tiny, BaseColor, above left, inner sep=1pt] at (.38,1.14) {$-0.25\,(3,1)^T$};
+        \node[font=\scriptsize, FAUBlue, left] at (0,.5) {$\vec\alpha$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.25\textwidth}
+      \small
+      $\vec\alpha = \sum_i \lambda_i y_i \vec x_i$ is a weighted sum of the \structure{support vectors} only;
+      it ends at $(0,1)^T \perp$ boundary. \\[.2cm]
+      Check: $\sum_i \lambda_i y_i = 0.5 - 0.25 - 0.25 = 0$ \\[.2cm]
+      Dual value: $\sum_i \lambda_i - \frac{1}{2}\|\vec\alpha\|_2^2 = 1 - 0.5 = 0.5 = $ primal value
+      $\Rightarrow$ zero gap
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: in the soft margin case the box 0 ≤ λ_i ≤ c and complementary slackness give three kinds of points.
+%>
+%> The first line is the derivation: μ_i = c − λ_i ≥ 0, plus the two complementary slackness conditions μ_i ξ_i = 0
+%> and λ_i (y_i f(x_i) − 1 + ξ_i) = 0. The figure is the toy data with three extra points, c = 1; the solution is α =
+%> (2,10)/13, α_0 = −29/13, a slightly tilted boundary.
+%>
+%> Walk through the cases. (1) λ_i = 0: on or outside the margin, no influence on the solution, not ringed, e.g.
+%> (0,0) and (1,1). (2) 0 < λ_i < c: then μ_i > 0, hence ξ_i = 0, and λ_i > 0 forces y_i f(x_i) = 1: exactly on the
+%> margin (black rings, λ = 0.31, 0.2, 0.11). (3) λ_i = c: ξ_i may be positive, so y_i f(x_i) ≤ 1: inside the margin
+%> or even misclassified (red dashed rings: e.g. (2,3) is now inside the margin, (2.5, 2.5) and (1.5, 1.6) are on the
+%> wrong side). Cases 2 and 3 together are the support vectors, 7 of 10 here.
+%>
+%> Last bullet: α_0 follows from any margin support vector via y_i f(x_i) = 1; in practice one averages over all of
+%> them for numerical stability. Points with λ_i = c cannot be used for this because their ξ_i is unknown.
+\begin{frame}
+  \frametitle{Support Vectors \cont}
+
+  \small
+  Soft margin: $\mu_i = c - \lambda_i \geq 0 \Rightarrow 0 \leq \lambda_i \leq c$; \
+  $\mu_i \xi_i = 0$ and $\lambda_i (y_i f(\vec x_i) - 1 + \xi_i) = 0$ give \structure{three kinds of points}:
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.45\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.78]
+        \draw[->, gray] (-.4,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.6) node[left] {\scriptsize $x_2$};
+        \draw[FAUBlue, very thick] (-.4,2.98) -- (4,2.1);
+        \draw[BaseColor, thick, dashed] (-.4,1.68) -- (4,.8);
+        \draw[PhilOrange, thick, dashed] (-.4,4.28) -- (4,3.4);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5),(2.5,2.5),(.5,2.2)} { \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18); }
+        \foreach \p in {(2,3),(1,4),(3.5,3.5),(1.5,1.6)} { \fill[PhilOrange] \p circle (.1); }
+        % 0 < lambda < c: on the margin
+        \foreach \p in {(3,1),(1,4),(3.5,3.5)} { \draw[black, thick] \p circle (.22); }
+        % lambda = c
+        \foreach \p in {(.5,2.2),(2,3),(2.5,2.5),(1.5,1.6)} { \draw[red, thick, densely dashed] \p circle (.22); }
+        \node[font=\tiny, below right, inner sep=1pt] at (3,.8) {$0.31$};
+        \node[font=\tiny, right, inner sep=5pt] at (1,4) {$0.2$};
+        \node[font=\tiny, below right, inner sep=3pt] at (3.5,3.5) {$0.11$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.53\textwidth}
+      \small
+      Toy data, $c = 1$: $\vec\alpha = \frac{1}{13}(2,10)^T$, $\alpha_0 = -\frac{29}{13}$ \\[.2cm]
+      \begin{itemize}
+        \item $\lambda_i = 0$: $y_i f(\vec x_i) \geq 1$, outside the margin \\
+              (e.\,g.\ $(0,0)^T$, $(1,1)^T$; not ringed) \\[.15cm]
+        \item $0 < \lambda_i < c$: $\xi_i = 0$, $y_i f(\vec x_i) = 1$, \structure{on the margin} (black rings,
+              $\lambda_i = 0.31, 0.2, 0.11$) \\[.15cm]
+        \item \textcolor{red}{$\lambda_i = c$}: $y_i f(\vec x_i) \leq 1$, inside the margin or misclassified
+              (red dashed rings) \\[.15cm]
+        \item $\alpha_0$ is computed from the margin support vectors ($0 < \lambda_i < c$)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 4 min for the three slides): why few support vectors are good for generalization. Can
+%> be skipped; the main line continues with Dual Representation.
+%>
+%> Key point: the leave-one-out estimate. For each i, train on all samples except x_i and then classify x_i; the
+%> error estimate is the fraction of mistakes. It is honest, because the tested sample was never seen in training,
+%> but expensive: m trainings.
+%>
+%> Toy data from the Support Vectors slide: leave out (0,0), which has λ = 0, and retrain. The figure shows that the
+%> same boundary x_2 = 2 comes back, and (0,0) is classified correctly. Observation: removing a sample with λ_i = 0
+%> changes nothing.
+\begin{frame}[t,geekbreak]{\geekbreak}{Few support vectors (1/3) Leave one out}
+  \demolink{14_svm_2}{leave-one-out}
+
+  % hard margin toy data; removing the non-support vector (0,0) and retraining (scipy SLSQP): alpha = (0,1), alpha_0 = -2 again
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} complementary slackness splits the $m$ training samples into support vectors
+              ($\lambda_i > 0$) and the rest ($\lambda_i = 0$). Does that tell us anything about new data?
+        \item \structure{Leave-one-out} estimate of the error on new data: for $i = 1,\dots,m$, train on all
+              samples except $\vec x_i$, then classify $\vec x_i$; the error is the fraction of mistakes.
+        \item Honest (the tested sample was never seen), but expensive: $m$ trainings
+              (see \emph{Model Assessment}).
+        \item Toy data: leave out $(0,0)^T$ ($\lambda = 0$) and retrain -- the same boundary $x_2 = 2$ comes back.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.75]
+        \fill[BaseColor!7] (-.5,1) rectangle (4,3);
+        \draw[->, gray] (-.5,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.5) node[left] {\scriptsize $x_2$};
+        \draw[FAUBlue, very thick] (-.5,2) -- (4,2);
+        \draw[BaseColor, thick, dashed] (-.5,1) -- (4,1);
+        \draw[PhilOrange, thick, dashed] (-.5,3) -- (4,3);
+        \foreach \p in {(1,1),(3,1),(2,-.5)} { \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18); }
+        \draw[gray, thick] (0,0) ++(-.12,-.12) -- ++(.24,.24) ++(0,-.24) -- ++(-.24,.24);
+        \node[font=\tiny, gray, anchor=west] at (.15,.15) {left out};
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} { \fill[PhilOrange] \p circle (.1); }
+        \foreach \p in {(1,1),(3,1),(2,3)} { \draw[black, thick] \p circle (.2); }
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize retrained without $(0,0)^T$: identical street, $(0,0)^T$ correct}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Observation:} removing a sample with $\lambda_i = 0$ changes nothing.}
+\end{frame}
+
+%> Optional Geek Break, continued. Key point: a leave-one-out mistake is only possible at a support vector.
+%>
+%> The argument in three steps, for a sample i with λ_i = 0: (1) the old solution still satisfies α = Σ over j ≠ i of
+%> λ_j y_j x_j and Σ λ_j y_j = 0, because the removed term was zero anyway. (2) All other constraints and
+%> complementary slackness products are unchanged. (3) The problem is convex, so the KKT conditions mean the old
+%> solution is still optimal; and the left-out sample had y_i f(x_i) ≥ 1, so it is classified correctly.
+%>
+%> Figure: leaving out a support vector, here (2,3) (open circle), can move the street. The new boundary (blue) is
+%> tilted, the old one is gray, and the street is wider: 2.55 instead of 2. Here (2,3) is still on the correct side
+%> (y f = 0.38 > 0), but in general it could have ended up on the wrong side.
+\begin{frame}[t,geekbreak]{\geekbreak}{Few support vectors (2/3) Only support vectors can fail}
+
+  % leave out the support vector (2,3): retrained alpha = (0.154, 0.769), alpha_0 = -2.231
+  % (boundary x_2 = 2.9 - 0.2 x_1, f = +-1: x_2 = 4.2 - 0.2 x_1, 1.6 - 0.2 x_1); y f(2,3) = 0.385 > 0: still correct
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      Why the boundary did not move -- the KKT argument:
+      \begin{enumerate}
+        \item Old solution with $\lambda_i = 0$ removed: $\vec\alpha = \sum_{j\neq i}\lambda_jy_j\vec x_j$ and
+              $\sum_{j\neq i}\lambda_jy_j = 0$ still hold.
+        \item All remaining constraints and products $\lambda_j(y_jf(\vec x_j)-1) = 0$ are unchanged.
+        \item Convex problem: KKT holds $\Rightarrow$ still optimal. And $y_if(\vec x_i)\geq 1$: no mistake.
+      \end{enumerate}
+      Leaving out a \structure{support vector} can move the street. Toy data without $(2,3)^T$: a wider street
+      ($2.55$ instead of $2$); here $(2,3)^T$ is still correct ($y f = 0.38$) -- but it could have been wrong.
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.75]
+        \draw[->, gray] (-.5,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.5) node[left] {\scriptsize $x_2$};
+        \draw[gray!60, thick] (-.5,2) -- (4,2);
+        \draw[FAUBlue, very thick] (-.5,3.0) -- (4,2.1);
+        \draw[BaseColor, thick, dashed] (-.5,1.7) -- (4,.8);
+        \draw[PhilOrange, thick, dashed] (-.5,4.3) -- (4,3.4);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} { \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18); }
+        \foreach \p in {(1,4),(3.5,3.5)} { \fill[PhilOrange] \p circle (.1); }
+        \draw[PhilOrange, thick] (2,3) circle (.1);
+        \node[font=\tiny, anchor=south east, inner sep=1pt] at (1.95,3.05) {left out};
+        \node[font=\tiny, gray, anchor=north west, inner sep=1pt] at (2.6,2) {old};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize retrained without the support vector $(2,3)^T$ (open circle)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a leave-one-out mistake is only possible at a support vector.}
+\end{frame}
+
+%> Optional Geek Break, end. Key point: counting the possible mistakes gives Vapnik's bound: leave-one-out error ≤
+%> number of support vectors / m. (Strictly, Vapnik states it in expectation, as a bound on the expected test error.)
+%>
+%> Toy data: 3 support vectors among 7 samples, so the bound is 3/7; the actual leave-one-out error is 0. The bar
+%> chart shows y_i f(x_i) of each sample when it is left out: the four non-support vectors (blue) keep their original
+%> values, only the three support vectors (orange) drop, here to 0.2 to 0.43, but none falls below zero.
+%>
+%> Soft margin: margin violators with λ_i = c also count as support vectors, so the bound gets weaker (7 of 10 on the
+%> soft margin toy data). Bonus: a prediction needs only one inner product per support vector. Lesson: complementary
+%> slackness gives sparsity, and sparsity gives a generalization guarantee.
+\begin{frame}[t,geekbreak]{\geekbreak}{Few support vectors (3/3) A bound and a bonus}
+
+  % leave-one-out on the hard margin toy data (retrain without each sample, scipy SLSQP):
+  % y_i f(x_i) of the left-out sample: SVs (1,1): 0.43, (3,1): 0.20, (2,3): 0.38; non-SVs (0,0): 2, (2,-0.5): 2.5, (1,4): 2, (3.5,3.5): 1.5
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Counting the possible mistakes gives (Vapnik 1995)
+              \begin{displaymath}
+                \text{leave-one-out error}\leq\frac{\#\text{SV}}{m}
+              \end{displaymath}
+              Toy data: $3$ of $7$ $\Rightarrow\leq 3/7$; the actual leave-one-out error is $0$ (right).
+        \item Soft margin: margin violators ($\lambda_i = c$) count as support vectors too -- toy data $7$ of $10$,
+              a weaker bound.
+        \item Bonus: $f(\vec x) = \sum_{i\in\text{SV}}\lambda_iy_i\vec x_i^T\vec x+\alpha_0$ needs only
+              $\#\text{SV}$ inner products per prediction.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, ybar, bar width=8pt, bar shift=0pt, ymin=-0.3, ymax=2.8,
+            xmin=0.4, xmax=7.6, axis lines=left, xtick={1,...,7},
+            xticklabels={{$(1,1)$},{$(3,1)$},{$(2,3)$},{$(0,0)$},{$(2,-.5)$},{$(1,4)$},{$(3.5,3.5)$}},
+            x tick label style={font=\tiny, rotate=45, anchor=north east, inner sep=1pt}, y tick label style={font=\tiny},
+            ylabel={\scriptsize $y_if(\vec x_i)$ when left out}, ylabel style={yshift=-4pt}, ytick={0,1,2}]
+          \addplot[fill=PhilOrange, draw=none] coordinates {(1,0.43) (2,0.2) (3,0.38)};
+          \addplot[fill=BaseColor!60, draw=none] coordinates {(4,2) (5,2.5) (6,2) (7,1.5)};
+          \draw[RWRed, thick] (axis cs:0.4,0) -- (axis cs:7.6,0);
+          \node[font=\tiny, RWRed, anchor=north west] at (axis cs:3.6,0) {below: mistake};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize orange: support vectors, the only ones that can drop to $0$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} complementary slackness turns into sparsity -- and sparsity into a generalization guarantee.}
+\end{frame}
+
+
+%> Key point: insert α = Σ λ_i y_i x_i into the decision function: f(x) = α^T x + α_0 = Σ λ_i y_i x_i^T x + α_0. The
+%> sum formally runs over all m samples, but effectively only over the support vectors, since λ_i = 0 for all others.
+%>
+%> After the click, the conclusion: the feature vectors appear only inside inner products, x_i^T x_j when training
+%> (the dual) and x_i^T x when classifying. This single observation is what makes kernels possible; transition to the
+%> outlook.
 \begin{frame}
   \frametitle{Dual Representation}
 
@@ -249,134 +819,64 @@
 \end{frame}
 
 
-\subsection{Feature Transforms}
+\subsection{Outlook: Kernels}
 
+%> Key point: a preview of the Kernels chapter. Since the samples appear only in inner products, we can replace x_i^T
+%> x_j by φ(x_i)^T φ(x_j) for a non-linear feature map φ into a higher dimensional space R^D (a linear SVM in R^D),
+%> and then by a kernel function k(x_i, x_j) that computes this inner product without ever computing φ (green box).
+%>
+%> After the click: the kernel SVM is the same dual with k in place of the inner product, box constraint 0 ≤ λ_i ≤ c,
+%> and the decision function f(x) = Σ λ_i y_i k(x_i, x) + α_0. The boundary is a hyperplane in R^D, but seen in the
+%> original space R^d it is curved. Keep it short: the quadratic feature example, typical kernels and Mercer's
+%> theorem follow in the Kernels chapter.
 \begin{frame}
-  \frametitle{Feature Transforms}
+  \frametitle{Outlook: Kernels}
+  \demolink{14_svm_2}{kernels-outlook}
 
-  \structure{Linear decision boundaries} in its current form have serious \structure{limitations}: \\[.2cm]
-  
-  \begin{itemize}
-    \item  Non-linearly separable data cannot be classified. \\[.3cm]
-    \item  Noisy data cause problems. \\[.3cm]
-    \item  Formulation deals with vectorial data only.
-  \end{itemize}
-  \pspread
+  Both the dual problem and the decision function use the samples \structure{only through inner products}. \\[.1cm]
+  A non-linear feature transform $\phi: \real^d \rightarrow \real^D$ and a \structure{kernel function} plug in directly:
 
-  \structure{Possible solution:} \\[.2cm]
+  \vspace{-.1cm}
+  \begin{center}
+    \begin{tikzpicture}[box/.style={draw=FAUBlue, fill=BaseColor!10, rounded corners=3pt, thick,
+        align=center, font=\small, inner sep=4pt, minimum height=.9cm},
+        arr/.style={->, very thick, FAUBlue}]
+      \node[box] (a) at (0,0)    {$\vec x_i^T \vec x_j$ \\ {\scriptsize linear SVM}};
+      \node[box] (b) at (4.2,0)  {$\phi(\vec x_i)^T\phi(\vec x_j)$ \\ {\scriptsize linear SVM in $\real^D$}};
+      \node[box, draw=NatGreen, fill=NatGreen!10] (c) at (8.4,0) {$k(\vec x_i, \vec x_j)$ \\ {\scriptsize no explicit $\phi$}};
+      \draw[arr] (a) -- node[above, font=\tiny] {map with $\phi$} (b);
+      \draw[arr] (b) -- node[above, font=\tiny] {kernel} (c);
+    \end{tikzpicture}
+  \end{center}
+  \pause
 
-  \begin{itemize}
-    \item Map data into richer feature space using non-linear feature transform, \\
-      then use a linear classifier.
-  \end{itemize}
-\end{frame}
+  \vspace{-.3cm}
+  {\small
+  \begin{eqnarray*}
+    \mbox{maximize}   & & -\frac{1}{2} \sum_i \sum_j \lambda_i \lambda_j y_i y_j \cdot k(\vec x_i, \vec x_j) + \sum_i \lambda_i
+                          \qquad \mbox{s.\,t.} \quad 0 \leq \lambda_i \leq c, \quad \sum_{i} \lambda_i \, y_i = 0 \\
+    f(\vec x)         &=& \sum_i \lambda_i y_i \cdot k(\vec x_i, \vec x) + \alpha_0
+  \end{eqnarray*}
+  }
+  \vspace{-.2cm}
 
-
-\begin{frame}
-  \frametitle{Feature Transforms \cont}
- 
-  We select a feature transform 
-  \begin{displaymath}
-    \phi: \real^d \rightarrow \real^D, \quad D \ge d
-  \end{displaymath}
-  such that the resulting features 
-  \begin{displaymath}
-    \phi(\vec x_i), \quad i = 1, 2, \dots, m
-  \end{displaymath}
-  are linearly separable.
-\end{frame}
-
-
-\begin{frame}
-  \frametitle{Feature Transforms \cont}
-
-  \begin{ovalblock}{Example}
-    Assume the decision boundary is given by the quadratic function
-    \begin{displaymath}
-      f(\vec x) = a_0 + a_1 x_1^2 + a_2 x_2^2 + a_3 x_1 x_2 + a_4 x_1+a_5 x_2.
-    \end{displaymath}
-
-    Obviously this is not a linear decision boundary. \\[.25cm] \pause
-
-    By the following mapping, we get features that have a linear decision boundary:
-    \small
-    \begin{displaymath}
-      \phi(\vec x) = \left(\begin{array}{c}
-                             1 \\ x_1^2 \\ x_2^2 \\ x_1x_2 \\ x_1 \\ x_2
-                           \end{array}
-                     \right)
-    \end{displaymath}
-  \end{ovalblock}
-\end{frame}
-
-
-\begin{frame}
-  \frametitle{Feature Transforms \cont}
-  
-  These feature transforms can be easily incorporated into SVMs:\\[.25cm]
-  
-  \begin{itemize}
-    \item \structure{Decision boundary:}
-      {\small
-        \begin{displaymath}
-          f(\vec x) = \sum_i \lambda_i y_i \cdot  \langle\phi(\vec x_i), \phi(\vec x) \rangle + \alpha_0 \pause
-        \end{displaymath}
-      }
-    \item The Lagrange dual problem is given by the \structure{optimization problem}:
-      {\small
-        \begin{eqnarray*}
-          \mbox{maximize}  & & -\frac{1}{2} \sum_i \sum_j \lambda_i \lambda_j y_i y_j \cdot \langle\phi(\vec x_i),\phi(\vec x_j)\rangle + \sum_i \lambda_i \\[.5cm]
-          \mbox{subject to} & &\vec{\lambda}\succeq 0, \quad \sum_{i} \lambda_i \, y_i = 0
-        \end{eqnarray*}
-      }
-  \end{itemize}
-\end{frame}
-
-
-\subsection{Kernel Functions}
-
-\begin{frame}
-  \frametitle{Kernel Functions}
-  
-  We now define \structure{kernel functions}:
-  \begin{displaymath}
-    k(\vec x, \vec x') =  \langle \phi(\vec x), \phi(\vec x') \rangle
-  \end{displaymath}
-  \pspread
- 
-  Typical kernel functions are: \\[.25cm]
- 
-  \small
-  \begin{itemize}
-    \item \structure{Linear:} 
-      \begin{displaymath}
-        k(\vec x, \vec x') =~ \langle\vec x, \vec x'\rangle
-      \end{displaymath}
-    \item \structure{Polynomial:} 
-      \begin{displaymath}
-        k(\vec x, \vec x') = (\langle\vec x, \vec x'\rangle + 1)^k
-      \end{displaymath}
-    \item \structure{Radial basis function:} 
-      \begin{displaymath}
-        k(\vec x, \vec x') = e^{-\gamma\|\vec x- \vec x'\|_2^2}
-      \end{displaymath}
-    \item \structure{Sigmoid kernel:} 
-      \begin{displaymath}
-        k(\vec x, \vec x') =\mbox{tanh}({ \alpha \langle\vec x, \vec x'\rangle + \beta})
-      \end{displaymath}
-  \end{itemize}
+  The boundary is linear in $\real^D$ but non-linear in $\real^d$. \\
+  {\footnotesize (feature transforms, the quadratic feature example, typical kernels, and Mercer's theorem: see \emph{Kernels})}
 \end{frame}
 
 
 \subsection{Lessons Learned}
 
+%> Summarize in a few sentences: we built the Lagrangian for the hard and soft margin SVM, derived the dual from the
+%> stationarity conditions, and used complementary slackness to see that only the support vectors matter. The dual
+%> needs only inner products, which leads directly to kernels.
 \begin{frame}
   \frametitle{Lessons Learned}
   
   \begin{itemize}
     \item Lagrangian formulation of the hard and soft margin problems \\[.5cm]
     \item Lagrange dual representation \\[.5cm]
-    \item Idea of feature transforms
+    \item Outlook: the dual needs only inner products $\Rightarrow$ kernels (see \emph{Kernels})
   \end{itemize}
 \end{frame}
 
@@ -384,6 +884,9 @@
 
 \subsection{Further Readings}
 
+%> Point to the books: Schölkopf and Smola for kernels and SVMs in depth, Vapnik for the learning theory behind the
+%> margin, Boyd and Vandenberghe (free PDF at the given link) for Lagrange duality and the KKT conditions, and
+%> Bishop, chapter 7, for a compact treatment of SVMs.
 \begin{frame}
   \frametitle{Further Readings}
   
@@ -407,6 +910,11 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation. Short answers in case students ask: the hard margin Lagrangian is ½
+%> ‖α‖² − Σ λ_i (y_i (α^T x_i + α_0) − 1) with λ_i ≥ 0. The KKT conditions are stationarity (gradient zero), primal
+%> feasibility, dual feasibility (λ_i ≥ 0) and complementary slackness. Applying them eliminates α and α_0 and gives
+%> the dual in λ, and complementary slackness identifies the support vectors. Conclusion: the solution is sparse and
+%> needs only inner products, hence kernels.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 

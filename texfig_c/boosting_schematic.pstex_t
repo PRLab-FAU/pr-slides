@@ -20,9 +20,9 @@
 }}}}
 \put(2296,1739){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$\vdots$}%
 }}}}
-\put(4321,3179){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$G(\vec x) = \sign \left( \sum_{m=1}^M \alpha_m G_m(\vec x) \right)$}%
+\put(4321,3179){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$G(\vec x) = \sign \left( \sum_{t=1}^T \alpha_t G_t(\vec x) \right)$}%
 }}}}
-\put(4321,2279){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$G_M(\vec{x})$}%
+\put(4321,2279){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$G_T(\vec{x})$}%
 }}}}
 \put(4321,839){\makebox(0,0)[b]{\smash{{\SetFigFont{12}{14.4}{\familydefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$G_3(\vec{x})$}%
 }}}}

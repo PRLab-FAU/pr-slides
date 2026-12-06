@@ -1,0 +1,128 @@
+/* The look of the companion book: the Pattern Recognition Lab look of agent-m (github.com/akmaier/agent-m,
+   src/site-frame/look.css): the colours of the FAU's Faculty of Engineering as lme.tf.fau.de shows them (FAU blue #04316a,
+   dark blue #041e42, metallic #8c9fb1 and tints of them), the lab's logo in the header, white panels on the metallic
+   background, the dark footer, light and dark mode. The font is Source Sans where the reader has it; no font is loaded. */
+
+:root {
+  --fau-blue: #04316a; --fau-dark: #041e42; --tf-metallic: #8c9fb1;
+  --blue-62: #627ea2; --blue-12: #e0e5ec;
+  --metallic-62: #b7c3ce; --metallic-37: #d4dbe2; --metallic-25: #e2e7eb; --metallic-12: #f1f3f5;
+  --bg: var(--metallic-12); --panel: #ffffff; --fg: #1b2737; --heading: var(--fau-dark); --muted: #5b6b7d;
+  --line: var(--metallic-37); --accent: var(--fau-blue); --accent-fg: #ffffff; --code: #eef1f4;
+  --ok: #1a7f37; --ok-bg: #e2f3e7; --warn: #8a5a00; --warn-bg: #fdf3dc; --bad: #b42318; --bad-bg: #fde8e7;
+  --step-bg: #e2e7eb; --step-fg: #041e42;
+  --font: "Source Sans 3", "Source Sans Pro", Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font);
+}
+:root:not([data-theme="light"]) { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #071526; --panel: #0d213d; --fg: #e3e9f0; --heading: #f4f7fb; --muted: #9db0c5; --line: #20395c;
+    --accent: #a9c4ec; --accent-fg: var(--fau-dark); --code: #13294a;
+    --ok: #56d364; --ok-bg: #12301b; --warn: #e3b341; --warn-bg: #33280e; --bad: #ff7b72; --bad-bg: #3a1614;
+    --step-bg: #1d3557; --step-fg: #f4f7fb;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 130px; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.55; font-size: 16px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--tf-metallic); outline-offset: 2px; }
+h1, h2, h3, h4 { color: var(--heading); line-height: 1.25; }
+
+/* ---- header: the lab's logo, the site's name, the menu ---- */
+.site-header { position: sticky; top: 0; z-index: 10; background: var(--panel); border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 3px rgba(4, 30, 66, .06); }
+.site-header::before { content: ""; display: block; height: 4px; background: var(--fau-blue); }
+.site-header .inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px 0; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 8px 24px; }
+.site-header .brand { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; min-width: 0; }
+.site-header .brand img { display: block; height: 44px; width: auto; }
+.site-header .brand .name { padding-left: 14px; border-left: 2px solid var(--line); font-size: 1.35rem; font-weight: 700;
+  color: var(--heading); line-height: 1.1; }
+.site-header .brand .name small { display: block; font-size: .78rem; font-weight: 500; color: var(--muted); letter-spacing: .01em; }
+.header-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .82rem; color: var(--muted); }
+.menu { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 2px; width: 100%; margin-top: 4px; }
+.menu > a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 11px 8px; border-bottom: 3px solid transparent;
+  color: var(--heading); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.menu > a:hover { border-bottom-color: var(--metallic-62); }
+.menu > a.active { border-bottom-color: var(--fau-blue); color: var(--fau-blue); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .menu > a.active { color: var(--accent); border-bottom-color: var(--accent); }
+}
+.site-header .menu-button { display: none; }
+@media (max-width: 760px) {
+  .site-header .inner { padding-bottom: 10px; }
+  .site-header .brand { order: -2; }
+  .site-header .brand .name { font-size: 1.1rem; }
+  .site-header .menu-button { display: inline-flex; order: -1; }
+  .site-header .menu-button[aria-expanded="false"] + .menu { display: none; }
+  .site-header .menu { flex-direction: column; }
+  .header-tools { display: none; }
+  html { scroll-padding-top: 80px; }
+}
+
+/* ---- footer: the lab, the licences, the source ---- */
+.site-footer { margin-top: 48px; background: var(--fau-dark); color: var(--metallic-37); font-size: .92rem; }
+.site-footer .inner { max-width: 1240px; margin: 0 auto; padding: 28px 16px 32px; display: grid; grid-template-columns: auto 1fr;
+  gap: 4px 20px; align-items: start; }
+.site-footer img { grid-row: span 3; width: 52px; height: 52px; }
+.site-footer p { margin: 0 0 .4rem; }
+.site-footer a, .site-footer strong { color: #ffffff; }
+
+/* ---- page: a content panel, on chapter pages beside a side column ---- */
+main { max-width: 1240px; margin: 0 auto; padding: 1.2rem 16px 3rem; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.2rem; align-items: start; }
+.single { max-width: 980px; }
+@media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.4rem; margin: 0 0 1rem; }
+.side-col { position: sticky; top: 130px; max-height: calc(100vh - 150px); overflow-y: auto; }
+@media (max-width: 900px) { .side-col { position: static; max-height: none; } }
+.side-col h3 { margin: .1rem 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.side-col ul, .side-col ol { margin: 0; padding-left: 1.3rem; font-size: .88rem; }
+.side-col li { margin: .2rem 0; }
+.side-col .chapters ol { list-style: none; padding-left: 0; }
+.side-col .chapters li a { display: block; padding: .1rem .4rem; border-radius: 4px; text-decoration: none; color: var(--fg); }
+.side-col .chapters li a:hover { background: var(--metallic-12); }
+.side-col .chapters li.active a { background: var(--fau-blue); color: #fff; font-weight: 600; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+/* ---- buttons and fields (as agent-m) ---- */
+.btn, .md-button { font: inherit; font-size: .9rem; cursor: pointer; border: 1px solid var(--line); background: var(--panel);
+  color: var(--fg); padding: .45rem .8rem; border-radius: 6px; text-decoration: none; display: inline-block; margin: .2rem .4rem .2rem 0; }
+.btn:hover, .md-button:hover { border-color: var(--accent); }
+.btn.primary, .md-button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.btn.small { font-size: .78rem; padding: .2rem .5rem; }
+select, input:not([type="checkbox"],[type="radio"],[type="range"]) { font: inherit; color: var(--fg); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: .25rem .4rem; max-width: 100%; }
+
+/* ---- rendered Markdown ---- */
+.md h1 { font-size: 1.7rem; margin: .3rem 0 1rem; }
+.md h2 { font-size: 1.3rem; margin-top: 2.2rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.md h3 { font-size: 1.05rem; margin-top: 1.4rem; }
+.md .headerlink { visibility: hidden; margin-left: .3rem; text-decoration: none; color: var(--muted); }
+.md h2:hover .headerlink, .md h3:hover .headerlink { visibility: visible; }
+.md table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+.md td, .md th { border: 1px solid var(--line); padding: .35rem .6rem; text-align: left; vertical-align: top; }
+.md th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--metallic-12); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .md th { background: transparent; } }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
+code { background: var(--code); padding: .1em .35em; border-radius: 4px; }
+pre { background: var(--code); padding: .8em 1em; border-radius: 6px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.md em { color: inherit; }
+.arithmatex { overflow-x: auto; overflow-y: hidden; }
+
+/* admonitions (!!! abstract / tip / note / warning) and folded questions (??? question) */
+.admonition, details { border: 1px solid var(--line); border-left: 4px solid var(--fau-blue); border-radius: 6px;
+  background: var(--metallic-12); padding: .5rem 1rem; margin: 1rem 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .admonition, :root:not([data-theme="light"]) details { background: #0a1a31; } }
+.admonition-title, details > summary { font-weight: 700; color: var(--heading); margin: .2rem 0 .3rem; }
+.admonition.tip { border-left-color: var(--ok); }
+.admonition.warning, .admonition.note { border-left-color: var(--tf-metallic); }
+.admonition > :last-child, details > :last-child { margin-bottom: .3rem; }
+details > summary { cursor: pointer; font-weight: 600; }
+details.question { border-left-color: var(--tf-metallic); background: var(--panel); }
+details[open] > summary { margin-bottom: .4rem; }
+.slide-links { margin: -.3rem 0 1rem; }

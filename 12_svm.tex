@@ -1,7 +1,21 @@
+%> This chapter introduces the support vector machine (SVM): among all separating hyperplanes, pick the one with the
+%> widest margin. We set up the hard-margin and the soft-margin (slack variables) problem as convex optimization
+%> problems; the dual and the support vectors follow after the duality chapter, in Support Vector Machines II.
 \section{Support Vector Machines I}
 
 \subsection{Motivation}
 
+%> Key point: the SVM looks for the linear decision boundary that separates the training data AND is as far as
+%> possible from the closest samples of both classes.
+%>
+%> Walk through the three bullets: first we assume the two classes are linearly separable (we drop this assumption
+%> later with the soft margin). We want a boundary that separates the training data and also generalizes to new data.
+%> Boser, Guyon and Vapnik (1992) proposed the optimal separating hyperplane: maximize the distance to the closest
+%> point of either class. This gives a unique hyperplane and, in most cases, better generalization.
+%>
+%> Likely question: "Why unique?" Answer: the perceptron stops at any separating line, depending on initialization and
+%> on the order of the samples; the maximum-margin criterion picks exactly one. We will see later that the
+%> optimization problem is convex with a strictly convex objective, which is why the solution is unique.
 \begin{frame}
   \frametitle{Motivation}
 
@@ -9,7 +23,7 @@
   \item Assume two linearly separable classes. \\[.5cm]
   \item Computation of linear decision boundary that allows the separation of \\
     training data and that generalizes well.\\[.5cm]
-  \item \structure{Vapnik 1996}: Optimal separating hyperplane separates two classes \\
+  \item \structure{Boser, Guyon \& Vapnik (1992)}: optimal separating hyperplane separates two classes \\
     and maximizes the distance to the closest point from either class. \\
     This results in
     \begin{itemize}
@@ -20,6 +34,12 @@
 \end{frame}
  
  
+%> Key point: the two situations we have to handle.
+%>
+%> Left: the two classes (blue squares and orange circles) can be separated by a straight line, drawn in the figure.
+%> Right: some samples lie on the wrong side of any straight line, so no linear boundary separates the data without
+%> errors. The hard-margin SVM handles the left case; for the right case we will need slack variables (soft margin)
+%> later in this chapter, and kernels later in the lecture.
 \begin{frame}
   \frametitle{Motivation \cont}
 
@@ -28,14 +48,14 @@
   \begin{columns}
     \column{.5\linewidth}
       \begin{center}
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.6\textheight}{
           \input{\texfigdir/linearly_separable.pstex_t}
         }
       \end{center}
 
     \column{.5\linewidth}
       \begin{center}
-        \resizebox{.9\linewidth}{!}{
+        \resizebox{!}{.6\textheight}{
           \input{\texfigdir/not_linearly_separable.pstex_t}
         }
       \end{center}
@@ -44,30 +64,50 @@
 
 
 \mode<handout>{
+%> Key point: for separable data there are infinitely many separating lines -- which one should we choose?
+%>
+%> The figure shows one separating line between class -1 (blue, left) and class +1 (orange, right); any small rotation
+%> or shift that still separates the samples would also work. One naive idea is to run the perceptron several times
+%> and average its solutions (perceptron and its mistake bound: chapter Rosenblatt's Perceptron). The perceptron
+%> returns some separating line, but which one depends on the start and the sample order. The SVM replaces this
+%> arbitrariness by a clear criterion: maximize the margin.
 \begin{frame}
   \frametitle{Motivation \cont}
+  \demolink{12_svm}{motivation}
 
   Many, many, many solutions \ldots
   
   \begin{center}
-    \resizebox{.45\linewidth}{!}{
+    \resizebox{!}{.58\textheight}{
       \input{\texfigdir/linear_separation.pstex_t}
     }
   \end{center}
 
   \vspace{-.3cm}
   \structure{Idea:} Average the perceptron solutions.
+  {\small (perceptron and its mistake bound: see \emph{Rosenblatt's Perceptron})}
 \end{frame}
 }
 
 \mode<beamer>{
+%> Key point: for separable data there are infinitely many separating lines -- which one should we choose?
+%>
+%> The three overlay steps show three different lines that all separate class -1 (blue) from class +1 (orange). Point
+%> out that all of them have zero training error, yet some pass very close to samples. One naive idea is to run the
+%> perceptron several times and average its solutions (perceptron and its mistake bound: chapter Rosenblatt's
+%> Perceptron); the perceptron returns some separating line, depending on initialization and sample order. The SVM
+%> replaces this arbitrariness by a clear criterion: maximize the margin.
+%>
+%> Ask the audience which line they would trust most for new data -- usually they pick the one in the middle of the
+%> gap, which is exactly the SVM idea.
 \begin{frame}
   \frametitle{Motivation \cont}
+  \demolink{12_svm}{motivation}
 
   Many, many, many solutions \ldots
   
   \begin{center}
-    \resizebox{.45\linewidth}{!}{
+    \resizebox{!}{.58\textheight}{
       \alt<3->{
         \input{\texfigdir/linear_separation3.pstex_t}
       }{\alt<2>{
@@ -80,10 +120,21 @@
 
   \vspace{-.3cm}
   \structure{Idea:} Average the perceptron solutions.
+  {\small (perceptron and its mistake bound: see \emph{Rosenblatt's Perceptron})}
 \end{frame}
 }
 
 
+%> Key point: we distinguish the hard-margin problem (no sample may enter the margin) and the soft-margin problem
+%> (samples may violate the margin, at a cost).
+%>
+%> Step 1 shows the hard-margin case: a boundary with a street around it, and no sample inside the street; the samples
+%> on the street's edges are the support vectors. Step 2 adds the soft-margin case: a few samples lie inside the
+%> street or even on the wrong side. The soft margin is needed when the data are not separable, and it is often useful
+%> even when they are, because a wider street with a few violations can generalize better than a narrow street that
+%> fits every training sample.
+%>
+%> Transition: before we formulate the problems we need some linear algebra about hyperplanes and distances.
 \begin{frame}
  \frametitle{Motivation \cont}
 
@@ -93,7 +144,7 @@
    \column{.5\linewidth}
      \hspace*{0.75cm} \structure{1.\ Hard margin} problem
      \begin{center}
-       \resizebox{.9\linewidth}{!}{
+       \resizebox{!}{.55\textheight}{
          \input{\texfigdir/svm_hard_margin.pstex_t}
        }
      \end{center}
@@ -101,7 +152,7 @@
    \column{.5\linewidth}
      \hspace*{0.75cm} \structure{2. Soft margin} problem
      \begin{center}
-       \resizebox{.9\linewidth}{!}{
+       \resizebox{!}{.55\textheight}{
          \input{\texfigdir/svm_soft_margin.pstex_t}
        }
      \end{center}
@@ -111,8 +162,17 @@
 
 \subsection{Remarks on Linear Algebra}
 
+%> Key point: an affine function f(x) = α^T x + α_0 defines the hyperplane f(x) = 0, and α is its normal direction.
+%>
+%> Step 1 introduces f; step 2: points on the hyperplane satisfy f(x) = 0. Step 3: for two points x_1, x_2 on the
+%> hyperplane, f(x_1) = f(x_2), so α^T (x_1 - x_2) = 0, i.e. α is orthogonal to every vector lying in the hyperplane.
+%> Step 4: hence the unit normal vector is n = α / ‖α‖₂.
+%>
+%> Notation hint: in this lecture α is the weight vector and α_0 the bias (other books use w and b). Do not confuse
+%> this α with the Lagrange multipliers in later chapters, which are called λ there.
 \begin{frame}
   \frametitle{Remarks on Linear Algebra}
+  \demolink{12_svm}{linear-algebra}
 
   Assume we have an \structure{affine function} that defines the decision boundary: \pause
 
@@ -133,6 +193,16 @@
 \end{frame}
 
 
+%> Key point: the signed distance of x to the hyperplane is f(x) / ‖α‖₂, and the two lines f = +1 and f = -1 are 2 /
+%> ‖α‖₂ apart -- this will be our margin.
+%>
+%> Step 1: the signed distance d. The three expressions are the same: ‖α‖₂ / (α^T α) = 1 / ‖α‖₂, and the gradient of f
+%> is α, so ‖∇f‖₂ = ‖α‖₂. The sign of d tells on which side of the hyperplane x lies. Step 2: take x_1 on the line f =
+%> +1 and x_2 on the line f = -1; subtracting gives α^T (x_1 - x_2) = 2. Step 3: divide by ‖α‖₂: the component of x_1
+%> - x_2 along the unit normal is 2 / ‖α‖₂.
+%>
+%> Pitfall: x_1 - x_2 itself can be longer than 2 / ‖α‖₂ (the points need not be opposite each other); only its
+%> projection onto the normal is 2 / ‖α‖₂, which is the distance between the two parallel lines.
 \begin{frame}
   \frametitle{Remarks on Linear Algebra \cont}
  
@@ -158,8 +228,79 @@
 \end{frame}
 
 
+%> Key point: a numeric example that makes normal vector, signed distance and margin concrete.
+%>
+%> Step 1: α = (1,1)^T, α_0 = -2, so f(x) = x_1 + x_2 - 2. The blue line f = 0 runs from (0,2) to (2,0); its unit
+%> normal is (1,1)^T / √2. Step 2 (orange): the point x = (3,2)^T has f(x) = 3, so its signed distance is 3 / √2 ≈
+%> 2.12. The foot point is x minus f(x)/‖α‖₂² times α = (3,2) - 1.5·(1,1) = (1.5, 0.5); the dashed segment is
+%> perpendicular to the line. Step 3: the dashed lines f = -1 (x_1 + x_2 = 1) and f = +1 (x_1 + x_2 = 3) are 2/‖α‖₂ =
+%> 2/√2 = √2 apart (green brace).
+%>
+%> Good check for the students: scale α and α_0 by 2 -- the line stays the same, but the lines f = ±1 move closer
+%> together. This scaling freedom comes back in the Geek Break "Why ≥ 1".
+\begin{frame}
+  \frametitle{Remarks on Linear Algebra \cont}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.5\textwidth}
+      \small
+      Example: $\vec\alpha = (1,1)^T$, $\alpha_0 = -2$, i.\,e., $f(\vec x) = x_1 + x_2 - 2$ \\[.3cm]
+      \begin{itemize}
+        \item \structure{Hyperplane} $f(\vec x) = 0$ with normal vector
+              $\vec n = \vec\alpha/\|\vec\alpha\|_2 = \frac{1}{\sqrt 2}(1,1)^T$ \\[.25cm]
+        \item<2-> \structure{Signed distance} of $\vec x = (3,2)^T$:
+              $d = \frac{f(\vec x)}{\|\vec\alpha\|_2} = \frac{3}{\sqrt 2} \approx 2.12$, \\
+              foot point $\vec x - \frac{f(\vec x)}{\|\vec\alpha\|_2^2}\,\vec\alpha = (1.5, 0.5)^T$ \\[.25cm]
+        \item<3-> \structure{Margin:} the lines $f(\vec x) = \pm 1$ are
+              $\frac{2}{\|\vec\alpha\|_2} = \sqrt 2$ apart
+      \end{itemize}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.05]
+        % axes
+        \draw[->, gray] (0,0) -- (4.2,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,0) -- (0,4.2) node[left] {\scriptsize $x_2$};
+        \foreach \t in {1,2,3,4} {
+          \draw[gray] (\t,0) -- (\t,-.06) node[below] {\tiny \t};
+          \draw[gray] (0,\t) -- (-.06,\t) node[left] {\tiny \t};
+        }
+        % hyperplane and normal
+        \draw[FAUBlue, very thick] (0,2) -- (2,0);
+        \node[FAUBlue, above right, inner sep=1pt] at (2,0) {\scriptsize $f=0$};
+        \draw[->, very thick, FAUBlue] (1,1) -- (1.707,1.707) node[above] {\scriptsize $\vec n$};
+        \fill[FAUBlue] (1,1) circle (1.5pt);
+        % signed distance
+        \fill<2->[PhilOrange] (3,2) circle (2pt) node[above right] {\scriptsize $\vec x$};
+        \draw<2->[PhilOrange, thick, dashed] (3,2) -- (1.5,.5);
+        \fill<2->[PhilOrange] (1.5,.5) circle (1.5pt);
+        \draw<2->[PhilOrange] (1.62,.62) -- (1.5,.74) -- (1.38,.62);
+        \node<2->[PhilOrange, below right] at (2.25,1.25) {\scriptsize $d \approx 2.12$};
+        % margin
+        \draw<3->[BaseColor, thick, dashed] (0,1) -- (1,0);
+        \draw<3->[PhilOrange, thick, dashed] (0,3) -- (3,0);
+        \node<3->[BaseColor, above right, inner sep=1pt] at (1,0) {\scriptsize $f=-1$};
+        \node<3->[PhilOrange, above right, inner sep=1pt] at (3,0) {\scriptsize $f=+1$};
+        \draw<3->[decorate, decoration={brace, amplitude=3pt}, thick, NatGreen] (.2,.8) -- (1.2,1.8)
+          node[midway, xshift=-9pt, yshift=7pt] {\scriptsize $\sqrt 2$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
 \subsection{Hard Margin Problem}
 
+%> Key point: we require that all samples are correctly classified with a safety distance: f(x_i) ≤ -1 for class -1
+%> and f(x_i) ≥ +1 for class +1.
+%>
+%> Step 1 shows the two inequalities, one per class. Step 2: multiplying by the label y_i ∈ {-1, +1} combines them
+%> into a single constraint y_i (α^T x_i + α_0) ≥ 1 for all i. For y_i = -1 the multiplication flips the inequality,
+%> which is why one formula covers both cases.
+%>
+%> Likely question: "Why 1 and not some margin parameter?" Answer: α and α_0 can be scaled freely without changing the
+%> hyperplane, so we fix the scale such that the closest samples have |f| = 1 (canonical hyperplane). The Geek Break
+%> "Why ≥ 1" explains this in detail.
 \begin{frame}
   \frametitle{Constrained Optimization Problem}
  
@@ -179,6 +320,13 @@
 \end{frame}
 
 
+%> Key point: maximizing the margin = maximize 1/‖α‖₂ subject to y_i (α^T x_i + α_0) ≥ 1 for all i.
+%>
+%> The margin is 2/‖α‖₂; the constant factor 2 does not change the maximizer, so the slide maximizes 1/‖α‖₂. Step 2:
+%> the linear constraints keep every sample outside the street, at least 1/‖α‖₂ away from the boundary. Step 3: for
+%> separable data the maximum margin equals the distance between the convex hulls of the two classes (next slide).
+%> Step 4: this is a constrained optimization problem, so plain gradient descent from the last chapter is not enough
+%> -- we need constrained methods (Lagrangian, duality, KKT in the next chapter).
 \begin{frame}
   \frametitle{Constrained Optimization Problem \cont}
 
@@ -208,6 +356,77 @@
 \end{frame}
 
 
+%> Key point: on a small toy example, the maximum-margin boundary is the perpendicular bisector of the shortest
+%> connection between the two convex hulls, and only the support vectors determine it.
+%>
+%> Step 1: class -1 (blue squares) at (0,0), (2,-0.5), (1,1), (3,1); class +1 (orange circles) at (2,3), (1,4),
+%> (3.5,3.5). The optimal boundary is the horizontal line x_2 = 2, i.e. α = (0,1)^T, α_0 = -2, margin 2/‖α‖₂ = 2. The
+%> ringed points (1,1), (3,1) and (2,3) lie on the dashed margin lines: these are the support vectors. Step 2 draws
+%> the two convex hulls; their shortest connection (green arrow) runs from (2,3) to (2,1) and has length 2 = the
+%> margin, and the boundary bisects it at a right angle. Step 3: removing any sample that is not a support vector,
+%> e.g. (0,0) or (1,4), does not change the solution.
+%>
+%> Pitfall: (2,1) is not a sample -- it is the closest point of the blue hull (on the edge between (1,1) and (3,1)).
+%> The convex-hull view only holds for separable data.
+\begin{frame}
+  \frametitle{Maximum Margin and Convex Hulls}
+  \demolink{12_svm}{hard-margin}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.85]
+        % slab and hulls
+        \fill[BaseColor!7] (-.5,1) rectangle (4,3);
+        \filldraw<2->[BaseColor!20, draw=BaseColor, thick] (0,0) -- (2,-.5) -- (3,1) -- (1,1) -- cycle;
+        \filldraw<2->[PhilOrange!20, draw=PhilOrange, thick] (2,3) -- (3.5,3.5) -- (1,4) -- cycle;
+        % axes
+        \draw[->, gray] (-.5,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.5) node[left] {\scriptsize $x_2$};
+        % boundary and margins
+        \draw[FAUBlue, very thick] (-.5,2) -- (4,2) node[above left, inner sep=1pt] {\scriptsize $f=0$};
+        \draw[BaseColor, thick, dashed] (-.5,1) -- (4,1);
+        \draw[PhilOrange, thick, dashed] (-.5,3) -- (4,3);
+        % shortest connection of the hulls
+        \draw<2->[NatGreen, very thick, <->] (2,1.06) -- (2,2.94);
+        \node<2->[NatGreen, right] at (2,1.5) {\scriptsize $2/\|\vec\alpha\|_2$};
+        % class -1 (squares), class +1 (circles)
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} {
+          \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18);
+        }
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} {
+          \fill[PhilOrange] \p circle (.1);
+        }
+        % support vectors
+        \foreach \p in {(1,1),(3,1),(2,3)} {
+          \draw[black, thick] \p circle (.2);
+        }
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      \begin{itemize}
+        \item Optimal hyperplane $x_2 = 2$: $\vec\alpha = (0,1)^T$, $\alpha_0 = -2$, \\
+              margin $2/\|\vec\alpha\|_2 = 2$ \\[.2cm]
+        \item Points on the margin lines are the \structure{support vectors} (ringed) \\[.2cm]
+        \item<2-> \structure{Convex hulls:} the shortest connection of the two hulls runs from $(2,3)^T$ to $(2,1)^T$,
+              its length is the margin; the decision boundary is its perpendicular bisector \\[.2cm]
+        \item<3-> Deleting any non-support vector does not change the solution.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Key point: the standard form of the hard-margin SVM: minimize ½‖α‖₂² subject to y_i (α^T x_i + α_0) - 1 ≥ 0.
+%>
+%> Explain the two changes from the previous formulation: maximizing 1/‖α‖₂ is the same as minimizing ‖α‖₂, and
+%> squaring (with the factor ½) does not change the minimizer because the square is monotone on non-negative numbers.
+%> The result is a quadratic objective with linear constraints: a convex quadratic program. The factor ½ only makes
+%> the gradient nicer (gradient is α). The constraints are written as "something ≥ 0" to prepare the Lagrangian, where
+%> constraints are brought into a standard form.
+%>
+%> Transition: the next two optional Geek Break slides explain why the "1" is no restriction.
 \begin{frame}
   \frametitle{Constrained Optimization Problem \cont}
 
@@ -228,6 +447,129 @@
 \end{frame}
 
 
+%> Optional Geek Break (about 3 min): why the constraint uses "≥ 1". Can be skipped if time is short; the message is
+%> the punchline.
+%>
+%> Key point: (α, α_0) and (sα, sα_0) with s > 0 describe the same classifier, so we may fix the scale; the "1" is
+%> that choice.
+%>
+%> Walk through: scaling f by s keeps the zero line and all signs, so one parameter is redundant. Distances y_i
+%> f(x_i)/‖α‖₂ do not change with s, only the values y_i f(x_i) do. Choosing s such that the smallest value is 1 gives
+%> the canonical hyperplane. In the figure f = s (x_1 + x_2 - 2): orange samples (2,1) and (3,2), blue samples
+%> (0.5,0.5) and (0,0). For s = 1 the values y_i f(x_i) are 1, 3, 1, 2 (written next to the points); the dashed lines
+%> f = ±1 touch the closest samples. For s = 2 the lines f = ±1 (dotted) move inward to x_1 + x_2 = 2.5 and 1.5.
+%>
+%> Pitfall: the line drawn here is just some separating line used to show the scaling; it is not the maximum-margin
+%> line for these four points.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``$\geq 1$''? (1/2) The scale is free}
+
+  % samples: +1: (2,1), (3,2); -1: (0.5,0.5), (0,0). f = s (x_1 + x_2 - 2):
+  % s = 1: y_i f(x_i) = 1, 3, 1, 2 (min 1, canonical), lines f = +-1: x_1 + x_2 = 3, 1;  s = 2: min 2, lines f = +-1: x_1 + x_2 = 2.5, 1.5
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the constraint $y_i f(\vec x_i)\geq 1$ looks like an assumption about the data.
+              It is not.
+        \item Setting: samples $\vec x_i\in\real^d$, labels $y_i\in\{-1,+1\}$, $f(\vec x) = \vec\alpha^T\vec x+\alpha_0$
+              with normal vector $\vec\alpha\in\real^d$, offset $\alpha_0\in\real$; $y_i f(\vec x_i) > 0$ means correct.
+        \item Scale by $s > 0$: $(s\vec\alpha, s\alpha_0)$ gives $s\,f(\vec x)$ -- same zero line, same signs,
+              same classifier. One parameter too many.
+        \item Distances $y_i f(\vec x_i)/\|\vec\alpha\|_2$ do not change with $s$ -- only the \emph{value}
+              $y_i f(\vec x_i)$ does. Choose $s$ so that $\min_i y_i f(\vec x_i) = 1$: the
+              \structure{canonical hyperplane}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.95, font=\scriptsize]
+        \draw[->, gray] (-.4,0) -- (3.6,0) node[below] {$x_1$};
+        \draw[->, gray] (0,-.4) -- (0,3.3) node[left] {$x_2$};
+        \draw[FAUBlue, very thick] (-.2,2.2) -- (2.2,-.2);
+        \node[FAUBlue, anchor=west] at (2.2,-.2) {$f = 0$};
+        \draw[PhilOrange, thick, dashed] (0,3) -- (3,0);
+        \draw[BaseColor, thick, dashed] (-.3,1.3) -- (1.3,-.3);
+        \draw[gray, thick, dotted] (0,2.5) -- (2.5,0);
+        \draw[gray, thick, dotted] (0,1.5) -- (1.5,0);
+        \foreach \p in {(2,1),(3,2)} \fill[PhilOrange] \p circle (2.2pt);
+        \foreach \p in {(0.5,0.5),(0,0)} \fill[BaseColor] \p ++(-.07,-.07) rectangle ++(.14,.14);
+        \node[anchor=south west, inner sep=1pt] at (2,1) {$y f = 1$};
+        \node[anchor=south west, inner sep=1pt] at (3,2) {$3$};
+        \node[anchor=north west, inner sep=2pt] at (0.5,0.5) {$1$};
+        \node[anchor=north east, inner sep=2pt] at (0,0) {$2$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize $f = s\,(x_1+x_2-2)$. Dashed: $f = \pm 1$ for $s = 1$ (canonical, touches the closest samples);
+       dotted: $f = \pm 1$ for $s = 2$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} the ``1'' fixes the unit of $f$ -- any positive number would only rescale $\vec\alpha$.}
+\end{frame}
+
+%> Optional Geek Break (about 3 min): why we minimize ½‖α‖₂² instead of maximizing 2/‖α‖₂. Skip together with the
+%> previous slide if time is short.
+%>
+%> Key point: with the canonical scale the street width is 2/‖α‖₂; maximizing it, minimizing ‖α‖₂ and minimizing
+%> ½‖α‖₂² all give the same best α, because they are monotone transforms of each other.
+%>
+%> Why the squared version: ½ α^T α is a smooth quadratic with gradient α, while ‖α‖₂ has a kink at 0 and 2/‖α‖₂ is
+%> not even defined there. The plot shows a 1-D example: samples x = -1 (label -1) and x = +1 (label +1); by symmetry
+%> α_0 = 0 and the constraint becomes α ≥ 1 (hatched region infeasible). All three curves -- street width 2/α (green),
+%> |α| and ½α² -- have their best feasible point at α = 1, giving street width 2, which is exactly the distance
+%> between the two samples.
+\begin{frame}[t,geekbreak]{\geekbreak}{Why ``$\geq 1$''? (2/2) From the margin to the squared norm}
+
+  % d = 1: samples x = -1 (y = -1), x = +1 (y = +1), alpha_0 = 0 by symmetry: constraint alpha >= 1
+  % margin 2/alpha, ||alpha|| = alpha, 1/2 alpha^2: all optimal at alpha = 1 (margin 2 = distance of the samples)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \small
+      \begin{itemize}
+        \item Canonical scale: the street is $2/\|\vec\alpha\|_2$ wide (see \emph{Remarks on Linear Algebra}):
+              \begin{displaymath}
+                \max\ \frac{2}{\|\vec\alpha\|_2}\;\Leftrightarrow\;\min\ \|\vec\alpha\|_2\;\Leftrightarrow\;
+                \min\ \frac12\|\vec\alpha\|_2^2
+              \end{displaymath}
+        \item Monotone transforms keep the best $\vec\alpha$.
+        \item Why the last: $\frac12\vec\alpha^T\vec\alpha$ is a smooth quadratic (no kink at $\vec 0$), gradient $\vec\alpha$.
+        \item Example $d = 1$: samples $x = \pm 1$, labels $\pm 1$: constraint $\alpha\geq 1$; all three pick
+              $\alpha = 1$, width $2$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.4\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.6cm, height=4.2cm, xmin=0, xmax=3, ymin=0, ymax=4.2, axis lines=left,
+            xtick={0,1,2,3}, ytick={0,1,2,3,4}, tick label style={font=\tiny}, xlabel={\scriptsize $\alpha$},
+            samples=80, domain=0.01:3, clip=true,
+            legend style={font=\tiny, draw=none, fill=white, fill opacity=.8, text opacity=1, at={(0.98,0.98)}, anchor=north east},
+            legend cell align=left]
+          \fill[pattern=north east lines, pattern color=gray!60] (axis cs:0,0) rectangle (axis cs:1,4.2);
+          \addplot[very thick, NatGreen!70!black, domain=0.45:3] {2/x}; \addlegendentry{street $2/\alpha$}
+          \addplot[thick, BaseColor] {x}; \addlegendentry{$|\alpha|$}
+          \addplot[thick, PhilOrange] {0.5*x^2}; \addlegendentry{$\frac12\alpha^2$}
+          \draw[dashed] (axis cs:1,0) -- (axis cs:1,4.2);
+          \node[font=\tiny, fill=white, inner sep=1pt] at (axis cs:.5,3.6) {infeasible};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize hatched: violates $\alpha\geq 1$; every curve has its best feasible point at $\alpha = 1$}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} the ``1'' is a choice of units, not an assumption about the data.}
+\end{frame}
+
+
+%> Key point: the hard-margin SVM is a convex problem, so it can be solved reliably with standard software and has a
+%> unique solution.
+%>
+%> Walk through the remarks: convex objective (½‖α‖₂²) and linear constraints, i.e. a quadratic program. Interior
+%> point methods solve it efficiently; in practice you call a standard library (QP solvers, or specialized SVM solvers
+%> such as libsvm). Unique solution: the objective is strictly convex in α, so α is unique (for separable data). The
+%> last line points to the background: convexity was covered in the chapter Optimization; the dual problem and the
+%> support vectors via KKT come in Support Vector Machines II, after the next chapter on duality.
+%>
+%> Transition: the next Geek Break explains why a wide margin should help on new data (optional).
 \begin{frame}
   \frametitle{Constrained Optimization Problem \cont}
 
@@ -238,13 +580,194 @@
     \item Efficient algorithms for solving the convex optimization problem \\
       (interior point method) \\[.3cm]
     \item Standard libraries can be used for minimization \\[.3cm]
-    \item Solution is unique
+    \item Solution is unique \\[.3cm]
+    \item {\small (convex: see \emph{Optimization}; dual and support vectors via KKT: see \emph{Support Vector Machines II})}
   \end{itemize}
+\end{frame}
+
+
+%> Optional Geek Break (about 6 min for all three "Wide streets" slides; skip all three if time is short, the
+%> punchline of the third slide is the take-home message).
+%>
+%> Key point: a wide street makes the decisions near the training data robust to small perturbations.
+%>
+%> Walk through: with street width M = 2/‖α‖₂ every training sample is at least M/2 away from the boundary. If new
+%> samples are training samples plus a little noise, every point closer than M/2 to a training sample is classified
+%> like that sample. In the figure (toy data from "Maximum Margin and Convex Hulls", M = 2) each sample has a disk of
+%> radius M/2 = 1 around it; the disks of the support vectors touch the boundary but never cross it. So any shift
+%> shorter than 1 keeps the decision; a boundary that barely separates the classes tolerates almost no shift.
+\begin{frame}[t,geekbreak]{\geekbreak}{Wide streets (1/3) Robust to small shifts}
+
+  % toy data of "Maximum Margin and Convex Hulls": boundary x_2 = 2, street width 2/||alpha|| = 2;
+  % disks of radius 1 (half the width) around every sample stay on the own side
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the margin is a nice geometric goal -- but why should it help on \emph{new} data?
+        \item Street width $M = 2/\|\vec\alpha\|_2$: every training sample is at least $M/2$ away from the
+              boundary $f(\vec x) = 0$.
+        \item Think of new samples as training samples plus a little noise: every point closer than $M/2$ to a
+              training sample lies on that sample's side.
+        \item Toy data: $M = 2$, so shifts up to length $1$ never flip a decision; a boundary that barely
+              separates the classes tolerates almost nothing.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.62]
+        \clip (-1.3,-1.6) rectangle (4.6,5);
+        \fill[BaseColor!7] (-1,1) rectangle (4.6,3);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} \fill[BaseColor!15] \p circle (1);
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} \fill[PhilOrange!20] \p circle (1);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} \draw[BaseColor!60] \p circle (1);
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} \draw[PhilOrange!70] \p circle (1);
+        \draw[FAUBlue, very thick] (-1,2) -- (4.6,2) node[above left, inner sep=1pt] {\scriptsize $f = 0$};
+        \draw[BaseColor, thick, dashed] (-1,1) -- (4.6,1);
+        \draw[PhilOrange, thick, dashed] (-1,3) -- (4.6,3);
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5)} \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18);
+        \foreach \p in {(2,3),(1,4),(3.5,3.5)} \fill[PhilOrange] \p circle (.1);
+        \draw[<->, NatGreen!70!black, thick] (-.6,1) -- (-.6,3) node[pos=.5, left, font=\scriptsize] {$M$};
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize disks of radius $M/2 = 1$: they touch the boundary, never cross it}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} a wide street leaves room for noise -- decisions near the training data are stable.}
+\end{frame}
+
+%> Optional Geek Break, part 2 of "Wide streets": capacity measured by the VC dimension.
+%>
+%> Key point: the VC dimension h counts how many points a classifier family can label in all possible ways; more
+%> capacity means more risk of fitting noise.
+%>
+%> Walk through: a family shatters a point set if every one of the 2^h labelings can be realized. Lines in the plane:
+%> three points in general position can be labeled in all 8 ways -- the top row shows some of them (all blue, one
+%> orange separated by a line), the rest follow by swapping colors. Four points in the XOR arrangement (bottom) cannot
+%> be separated by one line. So h = 3 for lines in R², and in general h = d + 1 for hyperplanes in R^d. Vapnik's
+%> bound: test error ≤ training error + a term that grows with h/m, where m is the number of training samples.
+%>
+%> Pitfall: "VC dimension 3" does not mean every set of 3 points can be shattered (three collinear points cannot); it
+%> means there exists a set of 3 that can, and no set of 4.
+\begin{frame}[t,geekbreak]{\geekbreak}{Wide streets (2/3) Capacity: the VC dimension}
+  \demolink{12_svm}{wide-streets}
+
+  % lines in R^2: 3 points in general position can be labelled in all 2^3 = 8 ways (4 shown, the rest by swapping colors);
+  % XOR-placed 4 points cannot -> VC dimension of lines in R^2: h = 3 = d + 1
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Capacity} of a classifier family = how many patterns it can fit. Vapnik and Chervonenkis
+              count points:
+        \item The \structure{VC dimension} $h$ is the largest number of points that the family can label in
+              \emph{all} $2^h$ ways (it \structure{shatters} them).
+        \item Lines in $\real^2$: 3 points -- all 8 labelings work; 4 points -- the ``XOR'' labeling fails.
+              So $h = 3$; hyperplanes in $\real^d$: $h = d+1$.
+        \item Why it matters: with $m$ training samples, test error $\leq$ training error + a term growing with
+              $h/m$ (Vapnik 1995).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.55, font=\tiny]
+        \foreach \x/\a/\b/\c/\la/\lb/\lc/\lcd in {
+            0/BaseColor/BaseColor/BaseColor/{(-.6,1.9)}/{(1.9,1.9)}/{}/{},
+            2.8/PhilOrange/BaseColor/BaseColor/{(-.2,1.3)}/{(1.3,-.2)}/{}/{},
+            5.6/BaseColor/PhilOrange/BaseColor/{(0.25,-.3)}/{(1.5,1.7)}/{}/{}} {
+          \begin{scope}[xshift=\x cm]
+            \draw[gray!50] (-.4,-.4) rectangle (1.9,1.9);
+            \fill[\a] (0,0) circle (.13); \fill[\b] (1.5,0) circle (.13); \fill[\c] (0.3,1.4) circle (.13);
+          \end{scope}
+        }
+        \begin{scope}[xshift=2.8cm] \draw[FAUBlue, thick] (-.4,.75) -- (1.0,-.4); \end{scope}
+        \begin{scope}[xshift=5.6cm] \draw[FAUBlue, thick] (0.6,-.4) -- (1.2,1.9); \end{scope}
+        \node at (0.75,-.8) {all blue};
+        \node at (3.55,-.8) {one orange};
+        \node at (6.35,-.8) {one orange};
+        \begin{scope}[yshift=-3.3cm, xshift=2.8cm]
+          \draw[gray!50] (-.4,-.4) rectangle (1.9,1.9);
+          \fill[PhilOrange] (0,0) circle (.13); \fill[PhilOrange] (1.5,1.5) circle (.13);
+          \fill[BaseColor] (1.5,0) circle (.13); \fill[BaseColor] (0,1.5) circle (.13);
+          \draw[RWRed, thick] (-.2,-.2) -- (1.7,1.7); \draw[RWRed, thick] (-.2,1.7) -- (1.7,-.2);
+          \node[anchor=west, align=left] at (2.1,.75) {4 points, XOR:\\no single line};
+        \end{scope}
+      \end{tikzpicture}\\[.1cm]
+      {\scriptsize top: some of the 8 labelings of 3 points (the rest follow by swapping colors)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} more capacity = more patterns you can fit -- including noise.}
+\end{frame}
+
+%> Optional Geek Break, part 3 of "Wide streets": the margin limits the capacity.
+%>
+%> Key point: for "gap tolerant" classifiers with street width M on data inside a ball of diameter D, the VC dimension
+%> is bounded by h ≤ min(D²/M², d) + 1 -- independent of the dimension d once the street is wide enough.
+%>
+%> Walk through the formula and the plot: the x-axis is the relative width M/D, the y-axis the bound on h (log-log).
+%> For d = 10 (dashed) and d = 1000 (orange) the curves coincide as soon as D²/M² < d. Example (orange dot): d = 1000,
+%> D = 10, M = 2 gives D²/M² = 25, so h ≤ 26 instead of 1001. Intuition: a wide street cannot pass between points that
+%> are close together, and a small ball cannot hold many points that are far apart. This is why SVMs can work in very
+%> high (with kernels even infinite) dimensions. Source: Burges 1998 tutorial, Theorem 6, based on Vapnik 1995.
+%>
+%> Punchline to read out: maximizing the margin is capacity control in disguise.
+\begin{frame}[t,geekbreak]{\geekbreak}{Wide streets (3/3) The margin limits the capacity}
+
+  % h <= min(D^2/M^2, d) + 1 for d = 10 and d = 1000, plotted over M/D in [0.02, 1];
+  % example d = 1000, D = 10, M = 2: h <= 26
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Count only lines whose street of width $M$ stays free of samples (``gap tolerant''), data in a
+              ball of diameter $D$ in $\real^d$:
+              \begin{displaymath}
+                h\leq\min\left\{\frac{D^2}{M^2},\, d\right\}+1
+              \end{displaymath}
+              {\scriptsize (Burges 1998, \emph{A Tutorial on SVMs for Pattern Recognition}, Thm.~6, after Vapnik 1995)}
+        \item Intuition: a wide street cannot pass between close points, and a small ball holds few distant ones.
+        \item Example: $d = 1000$, $D = 10$, $M = 2$: $h\leq 26$ instead of $1001$ -- SVMs work even in huge
+              (later infinite) dimensions (see \emph{Kernels}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{loglogaxis}[width=5.8cm, height=4.8cm, xmin=0.02, xmax=1, ymin=1.5, ymax=2000, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize relative width $M/D$},
+            ylabel={\scriptsize bound on $h$}, ylabel style={yshift=-4pt},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.98,0.98)}, anchor=north east}, legend cell align=left]
+          \addplot[very thick, PhilOrange] coordinates {(0.02,1001) (0.03162,1001) (0.03839,679.6) (0.05318,354.6) (0.07368,185.2) (0.1021,96.97) (0.1414,51) (0.1959,27.05) (0.2714,14.57) (0.3761,8.071) (0.521,4.684) (0.7218,2.919) (1,2)};
+          \addlegendentry{$d = 1000$}
+          \addplot[very thick, BaseColor, dashed] coordinates {(0.02,11) (0.3162,11) (0.3761,8.071) (0.521,4.684) (0.7218,2.919) (1,2)};
+          \addlegendentry{$d = 10$}
+          \addplot[only marks, mark=*, mark size=1.6pt, PhilOrange] coordinates {(0.2,26)};
+          \node[font=\tiny, anchor=south west] at (axis cs:0.2,26) {$h\leq 26$};
+        \end{loglogaxis}
+      \end{tikzpicture}\\
+      {\scriptsize for wide streets the dimension $d$ no longer matters}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} maximizing the margin is capacity control in disguise.}
 \end{frame}
 
 
 \subsection{Soft Margin Problem}
 
+%> Key point: if the classes are not linearly separable, we introduce one slack variable ξ_i ≥ 0 per sample that
+%> allows sample i to violate the margin, and we pay μ·ξ_i for it in the objective.
+%>
+%> Step 1: motivation (non-separable data: the hard-margin constraints have no solution). Step 2: the soft-margin
+%> problem: minimize ½‖α‖₂² + μ Σ_i ξ_i subject to -(y_i (α^T x_i + α_0) - 1 + ξ_i) ≤ 0 and -ξ_i ≤ 0. Read the first
+%> constraint as y_i f(x_i) ≥ 1 - ξ_i: the sample may come closer than the margin line by the amount ξ_i (in units of
+%> f). The constraints are written in the form "g ≤ 0" because that is the standard form for the Lagrangian in the
+%> next chapter.
+%>
+%> μ > 0 is a hyperparameter (often called C in libraries): large μ makes violations expensive (narrow street, few
+%> violations); small μ allows more violations for a wider street. The problem is still convex: quadratic plus linear
+%> objective, linear constraints.
 \begin{frame}
   \frametitle{Non-linearly Separable Classes}
 
@@ -268,8 +791,186 @@
 \end{frame}
 
 
+%> Key point: the meaning of the slack values on a toy example: ξ_i = 0 outside the margin, 0 < ξ_i < 1 inside the
+%> margin but correct, ξ_i > 1 misclassified.
+%>
+%> Walk through: the toy data of the hard-margin example plus three extra samples, solved with μ = 1. The solution is
+%> α = (2,10)^T / 13, α_0 = -29/13, i.e. boundary 2x_1 + 10x_2 = 29 (blue line, slightly tilted), with the dashed
+%> margin lines f = -1 and f = +1. At the optimum ξ_i = max(0, 1 - y_i f(x_i)). Each colored segment goes from a
+%> sample to its own margin line and has length ξ_i / ‖α‖₂. Green: inside the margin but on the correct side, e.g.
+%> blue square (0.5, 2.2) with ξ = 0.54, and orange circle (2,3) with ξ = 0.62. Red: misclassified, e.g. orange circle
+%> (1.5, 1.6) with ξ = 1.77, and blue square (2.5, 2.5) with ξ = 1.08.
+%>
+%> Last bullet: a misclassified sample has y_i f(x_i) < 0, hence ξ_i > 1, so the sum of the slacks is an upper bound
+%> on the number of training errors (here 1.08 + 0.54 + 0.62 + 1.77 = 4.0 ≥ 2 errors).
+%>
+%> Pitfall: ξ_i is measured in units of f, not in Euclidean distance -- the geometric distance is ξ_i / ‖α‖₂.
+\begin{frame}
+  \frametitle{Non-linearly Separable Classes \cont}
+  \demolink{12_svm}{soft-margin}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=.85]
+        \draw[->, gray] (-.4,0) -- (4.1,0) node[below] {\scriptsize $x_1$};
+        \draw[->, gray] (0,-.8) -- (0,4.6) node[left] {\scriptsize $x_2$};
+        % boundary 2 x1 + 10 x2 = 29 and margins f = -1, +1
+        \draw[FAUBlue, very thick] (-.4,2.98) -- (4,2.1) node[below left, inner sep=1pt] {\scriptsize $f=0$};
+        \draw[BaseColor, thick, dashed] (-.4,1.68) -- (4,.8) node[below left, inner sep=1pt] {\scriptsize $f=-1$};
+        \draw[PhilOrange, thick, dashed] (-.4,4.28) -- (4,3.4) node[below left, inner sep=1pt] {\scriptsize $f=+1$};
+        % slack: segments to the own margin line, length xi_i / ||alpha||
+        \draw[red, thick] (2.5,2.5) -- (2.231,1.154);
+        \draw[NatGreen!70!black, thick] (.5,2.2) -- (.365,1.527);
+        \draw[NatGreen!70!black, thick] (2,3) -- (2.154,3.769);
+        \draw[red, thick] (1.5,1.6) -- (1.942,3.812);
+        \node[red, right, inner sep=2pt] at (2.5,2.5) {\tiny $\xi=1.08$};
+        \node[NatGreen!70!black, left, inner sep=2pt] at (.5,2.2) {\tiny $\xi=0.54$};
+        \node[NatGreen!70!black, right, inner sep=3pt] at (2.05,3.3) {\tiny $\xi=0.62$};
+        \node[red, left, inner sep=3pt] at (1.5,1.6) {\tiny $\xi=1.77$};
+        % class -1 (squares), class +1 (circles)
+        \foreach \p in {(1,1),(3,1),(0,0),(2,-.5),(2.5,2.5),(.5,2.2)} {
+          \fill[BaseColor] \p ++(-.09,-.09) rectangle ++(.18,.18);
+        }
+        \foreach \p in {(2,3),(1,4),(3.5,3.5),(1.5,1.6)} {
+          \fill[PhilOrange] \p circle (.1);
+        }
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \small
+      Toy data, $\mu = 1$: $\vec\alpha = \frac{1}{13}(2, 10)^T$, $\alpha_0 = -\frac{29}{13}$ \\[.2cm]
+      \begin{itemize}
+        \item $\xi_i = \max(0, 1 - y_i f(\vec x_i))$; the segment to the own margin line has length
+              $\xi_i/\|\vec\alpha\|_2$ \\[.15cm]
+        \item $\xi_i = 0$: on or outside the own margin line \\[.15cm]
+        \item \textcolor{NatGreen!70!black}{$0 < \xi_i < 1$}: inside the margin, still correct,
+              e.\,g.\ $(0.5, 2.2)^T$: $\xi_i = 0.54$ \\[.15cm]
+        \item \textcolor{red}{$\xi_i > 1$}: misclassified, e.\,g.\ $(1.5, 1.6)^T$: $\xi_i = 1.77$ \\[.15cm]
+        \item Hence $\sum_i \xi_i$ is an upper bound on the number of training errors.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+
+%> Optional Geek Break (about 4 min for both slides): from the constrained soft-margin problem to an unconstrained
+%> loss-plus-regularizer problem. If time is short, just state the result: the soft-margin SVM minimizes hinge loss
+%> plus an L2 penalty.
+%>
+%> Key point: for fixed (α, α_0) the best slack is ξ_i = max(0, 1 - z_i) with z_i = y_i f(x_i) -- the hinge loss.
+%>
+%> Walk through: the slack ξ_i appears only in the term μ ξ_i, which we want small, and in the two constraints ξ_i ≥ 0
+%> and ξ_i ≥ 1 - z_i. So the optimal ξ_i is the larger of the two lower limits. In the plot the green region is the
+%> set of allowed ξ_i for each z_i; its lower edge is the hinge function (orange). The dots are the toy samples of the
+%> previous slide: samples with z_i ≥ 1 sit at ξ = 0, the four violators sit on the hinge with ξ = 1.08, 0.54, 0.62,
+%> 1.77.
+\begin{frame}[t,geekbreak]{\geekbreak}{Where did the constraints go? (1/2) Optimal slack}
+  \demolink{12_svm}{hinge-loss}
+
+  % toy data of "Non-linearly Separable Classes (cont.)", mu = 1, alpha = (2,10)/13, alpha_0 = -29/13:
+  % z_i = y_i f(x_i) = 1.308, 1, 2.231, 2.308, -0.077, 0.462 (class -1); 0.385, 1, 1, -0.769 (class +1)
+  % xi_i = max(0, 1 - z_i) = 1.08, 0.54, 0.62, 1.77 for the four violators, else 0
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item \structure{Why here:} the soft margin adds $m$ slack variables $\xi_i$ (one per sample) and $2m$
+              constraints. Can we get rid of them?
+        \item Fix $(\vec\alpha,\alpha_0)$ and write $z_i = y_i f(\vec x_i)$. Slack $\xi_i$ appears only in
+              $\mu\,\xi_i$ (to be small) and in
+              \begin{displaymath}
+                \xi_i\geq 0, \qquad \xi_i\geq 1-z_i
+              \end{displaymath}
+        \item Smallest allowed value: $\xi_i = \max(0, 1-z_i)$ -- the \structure{hinge loss} of sample $i$.
+        \item Toy data: exactly the slacks $1.08, 0.54, 0.62, 1.77$ of the main slide; all others $0$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=5.8cm, height=4.6cm, xmin=-1.3, xmax=2.6, ymin=-0.3, ymax=2.4, axis lines=middle,
+            xtick={-1,1,2}, ytick={1,2}, tick label style={font=\tiny}, xlabel={\scriptsize $z_i = y_i f(\vec x_i)$},
+            ylabel={\scriptsize $\xi_i$}, xlabel style={anchor=north east, at={(1,0)}, yshift=-8pt},
+            ylabel style={anchor=south}, clip=false]
+          \addplot[fill=NatGreen!15, draw=none, samples=2, domain=-1.3:2.6] {2.4} \closedcycle;
+          \addplot[fill=white, draw=none, samples=50, domain=-1.3:2.6] {max(0,1-x)} \closedcycle;
+          \addplot[very thick, PhilOrange, samples=50, domain=-1.3:2.6] {max(0,1-x)};
+          \addplot[only marks, mark=*, mark size=1.5pt, BaseColor] coordinates {(-0.077,1.077) (0.462,0.538) (0.385,0.615) (-0.769,1.769)
+            (1.308,0) (1,0) (2.231,0) (2.308,0)};
+          \node[font=\tiny, NatGreen!70!black, align=center] at (axis cs:1.3,1.7) {allowed $\xi_i$};
+          \node[font=\tiny, PhilOrange, anchor=north east] at (axis cs:-0.85,0.95) {$\max(0,1-z_i)$};
+        \end{axis}
+      \end{tikzpicture}\\
+      {\scriptsize the lower edge of the allowed region is the hinge; dots: toy samples}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{Idea:} at the optimum each slack sits on its lower limit -- so the constraints can be
+    substituted away.}
+\end{frame}
+
+%> Optional Geek Break, part 2: the soft-margin SVM as loss plus regularizer.
+%>
+%> Key point: substituting the optimal slacks gives the unconstrained convex problem: minimize ½‖α‖₂² + μ Σ_i max(0, 1
+%> - y_i (α^T x_i + α_0)).
+%>
+%> Walk through: the problem is convex but not differentiable at z_i = 1 (kink of the hinge). Dividing by μ gives "sum
+%> of hinge losses + (λ/2)‖α‖₂²" with λ = 1/μ -- the same recipe as ridge regression (Discriminant Analysis II), only
+%> with a different loss (hinge curve: The (0,1)-Loss in Practice). The plot shows the toy data for μ from 0.03 to 100
+%> (log axis): small μ gives a wide street and much slack; large μ a narrow street and less slack. The total slack
+%> levels off around 3.8 and never reaches 0 because the toy data are not separable. For μ → ∞ slack is forbidden and
+%> we get the hard margin, if the data are separable.
+%>
+%> Punchline: SVM = convex surrogate loss + L2 regularizer, like logistic regression (which uses the logistic loss).
+\begin{frame}[t,geekbreak]{\geekbreak}{Where did the constraints go? (2/2) Loss plus regularizer}
+
+  % soft margin SVM on the toy data for mu in [0.03, 100] (scipy SLSQP on the primal QP):
+  % street width 2/||alpha|| from 11.5 (mu = 0.03, not plotted) and 6.48 (mu = 0.056) down to 1.37; total slack sum xi_i from 7.05 down to 3.82 (data not separable)
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \small
+      \begin{itemize}
+        \item Substituted: \structure{unconstrained}, convex, with a kink at $z_i = 1$:
+              \begin{displaymath}
+                \min_{\vec\alpha,\alpha_0}\ \frac{1}{2}\|\vec\alpha\|_2^2 +
+                \mu \sum\nolimits_{i=1}^m \max\bigl(0,\, 1 - y_i (\vec\alpha^T\vec x_i + \alpha_0)\bigr)
+              \end{displaymath}
+        \item Divide by $\mu$: hinge loss $+\,\frac{\lambda}{2}\|\vec\alpha\|_2^2$, $\lambda = 1/\mu$ -- ridge's
+              recipe with another loss (ridge: \emph{Discriminant Analysis II}; hinge curve:
+              \emph{The (0,1)-Loss in Practice})
+        \item $\mu$ trades width against slack; $\mu\to\infty$ forbids slack: hard margin (if separable).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{semilogxaxis}[width=5.8cm, height=4.2cm, xmin=0.03, xmax=100, ymin=0, ymax=10, axis lines=left,
+            tick label style={font=\tiny}, xlabel={\scriptsize $\mu$}, ytick={0,2,4,6,8},
+            legend style={font=\tiny, draw=none, fill=none, at={(0.98,0.98)}, anchor=north east}, legend cell align=left]
+          \addplot[thick, BaseColor, mark=*, mark size=1pt] coordinates {(0.0562,6.476) (0.1,3.642) (0.178,2.942) (0.316,2.550) (0.562,2.550) (1,2.550) (1.78,2.359) (3.16,1.839) (5.62,1.839) (10,1.585) (17.8,1.370) (31.6,1.370) (56.2,1.370) (100,1.370)};
+          \addlegendentry{street width $2/\|\vec\alpha\|_2$}
+          \addplot[thick, PhilOrange, mark=square*, mark size=1pt] coordinates {(0.0316,7.046) (0.0562,6.304) (0.1,4.984) (0.178,4.267) (0.316,4.000) (0.562,4.000) (1,4.000) (1.78,3.969) (3.16,3.863) (5.62,3.863) (10,3.841) (17.8,3.816) (31.6,3.816) (56.2,3.816) (100,3.816)};
+          \addlegendentry{total slack $\sum_i\xi_i$}
+        \end{semilogxaxis}
+      \end{tikzpicture}\\
+      {\scriptsize toy data: small $\mu$ = wide street, much slack; the slack cannot reach $0$ (not separable)}
+    \end{column}
+  \end{columns}
+
+  \punchline{\textbf{PR lesson:} SVM = convex surrogate loss + L2 regularizer -- the same recipe as logistic
+    regression.}
+\end{frame}
+
+
 \subsection{Lessons Learned}
 
+%> Summarize in three sentences: the SVM chooses the separating hyperplane with maximum margin. The hard-margin
+%> problem (separable data) is minimize ½‖α‖₂² subject to y_i f(x_i) ≥ 1; the soft margin adds slack variables with
+%> cost μ Σ ξ_i. Both are convex optimization problems (quadratic programs) with a unique solution.
+%>
+%> Transition: to solve them elegantly and to see why only the support vectors matter, we need Lagrange duality and
+%> the KKT conditions -- the topic of the next chapter.
 \begin{frame}
   \frametitle{Lessons Learned}
 
@@ -284,6 +985,9 @@
 
 \subsection{Further Readings}
 
+%> Point to the books: Schölkopf and Smola for SVMs and kernels in depth, Vapnik for the statistical learning theory
+%> behind the margin (VC dimension), Boyd and Vandenberghe for convex optimization (free PDF online). No need to go
+%> through them in the lecture.
 \begin{frame}
   \frametitle{Further Readings}
 
@@ -304,6 +1008,9 @@
 
 \subsection{Comprehensive Questions}
 
+%> Suggest these questions as exam preparation; students should be able to answer them without notes. If there is
+%> time, ask the audience one of them, e.g. the difference between hard and soft margin, or to write down the
+%> hard-margin optimization problem.
 \begin{frame}
   \frametitle{Comprehensive Questions}
 
