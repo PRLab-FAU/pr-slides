@@ -34,7 +34,7 @@ export function mount(el, PR) {
   }
   function draw() {
     const n = pts.length, L = 1 << n, cols = 4, rows = L / cols;
-    main.clear().axes({ origin: true });
+    main.clear().axes();
     pts.forEach((p, k) => main.point(p[0], p[1], { color: C.gray, r: 6, label: String(k + 1) }));
     if (grid.ylim[1] !== rows) {   // 2 rows for 3 points, 4 rows for 4 points
       const old = grid.canvas;
@@ -63,9 +63,13 @@ export function mount(el, PR) {
     bound.fn((t) => Math.log10(d + 1), { color: C.gray, width: 1, dash: [4, 4], domain: [0.02, 1] });
     const hb = Math.min(1 / (m * m), d) + 1;
     bound.point(m, Math.log10(hb), { color: C.orange, r: 5 });
-    ui.readout.textContent = `${shattered} of ${L} labelings are linearly separable -- ` +
-      (shattered === L ? `the ${n} points are shattered by lines.` : `not shattered.`) +
-      `   Bound: d = ${d}, M/D = ${fmt(m)}: h ≤ min(${fmt(1 / (m * m))}, ${d}) + 1 = ${fmt(hb)}  (dashed: d + 1 without margin)`;
+    const hy = Math.log10(hb), hi = hy > 2.6;
+    bound.tag(m + (m > 0.5 ? -0.03 : 0.03), hy + (hi ? -0.08 : 0.08), `h ≤ min(${fmt(1 / (m * m), 3)}, ${d}) + 1 = ${fmt(hb, 3)}`, { color: C.orange, baseline: hi ? 'top' : 'bottom', align: m > 0.5 ? 'right' : 'left', border: C.orange });
+    const dy = Math.log10(d + 1);
+    bound.tag(0.98, dy + (dy > 2.85 ? -0.04 : 0.04), `without margin: d + 1 = ${d + 1}`, { color: C.gray, size: 10, align: 'right', baseline: dy > 2.85 ? 'top' : 'bottom' });
+    main.tag(-B + 0.1, -B + 0.5, `${shattered} of ${L} labelings separable`, { baseline: 'bottom', color: shattered === L ? C.darkgreen : C.red, border: shattered === L ? C.green : C.red });
+    main.tag(-B + 0.1, -B + 0.08, shattered === L ? `the ${n} points are shattered` : 'not shattered', { baseline: 'bottom', size: 10, color: shattered === L ? C.darkgreen : C.red });
+    ui.readout.textContent = '';
   }
   redrag(); draw();
 }

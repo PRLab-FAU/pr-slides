@@ -298,7 +298,7 @@ amplified enormously. With the SVD \(\mathbf X=\mathbf U\mathbf D\mathbf V^T\) t
 **Try this:**
 
 1. Set \(\lambda=0\): the least-squares estimates jump along the line \(\theta_1+\theta_2=2\), some as far as \((-2,4)\).
-2. Set \(\lambda=1\): \(f_1\approx0.98\) (kept), \(f_2\approx0.1\) (suppressed); the blue estimates cluster around \((1,1)\).
+2. Set \(\lambda=1\): \(f_1\approx0.97\) (kept), \(f_2\approx0.1\) (suppressed); the blue estimates cluster around \((1,1)\).
 3. Increase the thermometer noise: the two features become different, \(d_2^2\) grows and ridge is needed less.
 
 *Slides: Ridge Regression, Ridge Regression (cont.), Geek Breaks "Adding λ to the diagonal (1/5)-(5/5)"*

@@ -1,14 +1,19 @@
 // Unit balls (slides "Unit Balls", "Unit Balls (cont.)" summary, "Why L_0.5 Is Not a Norm"):
 // B = {x : ‖x‖_p ≤ 1}; for p < 1 the ball is not convex and the triangle inequality fails.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, button, fmt, alpha, column, bars, trace, linspace } = PR;
   const ui = layout(el, {
     title: 'Unit balls of the L_p "norms" from p = ∞ down to p = 0',
     caption: 'Shaded: the unit ball of the chosen p; gray dashed: the L₁, L₂ and L_∞ balls for reference. Drag x: the blue dashed ' +
       'curve is the ball scaled by ‖x‖_p, i.e. the ball that just reaches x. Red/green: the chord between e₁ and e₂ and its midpoint -- ' +
-      'it leaves the ball exactly when the ball is not convex.',
+      'it leaves the ball exactly when the ball is not convex. Right, top: the length of the midpoint (½, ½) over p (dot: current p); ' +
+      'above the dashed line 1 the ball is not convex. Right, bottom: the triangle inequality ‖e₁ + e₂‖ ≤ ‖e₁‖ + ‖e₂‖ = 2 as bars.',
   });
   const plot = new Plot(ui.stage, { width: 420, height: 400, xlim: [-1.8, 1.8], ylim: [-1.8, 1.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const tm = trace(col, { width: 300, height: 190, xlabel: 'p', ylabel: '‖(½, ½)‖_p' });
+  const bt = bars(col, { width: 300, height: 170, ylabel: 'length', ymax: 5 });
+  const midCurve = linspace(0.25, 8, 156).map((q) => [q, 0.5 * Math.pow(2, 1 / q)]).filter((pt) => pt[1] <= 4.3);
   let mode = 'p', x = [0.9, 0.6];
   const p = slider(ui.controls, 'p', { min: 0.25, max: 8, step: 0.05, value: 1 }, () => { mode = 'p'; draw(); });
   button(ui.controls, 'p = ∞', () => { mode = 'inf'; draw(); });
@@ -34,10 +39,21 @@ export function mount(el, PR) {
     plot.point(0.5, 0.5, { color: convex ? C.green : C.red, r: 4 });
     plot.point(1, 0, { color: C.black, r: 3, label: 'e₁' }); plot.point(0, 1, { color: C.black, r: 3, label: 'e₂' });
     plot.point(x[0], x[1], { color: C.red, r: 5, label: 'x' });
-    const e12 = norm([1, 1]);
-    ui.readout.textContent = `p = ${name()}:  ‖x‖ = ${fmt(norm(x))}   midpoint ‖(½, ½)‖ = ${fmt(mid)} ${convex ? '≤ 1 (chord inside)' : '> 1 (chord leaves the ball)'}   ` +
-      `triangle inequality ‖e₁+e₂‖ = ${fmt(e12)} ${e12 <= 2 + 1e-9 ? '≤' : '>'} ‖e₁‖+‖e₂‖ = 2` +
-      (mode === 'zero' ? '   -- and ‖2x‖₀ = ‖x‖₀: not homogeneous' : '');
+    plot.tag(x[0] + 0.12, x[1] - 0.2, `‖x‖ = ${fmt(norm(x), 3)}`, { size: 11, color: C.red });
+    plot.tag(-1.75, 1.7, `p = ${name()}`, { size: 13, baseline: 'top' });
+    // length of the midpoint over p, current p marked (p = ∞ at the right end, L₀ not on this curve)
+    const pm = mode === 'inf' ? 8 : mode === 'zero' ? null : p.get();
+    tm.update([{ points: midCurve, color: C.base }], { mark: pm, xlim: [0, 8], ylim: [0, 4.3] });
+    tm.plot.line([[0, 1], [8, 1]], { color: C.black, width: 1, dash: [4, 3] });
+    if (pm !== null) tm.plot.point(pm, Math.min(mid, 4.25), { color: convex ? C.green : C.red, r: 5 });
+    tm.plot.tag(7.8, 4.1, mode === 'zero' ? 'L₀: ‖(½, ½)‖₀ = 2' : `‖(½, ½)‖ = ${fmt(mid, 3)}`, { size: 11, align: 'right', baseline: 'top', color: convex ? C.darkgreen : C.red });
+    const e12 = norm([1, 1]), ok = e12 <= 2 + 1e-9;
+    bt.update([
+      { label: '‖e₁ + e₂‖', value: e12, color: ok ? C.green : C.red },
+      { label: '‖e₁‖ + ‖e₂‖', value: 2, color: C.gray },
+    ]);
+    bt.plot.tag(1, 4.85, ok ? 'triangle inequality holds' : 'triangle inequality fails', { size: 11, align: 'center', baseline: 'top', color: ok ? C.darkgreen : C.red });
+    ui.readout.textContent = mode === 'zero' ? '‖2x‖₀ = ‖x‖₀: L₀ is not homogeneous either' : '';
   }
   draw();
 }

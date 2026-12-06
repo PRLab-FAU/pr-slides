@@ -46,6 +46,12 @@ export function mount(el, PR) {
 }
 ```
 
+Show results as plots, not as text: the result of a demo (an error, a loss, a likelihood, a comparison) belongs in a
+plot that updates live -- `PR.bars(...)` for comparisons, `PR.trace(...)` for values over iterations or a parameter,
+`plot.tag(x, y, text)` for a number next to its object, `PR.column(ui.stage)` for a column of small plots beside the
+main plot. `ui.readout` is for one short line at most. References: `01_introduction/iris-features.js`,
+`01_introduction/second-feature.js`, `11_optimization/narrow-valley.js`.
+
 Rules:
 - Correct maths first: compute exactly what the slide says (same formulas, same notation, same example numbers where the
   slide has a worked example -- reproduce it, so students can compare). Use `rng(seed)` for reproducible data.

@@ -1,14 +1,29 @@
 // The exponential family (slides "Exponential Family", the canonical-form table, the hypergeometric counterexample and
 // the Geek Breaks "What does b(θ) do?"): p(x; θ, φ) = exp((θx − b(θ))/a(φ) + c(x, φ)); E[x] = b'(θ), Var[x] = a(φ) b''(θ).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, fmt, sigmoid } = PR;
+  const { C, Plot, layout, slider, select, fmt, sigmoid, alpha } = PR;
   const ui = layout(el, {
     title: 'Members of the exponential family and their log-partition function b(θ)',
     caption: 'Left: the pdf or pmf for the chosen parameter (the dashed line marks the mean). Right: b(θ) with the tangent ' +
-      'at the current natural parameter θ -- its slope b\'(θ) is the mean E[x]. Choose the family and move its parameter.',
+      'at the current natural parameter θ -- its slope b\'(θ) is the mean E[x]. Below: mean and variance from b (orange) and ' +
+      'computed numerically from the distribution (blue). Choose the family and move its parameter.',
   });
-  const L = new Plot(ui.stage, { width: 360, height: 270, xlim: [0, 1], ylim: [0, 1], xlabel: 'x' });
-  const R = new Plot(ui.stage, { width: 320, height: 270, xlim: [-3, 3], ylim: [0, 4], xlabel: 'θ', ylabel: 'b(θ)' });
+  const L = new Plot(ui.stage, { width: 340, height: 250, xlim: [0, 1], ylim: [0, 1], xlabel: 'x' });
+  const R = new Plot(ui.stage, { width: 340, height: 250, xlim: [-3, 3], ylim: [0, 4], xlabel: 'θ', ylabel: 'b(θ)' });
+  const MP = new Plot(ui.stage, { width: 340, height: 200, xlim: [0, 4], ylim: [0, 1], ylabel: 'moments' });
+  // bar chart that also shows negative values (the mean of a Gaussian): items [{label, sub, value, color}]
+  const mom = { update(items) {
+    const neg = items.some((it) => it.value < -1e-12), M = Math.max(0.5, ...items.map((it) => Math.abs(it.value))) * (neg ? 2 : 1.6);
+    MP.setLimits([0, items.length], [neg ? -M : -0.12 * M, M]);
+    MP.clear().axes({ xticks: [], grid: false });
+    MP.line([[0, 0], [items.length, 0]], { color: C.gray, width: 1 });
+    items.forEach((it, i) => {
+      const v = it.value;
+      if (Math.abs(v) > 1e-12) MP.line([[i + 0.2, 0], [i + 0.8, 0], [i + 0.8, v], [i + 0.2, v]], { color: it.color, width: 1, fill: alpha(it.color, 0.75) });
+      MP.text(i + 0.5, v >= 0 ? v + 0.02 * M : v - 0.02 * M, fmt(v, 3), { align: 'center', baseline: v >= 0 ? 'bottom' : 'top' });
+      MP.text(i + 0.5, M * 0.97, it.label, { align: 'center', baseline: 'top', size: 10, color: C.gray });
+    });
+  } };
   const lfact = (k) => { let s = 0; for (let i = 2; i <= k; i++) s += Math.log(i); return s; };
   const lchoose = (n, k) => (k < 0 || k > n ? -Infinity : lfact(n) - lfact(k) - lfact(n - k));
   const sp = (t) => Math.max(t, 0) + Math.log1p(Math.exp(-Math.abs(t)));
@@ -65,22 +80,27 @@ export function mount(el, PR) {
       R.text(0.5, 0.62, 'no canonical form:', { align: 'center', size: 13 });
       R.text(0.5, 0.5, `support k = ${sup[0]} … ${sup[sup.length - 1]} depends on M,`, { align: 'center' });
       R.text(0.5, 0.4, 'but e^(…) is never 0', { align: 'center' });
-      ui.readout.textContent = `N = ${N_H}, n = ${n_H}, M = ${par}: support max(0, n+M−N) = ${sup[0]} ≤ k ≤ min(n, M) = ${sup[sup.length - 1]};  ` +
-        `mean ${fmt(mean)} = nM/N, variance ${fmt(vr)}  --  not in the exponential family`;
+      mom.update([{ label: 'mean = nM/N', value: mean, color: C.base }, { label: 'variance', value: vr, color: C.base }]);
+      ui.readout.textContent = `N = ${N_H}, n = ${n_H}, M = ${par}: not in the exponential family`;
       return;
     }
     // right: b(θ) with the tangent at θ
     const th = f.theta(par), [t0, t1] = f.tr;
     let bmin = Infinity, bmax = -Infinity;
     for (let t = t0; t <= t1; t += (t1 - t0) / 100) { const v = f.b(t); bmin = Math.min(bmin, v); bmax = Math.max(bmax, v); }
-    R.setLimits([t0, t1], [Math.min(0, bmin), bmax * 1.05 + 0.1]);
+    const top = bmax * 1.2 + 0.15;   // headroom for the tag
+    R.setLimits([t0, t1], [Math.min(0, bmin), top]);
     R.clear().axes();
     R.fn(f.b, { color: C.base, width: 3 });
     const bt = f.b(th), s = f.b1(th), dt = (t1 - t0) * 0.18;
     R.line([[th - dt, bt - s * dt], [th + dt, bt + s * dt]], { color: C.orange, width: 2.5 });
-    R.point(th, bt, { color: C.orange, label: `slope ${fmt(s)}` });
-    ui.readout.textContent = `${f.canon}.  Here θ = ${fmt(th)}: b'(θ) = ${fmt(s)} (numerical mean ${fmt(mean)}),  ` +
-      `a(φ)·b''(θ) = ${fmt(f.a * f.b2(th))} (numerical variance ${fmt(vr)})`;
+    R.point(th, bt, { color: C.orange });
+    R.tag(t0 + 0.02 * (t1 - t0), top, `θ = ${fmt(th)}:  b(θ) = ${fmt(bt)},  slope b'(θ) = ${fmt(s)}`, { baseline: 'top' });
+    mom.update([
+      { label: "b'(θ)", value: s, color: C.orange }, { label: 'mean', value: mean, color: C.base },
+      { label: "a·b''(θ)", value: f.a * f.b2(th), color: C.orange }, { label: 'variance', value: vr, color: C.base },
+    ]);
+    ui.readout.textContent = f.canon;
   }
   draw();
 }

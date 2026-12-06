@@ -6,7 +6,7 @@ export function mount(el, PR) {
     title: 'Σ is dense, Σ⁻¹ shows the dependency structure',
     caption: 'Left: covariance matrix Σ, right: precision matrix Λ = Σ⁻¹ (d = 8). Blue: positive, orange: negative ' +
       'entries, white: exactly zero; the darker, the larger the magnitude. Permuting the features reorders rows and ' +
-      'columns -- the first-order chain is then no longer visible as a band.',
+      'columns -- the first-order chain is then no longer visible as a band. The titles count the non-zero entries.',
   });
   const d = 8, opts = { width: 300, height: 300, xlim: [0, d], ylim: [0, d], equal: true, margin: 22 };
   const PS = new Plot(ui.stage, opts), PL = new Plot(ui.stage, opts);
@@ -42,12 +42,12 @@ export function mount(el, PR) {
     P.text(0, d + 0.02, title, { size: 12, baseline: 'bottom' });
   }
   function draw() {
-    heat(PS, S, 'Σ'); heat(PL, Lam, 'Λ = Σ⁻¹');
     const nz = (M) => M.flat().filter((v) => v !== 0).length;
     let band = true;
     for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) if (Math.abs(i - j) > 1 && Lam[i][j] !== 0) band = false;
-    ui.readout.textContent = `non-zero entries: Σ ${nz(S)}, Λ ${nz(Lam)} of ${d * d}  --  Λ ${band ? 'is' : 'is not'} tridiagonal` +
-      `  (feature order: ${perm.map((i) => i + 1).join(' ')})`;
+    heat(PS, S, `Σ: ${nz(S)} of ${d * d} non-zero`);
+    heat(PL, Lam, `Λ = Σ⁻¹: ${nz(Lam)} non-zero, ${band ? 'tridiagonal' : 'not tridiagonal'}`);
+    ui.readout.textContent = `feature order: ${perm.map((i) => i + 1).join(' ')}`;
   }
   update();
 }

@@ -7,7 +7,8 @@ export function mount(el, PR) {
     title: 'Every λ ≥ 0 gives a lower bound: g(λ) ≤ p* (non-convex example)',
     caption: 'Left: objective f₀ (blue) and constraint function f₁ (orange dashed), both not convex; feasible set f₁(x) ≤ 0 ' +
       'between the vertical lines; p* = smallest f₀ there (black dot). Black curve: L(x, λ) = f₀(x) + λ f₁(x) for the chosen λ, ' +
-      'its minimum over all x is g(λ) (orange dot). Right: g(λ) over λ (concave) and the best bound d* against p*.',
+      'its minimum over all x is g(λ) (orange dot). Right: g(λ) over λ (concave), the best bound d* against p*, and the ' +
+      'duality gap (red).',
   });
   const P = new Plot(ui.stage, { width: 340, height: 320, xlim: [-1, 1], ylim: [-1, 2.5], xlabel: 'x', ylabel: 'value' });
   const D = new Plot(ui.stage, { width: 340, height: 320, xlim: [0, 3], ylim: [-1, 0.8], xlabel: 'λ', ylabel: 'g(λ)' });
@@ -38,12 +39,16 @@ export function mount(el, PR) {
     P.point(xg, gv, { color: C.orange, r: 5, label: 'g(λ)' });
     D.clear().axes();
     D.line([[0, ps], [3, ps]], { color: C.base, width: 2 });
-    D.text(2.2, ps + 0.07, `p* = ${fmt(ps)}`, { color: C.base, size: 11 });
     D.line(lams.map((t, k) => [t, gs[k]]), { color: C.orange, width: 2.5 });
-    D.point(ld, ds, { color: C.black, r: 4, label: `d* = ${fmt(ds)}` });
+    D.line([[ld, ds], [ld, ps]], { color: C.red, width: 4 });   // the duality gap
+    D.line([[l, -1], [l, 0.8]], { color: C.gray, width: 1, dash: [3, 3] });
+    D.point(ld, ds, { color: C.black, r: 4 });
     D.point(l, gv, { color: C.orange, r: 5 });
-    ui.readout.textContent = `λ = ${fmt(l)}: g(λ) = ${fmt(gv)} (attained at x = ${fmt(xg)}) ≤ p* = ${fmt(ps)}.  ` +
-      `Best lower bound d* = ${fmt(ds)} at λ = ${fmt(ld)}: duality gap p* - d* = ${fmt(ps - ds)} > 0 (possible, the problem is not convex).`;
+    D.tag(2.95, ps + 0.04, `p* = ${fmt(ps)}`, { color: C.base, align: 'right', baseline: 'bottom', size: 10 });
+    D.tag(0.05, 0.77, `d* = ${fmt(ds)} at λ = ${fmt(ld)}`, { baseline: 'top', size: 10 });
+    D.tag(0.05, 0.63, `gap p* - d* = ${fmt(ps - ds)} > 0`, { baseline: 'top', size: 10, color: C.red, border: C.red });
+    D.tag(0.05, -0.95, `g(${fmt(l)}) = ${fmt(gv)} ≤ p*`, { baseline: 'bottom', color: C.orange, border: C.orange });
+    ui.readout.textContent = '';
   }
   draw();
 }

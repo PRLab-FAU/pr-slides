@@ -1,14 +1,18 @@
 // The SVD as rotate - scale - rotate (Geek Breaks "The SVD (1/4)", "(2/4)", "(3/4)"). Default: A of the slide,
 // [[1.5, 0.8], [0.5, 1.4]]: singular values 2.11 and 0.81, v_1 at 45.8 deg, u_1 at 39.8 deg, det A = 1.7.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, la, fmt } = PR;
+  const { C, Plot, layout, slider, select, button, la, fmt, bars, column } = PR;
   const ui = layout(el, {
     title: 'A = U D Vᵀ: what a matrix does to the unit circle',
     caption: 'Dashed: the unit circle; solid: its image after the selected stage. Same colour = same point before and ' +
       'after. Blue arrow: v₁, orange arrow: v₂ (and their images). Step through the stages to see Vᵀ rotate, D stretch ' +
-      'and U rotate.',
+      'and U rotate. Right: the singular values (how far D stretches) and |det A| = d₁₁·d₂₂, the factor by which ' +
+      'A scales areas; below: the angles of v₁ and u₁ (dashed: the unit circle).',
   });
   const plot = new Plot(ui.stage, { width: 380, height: 360, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const sb = bars(col, { width: 300, height: 190, ylabel: 'stretch factors' });
+  const ang = new Plot(col, { width: 300, height: 160, xlim: [-1.5, 1.5], ylim: [-1.2, 1.2], equal: true });
   const A = [[1.5, 0.8], [0.5, 1.4]];
   const s = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([i, j]) => slider(ui.controls, `a${i + 1}${j + 1}`, { min: -2, max: 2, step: 0.05, value: A[i][j] }, draw));
   const stage = select(ui.controls, 'stage', [['0', 'x'], ['1', 'Vᵀx (rotate)'], ['2', 'D Vᵀx (stretch)'], ['3', 'U D Vᵀx = A x (rotate)']], '3', draw);
@@ -42,9 +46,18 @@ export function mount(el, PR) {
     plot.arrow([0, 0], T(v1), { color: C.blue, label: k === 3 ? `${fmt(sv[0])} u₁` : k ? '' : 'v₁' });
     plot.arrow([0, 0], T(v2), { color: C.orange, label: k === 3 ? `${fmt(sv[1])} u₂` : k ? '' : 'v₂' });
     const det = la.det2(M), sym = Math.abs(M[0][1] - M[1][0]) < 1e-9 && M[0][0] + M[1][1] >= 0 && det >= 0;
-    ui.readout.textContent = `singular values d₁₁ = ${fmt(sv[0])}, d₂₂ = ${fmt(sv[1])};  v₁ at ${deg(v1)}, u₁ at ${deg(u1)};  ` +
-      `det A = ${fmt(det)} (|det A| = d₁₁·d₂₂ = ${fmt(sv[0] * sv[1])})` +
-      (sym ? '  --  symmetric positive semidefinite: U = V, the uⱼ are eigenvectors, the dⱼⱼ eigenvalues' : '');
+    sb.update([
+      { label: 'd₁₁', value: sv[0], color: C.blue }, { label: 'd₂₂', value: sv[1], color: C.orange },
+      { label: '|det A|', value: Math.abs(det), color: C.gray, sub: `det A = ${fmt(det)}` },
+    ]);
+    // angles of v_1 and u_1 on the unit circle
+    ang.clear();
+    ang.line(PR.linspace(0, 2 * Math.PI, 90).map((t) => [Math.cos(t), Math.sin(t)]), { color: C.lightgray, width: 1.5, dash: [4, 3] });
+    ang.line([[-1.1, 0], [1.1, 0]], { color: C.lightgray, width: 1 });
+    ang.arrow([0, 0], v1, { color: C.blue, width: 2 }); ang.arrow([0, 0], u1, { color: C.base, width: 2 });
+    ang.tag(ang.xlim[0] + 0.05, 1.2, `v₁ at ${deg(v1)}`, { baseline: 'top', color: C.blue });
+    ang.tag(ang.xlim[1] - 0.05, 1.2, `u₁ at ${deg(u1)}`, { align: 'right', baseline: 'top', color: C.base });
+    ui.readout.textContent = sym ? 'symmetric positive semidefinite: U = V, the dⱼⱼ are the eigenvalues' : '';
   }
   draw();
 }

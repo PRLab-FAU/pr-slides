@@ -1,14 +1,16 @@
 // k-nearest-neighbour classifier (programming exercise "Pattern Recognition Toolbox"): fit = store the samples,
 // predict = majority vote of the k closest training samples, evaluated for every pixel of the plot.
 export function mount(el, PR) {
-  const { C, CLASS, Plot, layout, slider, select, button, alpha, rng } = PR;
+  const { C, CLASS, Plot, layout, slider, select, button, alpha, rng, column, trace } = PR;
   const ui = layout(el, {
     title: 'k-nearest-neighbour classification: fit and predict',
     caption: 'fit(X, y) only stores the training samples. predict(X) is called for every pixel: it takes the k closest ' +
       'training samples and returns the majority class (ties: the closest one wins). Click to add a sample of the selected ' +
-      'class, drag samples to move them.',
+      'class, drag samples to move them. Red rings: samples that the others misclassify (leave-one-out). Right: the ' +
+      'leave-one-out error for every k; the dashed line marks the current k.',
   });
-  const plot = new Plot(ui.stage, { width: 460, height: 380, xlim: [-3, 3.5], ylim: [-2.2, 3.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const plot = new Plot(ui.stage, { width: 450, height: 380, xlim: [-3, 3.5], ylim: [-2.2, 3.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const looT = trace(column(ui.stage), { width: 300, height: 220, xlabel: 'k', ylabel: 'leave-one-out errors' });
   // the six training samples of the exercise (labels 0, 0, 2, 2, 5, 5 -> classes 0, 1, 2)
   const EX = [[-1.66, 0.73, 0], [-0.75, 1.21, 0], [-1.36, -0.85, 1], [0.67, -0.43, 1], [0.93, 1.0, 2], [1.91, 3.05, 2]];
   let X = EX.map((p) => [...p]);
@@ -26,8 +28,8 @@ export function mount(el, PR) {
     const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]), m = metric.get();
     return m === '1' ? dx + dy : m === 'inf' ? Math.max(dx, dy) : Math.hypot(dx, dy);
   }
-  function predict(x) {
-    const k = Math.min(ks.get(), X.length);
+  function predict(x, kk = ks.get()) {
+    const k = Math.min(kk, X.length);
     const nn = X.map((p) => [dist(x, p), p[2]]).sort((a, b) => a[0] - b[0]).slice(0, k);
     const votes = [0, 0, 0];
     for (const [, c] of nn) votes[c]++;
@@ -42,15 +44,19 @@ export function mount(el, PR) {
     plot.clear();
     if (X.length) plot.field((x, y) => alpha(CLASS[[0, 1, 2][predict([x, y])]], 0.22), 5);
     plot.axes();
-    for (const p of X) plot.point(p[0], p[1], { color: CLASS[p[2]], shape: ['o', 's', 'o'][p[2]], r: 6 });
-    // training error with leave-one-out
-    let loo = 0;
+    // leave-one-out: classify every sample with the others, for every k
+    const KS = [1, 3, 5, 7, 9, 11, 13, 15], wrong = KS.map(() => new Array(X.length).fill(false));
     for (let i = 0; i < X.length; i++) {
       const keep = X; X = X.filter((_, j) => j !== i);
-      if (X.length && predict(keep[i]) !== keep[i][2]) loo++;
+      if (X.length) KS.forEach((k, a) => { wrong[a][i] = predict(keep[i], k) !== keep[i][2]; });
       X = keep;
     }
-    ui.readout.textContent = `${X.length} training samples, k = ${Math.min(ks.get(), X.length)};  leave-one-out errors: ${loo} of ${X.length}`;
+    const cur = KS.indexOf(ks.get()), errs = wrong.map((w) => w.filter(Boolean).length);
+    X.forEach((p, i) => plot.point(p[0], p[1], { color: CLASS[p[2]], shape: ['o', 's', 'o'][p[2]], r: 6, ring: wrong[cur][i] ? C.red : null }));
+    const top = Math.ceil(Math.max(3, ...errs) * 1.6);
+    looT.update([{ points: KS.map((k, a) => [k, errs[a]]), color: C.red }], { xlim: [1, 15], ylim: [0, top], mark: ks.get() });
+    looT.plot.tag(15, top, `k = ${Math.min(ks.get(), X.length)}: ${errs[cur]} of ${X.length} wrong`, { align: 'right', baseline: 'top', size: 11 });
+    ui.readout.textContent = `${X.length} training samples`;
   }
   plot.onClick((x, y) => { X.push([x, y, +cls.get()]); redrag(); draw(); });
   redrag(); draw();

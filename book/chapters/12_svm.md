@@ -28,8 +28,8 @@ hyperplane and, in most cases, better generalization. If the classes are not sep
 **Try this:**
 
 1. Press *Perceptron run* a few times: every gray line separates the data, but each run gives another one.
-2. Compare the closest-sample distance of a perceptron line with the maximum margin in the readout -- the SVM line keeps the
-   largest possible distance.
+2. Compare the closest-sample distance of the perceptron lines with the maximum margin in the bar chart -- the SVM bar is
+   always the highest: the SVM line keeps the largest possible distance.
 3. Drag an orange dot below the blue squares: no separating line exists any more, the perceptron never stops and the hard
    margin has no solution.
 
@@ -156,7 +156,7 @@ called \(C\)) trades street width against violations. Toy data with \(\mu=1\): \
 
 **Try this:**
 
-1. Compare the readout at \(\mu=1\) with the slide: the four slacks sum to 4.0, an upper bound on the 2 training errors.
+1. Compare the slack bars at \(\mu=1\) with the slide: the four slacks sum to 4.0, an upper bound on the 2 training errors.
 2. Increase \(\mu\) to 100: violations get expensive, the street becomes narrow. Decrease it to 0.03: a very wide street
    with many violations.
 3. Drag the misclassified orange dot at \((1.5,1.6)^T\) up into the orange class: the problem becomes almost separable and the slacks

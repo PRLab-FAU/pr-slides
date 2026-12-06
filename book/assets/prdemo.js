@@ -243,8 +243,15 @@ export class Plot {
   // axes with ticks; opts {grid, xticks, yticks, origin} (origin: draw axes through 0)
   axes({ grid = true, origin = false, xticks = null, yticks = null } = {}) {
     const c = this.ctx, [x0, x1] = this.xlim, [y0, y1] = this.ylim;
-    const ticks = (a, b) => { const span = b - a, step = Math.pow(10, Math.floor(Math.log10(span / 5))); const mult = span / step > 25 ? 5 : span / step > 10 ? 2 : 1; const s = step * mult; const out = []; for (let t = Math.ceil(a / s) * s; t <= b + 1e-9; t += s) out.push(+t.toFixed(10)); return out; };
-    const xt = xticks || ticks(x0, x1), yt = yticks || ticks(y0, y1);
+    // tick step 1, 2 or 5 x 10^n, chosen so that labels are at least minPx pixels apart (small plots get fewer ticks)
+    const ticks = (a, b, px, minPx) => {
+      const span = b - a; if (!(span > 0)) return [];
+      const maxN = Math.max(2, Math.floor(px / minPx));
+      let s = Math.pow(10, Math.floor(Math.log10(span / maxN)));
+      for (const m of [1, 2, 5, 10]) { if (span / (s * m) <= maxN) { s *= m; break; } }
+      const out = []; for (let t = Math.ceil(a / s - 1e-9) * s; t <= b + 1e-9; t += s) out.push(+t.toFixed(10)); return out;
+    };
+    const xt = xticks || ticks(x0, x1, this.W - 2 * this.m, 48), yt = yticks || ticks(y0, y1, this.H - 2 * this.m, 24);
     c.save(); c.font = '11px sans-serif'; c.fillStyle = C.gray; c.strokeStyle = '#eee'; c.lineWidth = 1;
     if (grid) { for (const t of xt) { c.beginPath(); c.moveTo(this.X(t), this.Y(y0)); c.lineTo(this.X(t), this.Y(y1)); c.stroke(); } for (const t of yt) { c.beginPath(); c.moveTo(this.X(x0), this.Y(t)); c.lineTo(this.X(x1), this.Y(t)); c.stroke(); } }
     c.strokeStyle = '#999';
@@ -330,6 +337,17 @@ export class Plot {
   text(x, y, s, { color = C.black, size = 12, align = 'left', baseline = 'middle' } = {}) {
     const c = this.ctx; c.save(); c.fillStyle = color; c.font = `${size}px sans-serif`; c.textAlign = align; c.textBaseline = baseline; c.fillText(s, this.X(x), this.Y(y)); c.restore(); return this;
   }
+  // a short label on a white box at (x, y), e.g. a value next to the object it belongs to
+  tag(x, y, s, { color = C.black, size = 11, align = 'left', baseline = 'middle', bg = 'rgba(255,255,255,0.85)', border = null } = {}) {
+    const c = this.ctx; c.save(); c.font = `${size}px sans-serif`;
+    const w = c.measureText(s).width + 6, hh = size + 4, X = this.X(x), Y = this.Y(y);
+    const x0 = align === 'center' ? X - w / 2 : align === 'right' ? X - w : X;
+    const y0 = baseline === 'top' ? Y : baseline === 'bottom' ? Y - hh : Y - hh / 2;
+    c.fillStyle = bg; c.fillRect(x0, y0, w, hh);
+    if (border) { c.strokeStyle = border; c.lineWidth = 1; c.strokeRect(x0 + .5, y0 + .5, w - 1, hh - 1); }
+    c.fillStyle = color; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(s, x0 + 3, y0 + hh / 2);
+    c.restore(); return this;
+  }
   // ellipse {x : (x-mu)^T S^-1 (x-mu) = k^2} for a 2x2 covariance S
   ellipse(mu, S, k = 1, opts = {}) {
     const { values, vectors } = la.eigSym(S), pts = [];
@@ -374,4 +392,72 @@ export function legend(parent, items) {
   }
   parent.append(el);
   return el;
+}
+
+// ---------------------------------------------------------------- live charts for the result of a demo
+// bars(parent, {width, height, ylabel, ymax, format}) -> {update(items), plot}
+//   items: [{label, value, color}] or stacked [{label, parts: [[value, color], ...]}]; optional sub (2nd label line),
+//   highlight (bold value). The axis grows with the largest value unless ymax is given.
+export function bars(parent, { width = 300, height = 170, ylabel = '', ymax = null, format = (v) => fmt(v, 3) } = {}) {
+  const plot = new Plot(parent, { width, height, xlim: [0, 1], ylim: [0, 1], ylabel, margin: 34 });
+  function update(items) {
+    const tot = items.map((it) => (it.parts ? it.parts.reduce((a, [v]) => a + v, 0) : it.value));
+    const mx = Math.max(0, ...tot), mn = Math.min(0, ...tot);
+    const hi = ymax ?? (mx > 0 ? mx * 1.25 : mn < 0 ? 0 : 1), lo = mn * 1.25;   // negative values grow downward; all zero: 0..1
+    plot.setLimits([0, items.length], [lo, hi]);
+    plot.clear().axes({ xticks: [] });
+    if (lo < 0) plot.line([[0, 0], [items.length, 0]], { color: C.gray, width: 1 });
+    const px = (hi - lo) / (plot.H - 2 * plot.m);   // data units per pixel
+    items.forEach((it, i) => {
+      let y = 0;
+      for (const [v, col] of it.parts || [[it.value, it.color || C.base]]) {
+        const v1 = v >= 0 ? Math.min(v, hi - y) : Math.max(v, lo - y);
+        plot.line([[i + 0.18, y], [i + 0.18, y + v1], [i + 0.82, y + v1], [i + 0.82, y]], { color: col, width: 1, fill: alpha(col, 0.75) });
+        y += v1;
+      }
+      const neg = tot[i] < 0;
+      plot.text(i + 0.5, neg ? y - 3 * px : Math.min(y, hi - 14 * px) + 3 * px, format(tot[i]),
+        { align: 'center', baseline: neg ? 'top' : 'bottom', size: it.highlight ? 13 : 12, color: it.highlight ? C.darkgreen : C.black });
+      plot.text(i + 0.5, lo - 3 * px, it.label, { align: 'center', baseline: 'top', size: 10, color: C.gray });
+      if (it.sub) plot.text(i + 0.5, lo - 15 * px, it.sub, { align: 'center', baseline: 'top', size: 9, color: C.gray });
+    });
+  }
+  return { update, plot };
+}
+
+// trace(parent, {width, height, xlabel, ylabel, log}) -> {update(series, opts), plot}
+//   series: [{values: [y0, y1, ...] or points [[x, y], ...], color, label}]; opts {mark: x (vertical marker),
+//   xlim, ylim}. For values over iterations, steps, a parameter, ... (log: logarithmic y axis, values must be > 0)
+export function trace(parent, { width = 300, height = 170, xlabel = '', ylabel = '', log = false } = {}) {
+  const plot = new Plot(parent, { width, height, xlim: [0, 1], ylim: [0, 1], xlabel, ylabel, margin: 34 });
+  function update(series, { mark = null, xlim = null, ylim = null } = {}) {
+    const pts = series.map((s) => (s.values ? s.values.map((v, i) => [i, v]) : s.points).filter((p) => isFinite(p[1]) && (!log || p[1] > 0)));
+    const all = pts.flat();
+    const tr = (v) => (log ? Math.log10(v) : v);
+    let x0 = Math.min(0, ...all.map((p) => p[0])), x1 = Math.max(1, ...all.map((p) => p[0]));
+    let y0 = Math.min(...all.map((p) => tr(p[1]))), y1 = Math.max(...all.map((p) => tr(p[1])));
+    if (!all.length) { y0 = 0; y1 = 1; }
+    if (!log) y0 = Math.min(0, y0);
+    if (y1 - y0 < 1e-9) { y1 += 0.5; y0 -= 0.5; }
+    const pad = (y1 - y0) * 0.12;
+    plot.setLimits(xlim || [x0, x1], ylim || [y0 - (log ? pad : 0), y1 + pad]);
+    plot.clear().axes();
+    if (log) plot.text(plot.xlim[0], plot.ylim[1], ' (log₁₀)', { size: 9, color: C.gray, baseline: 'top' });
+    series.forEach((s, k) => {
+      const p = pts[k].map(([x, y]) => [x, tr(y)]);
+      plot.line(p, { color: s.color || C.base, width: 2.2, dash: s.dash || null });
+      if (p.length) plot.point(p[p.length - 1][0], p[p.length - 1][1], { color: s.color || C.base, r: 3.5 });
+      if (s.label && p.length) plot.tag(p[p.length - 1][0], p[p.length - 1][1], s.label, { color: s.color || C.base, size: 10, align: 'right', baseline: 'bottom' });
+    });
+    if (mark !== null) plot.line([[mark, plot.ylim[0]], [mark, plot.ylim[1]]], { color: C.black, width: 1, dash: [3, 3] });
+  }
+  return { update, plot };
+}
+
+// a column of plots beside the main plot: col = column(ui.stage); new Plot(col, ...) or bars(col, ...)
+export function column(parent, gap = '.6rem') {
+  const col = h('div', { class: 'pr-col' });
+  col.style.display = 'flex'; col.style.flexDirection = 'column'; col.style.gap = gap;
+  parent.append(col);
+  return col;
 }

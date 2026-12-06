@@ -2,18 +2,22 @@
 // by x = A s. With A known, unmixing is solving a linear system; ICA recovers the sources blindly from x alone --
 // up to order, sign and scale.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, la, fmt } = PR;
+  const { C, Plot, layout, slider, select, la, fmt, alpha, column } = PR;
   const ui = layout(el, {
     title: 'Two sources, two microphones: x = A s',
     caption: 'Top: the sources (blue: a sine "voice", orange: a sawtooth "piano"). Middle: the two microphone signals ' +
       'x₁ (blue) and x₂ (orange). Bottom: the reconstruction -- either with the known A⁻¹ or blindly by ICA (whitening + ' +
-      'FastICA with the kurtosis), which only sees x. Move the mixing weights a_ij.',
+      'FastICA with the kurtosis), which only sees x. Right: the overall matrix W A from the sources to the reconstruction ' +
+      '(dark = |entry| near 1): one entry per row ≈ ±1, the other ≈ 0 means the sources are back, possibly swapped and with ' +
+      'flipped sign. Move the mixing weights a_ij.',
   });
   const N = 300, t = Array.from({ length: N }, (_, i) => i / (N - 1));
   const std = (v) => { const m = v.reduce((s, a) => s + a, 0) / v.length; const sd = Math.sqrt(v.reduce((s, a) => s + (a - m) ** 2, 0) / v.length); return v.map((a) => (a - m) / sd); };
   const S = [std(t.map((u) => Math.sin(2 * Math.PI * 4.3 * u))), std(t.map((u) => 2 * ((7.1 * u + 0.3) % 1) - 1))];
   const opts = { width: 460, height: 120, xlim: [0, 1], ylim: [-3.6, 3.6], margin: 24 };
-  const P = [new Plot(ui.stage, opts), new Plot(ui.stage, { ...opts, ylim: [-6, 6] }), new Plot(ui.stage, opts)];
+  const left = column(ui.stage), right = column(ui.stage);
+  const P = [new Plot(left, opts), new Plot(left, { ...opts, ylim: [-6, 6] }), new Plot(left, opts)];
+  const MP = new Plot(right, { width: 260, height: 240, xlim: [0, 2], ylim: [0, 2], margin: 30 });
   const a = [['a₁₁', 1], ['a₁₂', 0.8], ['a₂₁', 0.7], ['a₂₂', 1]].map(([l, v]) => slider(ui.controls, l, { min: -2, max: 2, step: 0.05, value: v }, draw));
   const mode = select(ui.controls, 'reconstruct with', [['ica', 'ICA (blind)'], ['inv', 'known A⁻¹']], 'ica', draw); mode.set('ica');
 
@@ -51,13 +55,18 @@ export function mount(el, PR) {
     lines(P[1], X, 'microphones x₁(t), x₂(t)');
     if (Y) lines(P[2], Y.map((r) => r.map((v) => Math.max(-3.5, Math.min(3.5, v)))), mode.get() === 'inv' ? 'A⁻¹ x' : 'ICA estimate ŝ = W x');
     else { P[2].clear().axes({ grid: false, yticks: [] }); P[2].text(0.5, 0, 'A is singular: both microphones record the same mixture', { align: 'center', color: C.red }); }
-    let txt = `det A = ${fmt(det)}`;
+    // the matrix W A as a 2 x 2 grid of shaded cells
+    MP.clear();
+    MP.text(1, 2.08, 'W A  (rows: ŝ₁, ŝ₂; columns: s₁, s₂)', { align: 'center', baseline: 'bottom', size: 11 });
     if (W) {
       const WA = la.matmul(W, A);
-      txt += `   W A = [[${fmt(WA[0][0], 2)}, ${fmt(WA[0][1], 2)}], [${fmt(WA[1][0], 2)}, ${fmt(WA[1][1], 2)}]]`;
-      if (mode.get() === 'ica') txt += '  -- one entry per row ≈ ±1, the other ≈ 0: the sources are back, but possibly swapped and with flipped sign';
-    }
-    ui.readout.textContent = txt;
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+        const v = WA[i][j], m = Math.min(1, Math.abs(v)), x0 = j, y0 = 1 - i;
+        MP.line([[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1]], { color: C.gray, width: 1, fill: alpha(C.blue, 0.05 + 0.8 * m) });
+        MP.text(x0 + 0.5, y0 + 0.5, fmt(v, 2), { align: 'center', size: 16, color: m > 0.5 ? '#fff' : C.black });
+      }
+    } else MP.text(1, 1, 'A is singular', { align: 'center', color: C.red });
+    ui.readout.textContent = `det A = ${fmt(det)}`;
   }
   draw();
 }

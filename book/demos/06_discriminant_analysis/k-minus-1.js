@@ -2,15 +2,18 @@
 // (K-1)-dimensional subspace; Geek Break "Lift, then compress (2/2)": Pythagoras). Sphered space R^3 with the three
 // centroids of the slide: mu'_1 = (0.4, 0.3, 1.0), mu'_2 = (2.8, 0.5, 1.6), mu'_3 = (1.2, 2.6, 1.3).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, la, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, la, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Three centroids in ℝ³ span a plane -- only the projection onto it decides',
     caption: 'Left: the plane through the three transformed class means (coordinates in that plane), shaded by the ' +
       'nearest mean; drag the projection of x′ (red). Right: side view, the plane seen edge-on; the slider moves x′ ' +
-      'perpendicular to the plane. The decision never changes with the height h.',
+      'perpendicular to the plane. Bottom right: the squared distances ‖x′ − μ′ⱼ‖² in ℝ³ = distance in the plane ' +
+      '(class colour) + h² (gray), the same h² for every class. The decision never changes with the height h.',
   });
-  const P = new Plot(ui.stage, { width: 340, height: 320, xlim: [-2.5, 2.5], ylim: [-2.3, 2.3], equal: true, xlabel: 'e₁', ylabel: 'e₂' });
-  const S = new Plot(ui.stage, { width: 280, height: 320, xlim: [-2.5, 2.5], ylim: [-3.2, 3.2], equal: true, xlabel: 'e₁', ylabel: 'h (normal)' });
+  const P = new Plot(ui.stage, { width: 400, height: 380, xlim: [-2.5, 2.5], ylim: [-2.3, 2.3], equal: true, xlabel: 'e₁', ylabel: 'e₂' });
+  const col = column(ui.stage);
+  const S = new Plot(col, { width: 300, height: 180, xlim: [-3.4, 3.4], ylim: [-3.2, 3.2], xlabel: 'e₁', ylabel: 'h (normal)' });
+  const db = bars(col, { width: 300, height: 190, ylabel: '‖x′ − μ′ⱼ‖² in ℝ³' });
   const h = slider(ui.controls, 'height h above the plane', { min: -3, max: 3, step: 0.05, value: 1.2 }, draw);
   const MU = [[0.4, 0.3, 1.0], [2.8, 0.5, 1.6], [1.2, 2.6, 1.3]];
   const c = [0, 1, 2].map((i) => (MU[0][i] + MU[1][i] + MU[2][i]) / 3);
@@ -40,10 +43,10 @@ export function mount(el, PR) {
     S.point(uv[0], H, { color: C.black, r: 5, label: 'x′' });
     const d3 = MU.map((m) => la.dot(la.sub(x3, m), la.sub(x3, m)));
     const d2 = pl.map((q) => (uv[0] - q[0]) ** 2 + (uv[1] - q[1]) ** 2);
-    const am = (v) => v.indexOf(Math.min(...v)) + 1;
-    ui.readout.innerHTML = `x′ = (${x3.map((v) => fmt(v)).join(', ')})<br>` +
-      `‖x′ − μ′ⱼ‖² in ℝ³: ${d3.map((v) => fmt(v)).join(' / ')} → class ${am(d3)}<br>` +
-      `in the plane: ${d2.map((v) => fmt(v)).join(' / ')} → class ${am(d2)}  (difference h² = ${fmt(H * H)} for every class)`;
+    const win = d3.indexOf(Math.min(...d3));
+    db.plot.ylabel = `‖x′ − μ′ⱼ‖² in ℝ³  (gray: h² = ${fmt(H * H)})`;
+    db.update(d2.map((v, k) => ({ label: `μ′${'₁₂₃'[k]}`, parts: [[v, PR.CLASS[k]], [H * H, C.lightgray]], highlight: k === win, sub: k === win ? 'nearest' : '' })));
+    ui.readout.textContent = `x′ = (${x3.map((v) => fmt(v)).join(', ')}) in ℝ³ → class ${win + 1}`;
   }
   draw();
 }

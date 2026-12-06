@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'Which unit-variance density is the most random?',
     caption: 'Left: the density (blue) and the standard normal (dashed). Right: differential entropy H over the shape β; ' +
       'the Gaussian (β = 2) sits on top, the gray line H(y_Gauss) = ½ log(2πe) is the ceiling. Negentropy J = H(y_Gauss) − H(y) ≥ 0 ' +
-      'is the gap. β < 2: supergaussian (spiky, heavy tails, kurt > 0), β > 2: subgaussian (flat, kurt < 0).',
+      'is the gap (orange). β < 2: supergaussian (spiky, heavy tails, kurt > 0), β > 2: subgaussian (flat, kurt < 0).',
   });
   const P = new Plot(ui.stage, { width: 340, height: 280, xlim: [-4, 4], ylim: [0, 0.9], xlabel: 'y', ylabel: 'p(y)' });
   const E = new Plot(ui.stage, { width: 340, height: 280, xlim: [-0.35, 1.45], ylim: [0.9, 1.5], xlabel: 'shape β (log scale)', ylabel: 'H' });
@@ -47,15 +47,19 @@ export function mount(el, PR) {
     for (const t of [0.5, 1, 2, 5, 10, 20]) E.text(Math.log10(t), 0.9, String(t), { size: 10, align: 'center', baseline: 'top', color: C.gray });
     E.text(1.42, 0.9, '∞', { size: 10, align: 'center', baseline: 'top', color: C.gray });
     E.line([[-0.35, HG], [1.45, HG]], { color: C.gray, width: 1.5 });
-    E.text(-0.3, HG + 0.025, 'Gaussian ceiling ½ log(2πe)', { size: 10, color: C.gray });
+    E.text(1.43, HG + 0.04, `Gaussian ceiling ½ log(2πe) = ${fmt(HG, 4)}`, { size: 10, color: C.gray, align: 'right' });
     E.line(curve, { color: C.base, width: 2.5 });
     E.point(1.42, Math.log(2 * Math.sqrt(3)), { color: C.base, r: 3 });
     const x = b === Infinity ? 1.42 : Math.log10(b);
     E.line([[x, f.H], [x, HG]], { color: C.orange, width: 3 });
     E.point(x, f.H, { color: C.orange, shape: 's' });
     const J = HG - f.H, Jg = (EG(f.pdf) - EGnu) ** 2;
-    ui.readout.textContent = `β = ${b === Infinity ? '∞' : fmt(b)}:  H = ${fmt(f.H, 4)},  H(y_Gauss) = ${fmt(HG, 4)},  negentropy J = ${fmt(Math.max(J, 0), 3)},  ` +
-      `kurt = ${fmt(f.kurt, 3)}  --  log-cosh approximation (E{G(y)} − E{G(ν)})² = ${fmt(Jg, 2)} (a robust stand-in for J, up to a constant factor)`;
+    // values next to the objects: H and J at the orange gap, the kurtosis in the density plot
+    const lft = x > 0.6;
+    E.tag(x + (lft ? -0.04 : 0.04), (f.H + HG) / 2, `J = ${fmt(Math.max(J, 0), 3)}`, { align: lft ? 'right' : 'left', color: C.orange, size: 11 });
+    E.tag(x + (lft ? -0.04 : 0.04), f.H - 0.015, `H = ${fmt(f.H, 4)}`, { align: lft ? 'right' : 'left', baseline: 'top', size: 10 });
+    P.tag(3.9, 0.88, `kurt = ${fmt(f.kurt, 3)} (${f.kurt > 0.01 ? 'super' : f.kurt < -0.01 ? 'sub' : ''}gaussian)`, { align: 'right', baseline: 'top', size: 10, color: C.base });
+    ui.readout.textContent = `log-cosh stand-in for J: (E{G(y)} − E{G(ν)})² = ${fmt(Jg, 2)} (up to a factor)`;
   }
   draw();
 }

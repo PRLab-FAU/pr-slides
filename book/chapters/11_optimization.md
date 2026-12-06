@@ -213,7 +213,7 @@ What "unit" means depends on the norm, and so does the direction:
 
 1. With \(L_1\), drag \(-\nabla f\) around the circle: \(\Delta\boldsymbol x\) jumps between the four corners. The path on the
    right is the axis-parallel staircase of the slide *Coordinate Descent in Pictures*.
-2. Compare the step counts in the readout: the axes are not the eigen-directions of \(\mathbf Q\), so \(L_1\) and \(L_2\)
+2. Compare the step counts in the bar chart: the axes are not the eigen-directions of \(\mathbf Q\), so \(L_1\) and \(L_2\)
    both need many steps.
 3. Choose \(L_{\mathbf P}\) with \(\mathbf P\) = Hessian: the ellipse fits the level sets and one step reaches the minimum.
 

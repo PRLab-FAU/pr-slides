@@ -6,7 +6,8 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'Estimating priors with EM',
     caption: 'Left: m = 300 samples drawn from three known 2-D Gaussians (ellipses) with the true priors; gray when the labels ' +
-      'are hidden. Right: the prior estimates p̂_k⁽ⁱ⁾ over the iterations (solid) and the true priors (dashed). ' +
+      'are hidden. Right: the prior estimates p̂_k⁽ⁱ⁾ over the iterations (solid), the true priors (dashed) and the label ' +
+      'frequencies of this sample (dotted, numbers at the right). ' +
       'Step / Run iterate the fixed-point formula; try a different start.',
   });
   const plot = new Plot(ui.stage, { width: 340, height: 340, xlim: [-4, 4.5], ylim: [-3.5, 4.5], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
@@ -47,15 +48,20 @@ export function mount(el, PR) {
     MU.forEach((m, k) => plot.ellipse(m, SIG[k], 2, { color: CLASS[k], width: 2 }));
     hp.setLimits([0, Math.max(20, hist.length - 1)], [0, 1]);
     hp.clear(); hp.axes();
-    const pi = truth();
-    for (let k = 0; k < 3; k++) {
-      hp.line([[0, pi[k]], [Math.max(20, hist.length - 1), pi[k]]], { color: CLASS[k], width: 1.5, dash: [6, 4] });
-      hp.line(hist.map((p, i) => [i, p[k]]), { color: CLASS[k], width: 2.5 });
-      hist.forEach((p, i) => hp.point(i, p[k], { color: CLASS[k], r: 2.5 }));
-    }
+    const pi = truth(), xe = Math.max(20, hist.length - 1);
     const freq = [0, 1, 2].map((k) => Y.filter((y) => y === k).length / Y.length), p = hist[hist.length - 1];
-    ui.readout.textContent = `i = ${hist.length - 1}:  p̂ = (${p.map((v) => v.toFixed(3)).join(', ')});  true priors (${pi.map((v) => v.toFixed(2)).join(', ')}), ` +
-      `label frequencies in this sample (${freq.map((v) => v.toFixed(3)).join(', ')})`;
+    for (let k = 0; k < 3; k++) {
+      hp.line([[0, pi[k]], [xe, pi[k]]], { color: CLASS[k], width: 1.5, dash: [6, 4] });
+      hp.line([[0, freq[k]], [xe, freq[k]]], { color: CLASS[k], width: 1, dash: [1, 3] });
+      hp.line(hist.map((q, i) => [i, q[k]]), { color: CLASS[k], width: 2.5 });
+      hist.forEach((q, i) => hp.point(i, q[k], { color: CLASS[k], r: 2.5 }));
+    }
+    // values at the right edge, spread apart so that the tags do not overlap
+    const ys = p.map((v, k) => [v, k]).sort((u, v) => u[0] - v[0]);
+    let last = -1;
+    ys.forEach(([v, k]) => { const y = Math.max(v, last + 0.07); last = y; hp.tag(xe, y, `p̂${'₁₂₃'[k]} = ${p[k].toFixed(3)} (freq. ${freq[k].toFixed(3)})`, { align: 'right', baseline: 'bottom', size: 10, color: CLASS[k] }); });
+    hp.tag(0.3, 0.98, `i = ${hist.length - 1}`, { baseline: 'top', size: 11 });
+    ui.readout.textContent = `true priors (${pi.map((v) => v.toFixed(2)).join(', ')})`;
   }
   newSample();
 }

@@ -2,13 +2,16 @@
 // p(y) p(x|y) per class, get the posterior p(y=2|x) by Bayes' rule. Defaults as on the slide: mu = -1 / +1,
 // sigma = 0.8, equal priors -> boundary x = 0, posterior = sigmoid(3.125 x).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt, gaussPdf } = PR;
+  const { C, Plot, layout, slider, fmt, gaussPdf, column } = PR;
   const ui = layout(el, {
     title: 'From class densities to the posterior (Bayes\' rule)',
     caption: 'Blue: p(y=1) p(x|y=1), orange: p(y=2) p(x|y=2) (Gaussians). Gray dashed: the posterior p(y=2|x) = ' +
-      'p(y=2) p(x|y=2) / Σ_y p(y) p(x|y). Black: decision boundary where the posterior is 50 %. Drag the class means.',
+      'p(y=2) p(x|y=2) / Σ_y p(y) p(x|y). Black: decision boundary where the posterior is 50 %. Drag the class means. ' +
+      'Right: the log-odds log p(y=2|x)/p(y=1|x) -- a straight line (logistic regression) for equal variances, a ' +
+      'parabola otherwise; the boundaries are its zeros.',
   });
   const plot = new Plot(ui.stage, { width: 460, height: 300, xlim: [-4, 4], ylim: [0, 1.05], xlabel: 'x' });
+  const lo = new Plot(column(ui.stage), { width: 300, height: 300, xlim: [-4, 4], ylim: [-10, 10], xlabel: 'x', ylabel: 'log-odds' });
   let mu = [-1, 1];
   const s1 = slider(ui.controls, 'σ₁', { min: 0.3, max: 2, step: 0.05, value: 0.8 }, draw);
   const s2 = slider(ui.controls, 'σ₂', { min: 0.3, max: 2, step: 0.05, value: 0.8 }, draw);
@@ -31,12 +34,24 @@ export function mount(el, PR) {
     bd.forEach((b) => { plot.line([[b, 0], [b, plot.ylim[1]]], { color: C.black, width: 2 }); plot.point(b, 0.5, { color: C.black, r: 3 }); });
     plot.point(mu[0], 0.02, { color: C.base, label: 'μ₁' });
     plot.point(mu[1], 0.02, { color: C.orange, shape: 's', label: 'μ₂' });
-    let txt = `boundary at x = ${bd.length ? bd.map((b) => fmt(b)).join(' and ') : '(none in view)'}`;
+    bd.forEach((b, i) => {                       // tag beside each boundary, kept inside the plot
+      const left = i === 0 ? b > -2.4 : b > 2.4;
+      plot.tag(b + (left ? -0.08 : 0.08), plot.ylim[1] * 0.97, `x = ${fmt(b)}`, { align: left ? 'right' : 'left', baseline: 'top' });
+    });
+    // log-odds, clipped to the plot
+    lo.clear(); lo.axes();
+    lo.line([[-4, 0], [4, 0]], { color: C.gray, width: 1 });
+    lo.fn((x) => Math.max(-10, Math.min(10, g(x))), { color: C.black, width: 2.5 });
+    bd.forEach((b) => lo.point(b, 0, { color: C.black, r: 4 }));
+    // put the label into a corner that the curve does not pass through
+    const [cx, cy] = [[-4, 10], [4, 10], [-4, -10], [4, -10]].find(([x, y]) => (y > 0 ? g(x) < 3 : g(x) > -3)) || [-4, 10];
+    const at = { align: cx < 0 ? 'left' : 'right', baseline: cy > 0 ? 'top' : 'bottom' }, dy = cy > 0 ? -1.8 : 1.8;
     if (Math.abs(sd[0] - sd[1]) < 1e-9) {
       const w = (mu[1] - mu[0]) / sd[0] ** 2, b0 = (mu[0] ** 2 - mu[1] ** 2) / (2 * sd[0] ** 2) + Math.log(p[1] / p[0]);
-      txt += `  --  equal variances: p(y=2|x) = sigmoid(${fmt(w)} x ${b0 < 0 ? '−' : '+'} ${fmt(Math.abs(b0))}), a logistic regression`;
-    } else txt += '  --  different variances: the log-odds are quadratic in x';
-    ui.readout.textContent = txt;
+      lo.tag(cx, cy, `linear: ${fmt(w, 4)} x ${b0 < 0 ? '−' : '+'} ${fmt(Math.abs(b0))}`, { ...at, size: 12 });
+      lo.tag(cx, cy + dy, 'p(y=2|x) = sigmoid(log-odds)', { ...at, size: 10, color: C.gray });
+    } else lo.tag(cx, cy, 'quadratic in x', { ...at, size: 12 });
+    ui.readout.textContent = bd.length ? '' : 'no boundary in view';
   }
   draw();
 }

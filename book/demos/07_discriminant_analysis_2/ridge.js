@@ -1,15 +1,22 @@
 // Ridge regression (slides "Ridge Regression (cont.)", Geek Breaks "Adding λ to the diagonal (1/5)-(5/5)"):
 // two thermometers x₂ ≈ x₁, truth θ = (1, 1); 40 data sets; θ_ridge = (XᵀX + λI)⁻¹Xᵀy.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, rng, la, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, rng, la, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Adding λ to the diagonal: two features, one signal',
     caption: 'Left: estimates of 40 repeated data sets (m = 20, x₂ = x₁ + small noise, y = x₁ + x₂ + noise): orange squares least ' +
       'squares, blue dots ridge, green +: the truth (1, 1); gray dashed: θ₁ + θ₂ = 2. Ellipses: contour lines of the ridge objective ' +
-      'of the first data set. Right: the eigenvalues d_j² of XᵀX, lifted by λ, and the shrinkage factors f_j = d_j² / (d_j² + λ).',
+      'of the first data set. Upper right: the shrinkage factors f_j = d_j² / (d_j² + λ) of the eigen-directions v₁ ≈ (1, 1), v₂ ≈ (1, −1) ' +
+      '(below: d_j² of XᵀX, lifted by λ). Lower right: how much the 40 estimates scatter along (1, −1), least squares vs. ridge.',
   });
   const L = new Plot(ui.stage, { width: 360, height: 340, xlim: [-2.5, 4.5], ylim: [-2.5, 4.5], equal: true, xlabel: 'θ₁', ylabel: 'θ₂' });
-  const R = new Plot(ui.stage, { width: 280, height: 340, xlim: [0, 3], ylim: [0, 1.1], ylabel: 'f_j' });
+  const col = column(ui.stage);
+  const R = bars(col, { width: 300, height: 210, ylabel: 'shrinkage factor f_j', ymax: 1.25, format: (v) => fmt(v, 2) });
+  const SP = bars(col, { width: 300, height: 145, ylabel: 'spread along (1, −1)' });
+  // about four y ticks in the small chart
+  const nice = ([a, b], n = 4) => { const raw = (b - a) / n, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map((q) => q * p).find((v) => v >= raw); const out = []; for (let t = Math.ceil(a / st) * st; t <= b + 1e-9; t += st) out.push(+t.toFixed(10)); return out; };
+  const spax = SP.plot.axes.bind(SP.plot);
+  SP.plot.axes = (o = {}) => spax({ ...o, yticks: nice(SP.plot.ylim) });
   const lam = slider(ui.controls, 'λ', { min: 0, max: 10, step: 0.05, value: 1 }, draw);
   const noise = slider(ui.controls, 'thermometer noise', { min: 0.02, max: 1, step: 0.01, value: 0.1 }, () => { make(); draw(); });
   let sets = [];
@@ -39,15 +46,9 @@ export function mount(el, PR) {
     // spread of the estimates along (1,-1)/√2
     const sdAlong = (T) => { const v = T.map((t) => (t[0] - t[1]) / Math.SQRT2), m = v.reduce((s, x) => s + x, 0) / v.length; return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length); };
     const { values: d2 } = la.eigSym(s0.XtX), f = d2.map((v) => v / (v + l));
-    R.clear(); R.axes({ xticks: [], grid: false });
-    f.forEach((v, j) => {
-      const x0 = 0.4 + j * 1.3;
-      R.line([[x0, 0], [x0 + 0.9, 0], [x0 + 0.9, v], [x0, v]], { fill: alpha(j ? C.orange : C.base, .6), color: j ? C.orange : C.base, width: 1 });
-      R.text(x0 + 0.45, Math.min(v, 0.95) + 0.06, `f${j + 1} = ${fmt(v, 2)}`, { align: 'center' });
-      R.text(x0 + 0.45, -0.0, `v${j + 1}`, { align: 'center', baseline: 'top' });
-    });
-    ui.readout.textContent = `data set 1: d₁² = ${fmt(d2[0])} → ${fmt(d2[0] + l)},  d₂² = ${fmt(d2[1])} → ${fmt(d2[1] + l)};  ` +
-      `noise gain 1/(d_j²+λ): ${fmt(1 / (d2[0] + l))}, ${fmt(1 / (d2[1] + l))}   |   spread along (1,−1): LS ${fmt(sdAlong(ls))}, ridge ${fmt(sdAlong(rd))}`;
+    R.update(f.map((v, j) => ({ label: `f${'₁₂'[j]} (v${'₁₂'[j]})`, value: v, color: j ? C.orange : C.base, sub: `d² = ${fmt(d2[j], 3)} → ${fmt(d2[j] + l, 3)}` })));
+    SP.update([{ label: 'least squares', value: sdAlong(ls), color: C.orange }, { label: `ridge, λ = ${fmt(l)}`, value: sdAlong(rd), color: C.base, highlight: true }]);
+    ui.readout.textContent = '';
   }
   make(); draw();
 }

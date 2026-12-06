@@ -35,8 +35,12 @@ export function mount(el, PR) {
     bot.clear().axes();
     bot.fn(risk, { color: C.black, width: 2 });
     if (xth > -3 && xth < 3.5) { bot.line([[xth, 0], [xth, rmax * 1.1]], { color: C.black, width: 1, dash: [4, 4] }); bot.point(xth, risk(xth), { color: C.red, r: 5 }); }
-    ui.readout.textContent = `θ = ${fmt(a, 3)}/(${fmt(a, 3)} + ${fmt(b, 3)}) = ${fmt(th, 3)};  boundary moves from x = ${fmt(x05, 3)} (θ = 0.5) ` +
-      `to x = ${fmt(xth, 3)};  minimal risk ${fmt(risk(xth), 3)}`;
+    // the posterior falls from left to right: free space at the top right and the bottom left of each boundary
+    const tr = { baseline: 'top', align: 'left' }, bl = { baseline: 'bottom', align: 'right' }, up = xth >= x05;
+    if (xth > -3 && xth < 3.5) top.tag(xth, up ? 1.03 : 0.02, `x = ${fmt(xth, 3)}`, { ...(up ? tr : bl), size: 11 });
+    if (Math.abs(xth - x05) > 0.05 && x05 > -3 && x05 < 3.5) top.tag(x05, up ? 0.02 : 1.03, `θ = 0.5: x = ${fmt(x05, 3)}`, { ...(up ? bl : tr), size: 10, color: C.gray });
+    if (xth > -3 && xth < 3.5) bot.tag(xth, risk(xth), ` minimal risk ${fmt(risk(xth), 3)}`, { baseline: 'top', size: 11, color: C.red });
+    ui.readout.textContent = `θ = l(1,2)/(l(1,2) + l(2,1)) = ${fmt(a, 3)}/(${fmt(a, 3)} + ${fmt(b, 3)}) = ${fmt(th, 3)}`;
   }
   draw();
 }

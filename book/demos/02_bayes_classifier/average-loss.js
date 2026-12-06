@@ -28,9 +28,7 @@ export function mount(el, PR) {
       plot.text(y + 0.5, a + 0.05 * ymax, fmt(a, 3), { align: 'center' });
       plot.text(y + 0.5, -0.07 * ymax, 'decide ' + NAMES[y], { align: 'center', size: 11 });
     });
-    const terms = [0, 1, 2].map((y) => [0, 1, 2].filter((yt) => yt !== y).map((yt) => `${fmt(l(y, yt))}·${fmt(p[yt], 2)}`).join(' + '));
-    ui.readout.textContent = `posteriors (${p.map((v) => fmt(v, 2)).join(', ')});  ` +
-      terms.map((t, y) => `AL(${NAMES[y]}) = ${t} = ${fmt(AL[y], 3)}`).join(',  ') + `  →  decide ${NAMES[best]}`;
+    ui.readout.textContent = `normalized posteriors (${p.map((v) => fmt(v, 2)).join(', ')})  →  decide ${NAMES[best]}`;
   }
   draw();
 }

@@ -2,14 +2,20 @@
 // (slides: "Parameter Estimation", "Parameter Estimation (cont.)").
 // Prior N(mu0, tau^2), m samples with mean xbar: posterior precision m/sigma^2 + 1/tau^2.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, fmt, legend } = PR;
+  const { C, Plot, layout, slider, button, rng, fmt, legend, trace, bars, column } = PR;
   const ui = layout(el, {
     title: 'ML vs. MAP: estimating a mean with a prior',
     caption: 'Black ticks: the m samples. Gray dashed: prior p(μ). Blue: likelihood p(x₁,…,x_m|μ), peak = ML estimate. ' +
-      'Orange: posterior p(μ|x₁,…,x_m), peak = MAP estimate. All curves are scaled to height 1. Known σ = 1.',
+      'Orange: posterior p(μ|x₁,…,x_m), peak = MAP estimate. All curves are scaled to height 1. Known σ = 1. Right, top: the ' +
+      'posterior precision as the sum of data and prior precision; right, bottom: the MAP estimate for every m (dashed: the ' +
+      'current m) approaching the ML estimate x̄ (blue).',
   });
-  const plot = new Plot(ui.stage, { width: 460, height: 300, xlim: [-1, 4], ylim: [0, 1.2], xlabel: 'μ' });
-  legend(ui.stage, [['#8a8a8a', 'prior', '-'], [C.base, 'likelihood', '-'], [C.orange, 'posterior', '-']]);
+  const left = column(ui.stage);
+  const plot = new Plot(left, { width: 440, height: 300, xlim: [-1, 4], ylim: [0, 1.2], xlabel: 'μ' });
+  legend(left, [['#8a8a8a', 'prior', '-'], [C.base, 'likelihood', '-'], [C.orange, 'posterior', '-']]);
+  const col = column(ui.stage);
+  const pb = bars(col, { width: 300, height: 150, ylabel: 'precision' });
+  const tr = trace(col, { width: 300, height: 150, xlabel: 'samples m', ylabel: 'estimate of μ' });
   const SLIDE = [1.8, 2.6, 1.1, 2.9, 2.1];            // the five samples of the slide, mean 2.1
   const base = (() => { const r = rng(7); return Array.from({ length: 200 }, () => r.normal()); })();
   const sm = slider(ui.controls, 'samples m', { min: 1, max: 200, step: 1, value: 5, format: (v) => v.toFixed(0) }, draw);
@@ -36,8 +42,17 @@ export function mount(el, PR) {
     plot.line([[map, 0], [map, 1.05]], { color: C.orange, width: 1.5 });
     plot.text(xbar, 1.12, `ML ${fmt(xbar)}`, { color: C.base, align: 'center' });
     plot.text(map, 1.12, `MAP ${fmt(map)}`, { color: C.orange, align: map < xbar ? 'right' : 'left' });
-    ui.readout.textContent = `posterior precision m/σ² + 1/τ² = ${fmt(m)} + ${fmt(1 / (tau * tau))} = ${fmt(prec)};  ` +
-      `μ̂_MAP = (m x̄ + μ₀/τ²) / ${fmt(prec)} = ${fmt(map)},  μ̂_ML = ${fmt(xbar)}`;
+    pb.update([
+      { label: 'data m/σ²', value: m, color: C.base },
+      { label: 'prior 1/τ²', value: 1 / (tau * tau), color: C.gray },
+      { label: 'posterior', parts: [[m, C.base], [1 / (tau * tau), C.gray]], highlight: true },
+    ]);
+    const curve = [];
+    for (let mm = 1; mm <= 200; mm++) curve.push([mm, (mm * xbar + mu0 / (tau * tau)) / (mm + 1 / (tau * tau))]);
+    const lo = Math.min(mu0, xbar, map), hi = Math.max(mu0, xbar, map), pad = Math.max(0.2, (hi - lo) * 0.15);
+    tr.update([{ points: [[1, xbar], [200, xbar]], color: C.base, dash: [5, 4] }, { points: curve, color: C.orange }], { mark: m, xlim: [0, 200], ylim: [lo - pad, hi + pad] });
+    tr.plot.point(m, map, { color: C.orange, r: 4 });
+    ui.readout.textContent = `μ̂_MAP = (m x̄ + μ₀/τ²) / (m + 1/τ²) = ${fmt(m * xbar + mu0 / (tau * tau))} / ${fmt(prec)} = ${fmt(map)}`;
   }
   draw();
 }

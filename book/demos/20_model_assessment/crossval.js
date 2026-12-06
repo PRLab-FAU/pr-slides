@@ -7,10 +7,11 @@ export function mount(el, PR) {
     title: 'Choosing k of k-NN by cross-validation',
     caption: 'Left: training data (blue dots y = +1, orange squares y = −1) and the k-NN decision regions for the current k; ' +
       'rings: the test fold of the first CV run. Right, over k: training error (black), K-fold CV estimate (orange) and the ' +
-      'true error on 2000 fresh test samples (blue).',
+      'true error on 2000 fresh test samples (blue); orange band: ± one binomial σ = √(e(1 − e)/m) of the CV estimate; ' +
+      'green ring: the k that CV picks. Values: the current k (dashed).',
   });
   const L = new Plot(ui.stage, { width: 340, height: 320, xlim: [-3.5, 3.5], ylim: [-3.5, 3.5], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
-  const R = new Plot(ui.stage, { width: 340, height: 320, xlim: [0, 30], ylim: [0, 0.5], xlabel: 'k (neighbours)', ylabel: 'error' });
+  const R = new Plot(ui.stage, { width: 340, height: 320, xlim: [0, 30], ylim: [0, 0.62], xlabel: 'k (neighbours)', ylabel: 'error' });
   const Ks = select(ui.controls, 'folds K', [['2', '2'], ['5', '5'], ['10', '10'], ['m', 'm (leave-one-out)']], '5', () => { cv(); draw(); }); Ks.set('5');
   const kk = slider(ui.controls, 'k', { min: 1, max: 29, step: 2, value: 1, format: (v) => v.toFixed(0) }, draw);
   let seed = 1;
@@ -46,13 +47,20 @@ export function mount(el, PR) {
     L.field((u, v) => (predictAll([u, v], X)[ki] > 0 ? alpha(C.base, .18) : alpha(C.orange, .18)), 7);
     L.axes();
     X.forEach((p, i) => L.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's', r: 4, ring: fold[i] === 0 ? C.black : null }));
-    R.clear().axes({ xticks: [1, 5, 9, 13, 17, 21, 25, 29] });
+    R.clear().axes({ xticks: [1, 5, 9, 13, 17, 21, 25, 29], yticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5] });
+    const sd = (e) => Math.sqrt(e * (1 - e) / m);
+    R.line(curves.map((q) => [q[0], q[2] + sd(q[2])]).concat(curves.map((q) => [q[0], Math.max(0, q[2] - sd(q[2]))]).reverse()), { color: C.orange, width: 0, fill: alpha(C.orange, 0.18) });
     [[1, C.black], [2, C.orange], [3, C.base]].forEach(([c, col]) => R.line(curves.map((q) => [q[0], q[c]]), { color: col, width: 2.2 }));
-    R.line([[k, 0], [k, 0.5]], { color: C.gray, width: 1, dash: [4, 4] });
-    const [, tr, e, te] = curves[ki], s = Math.sqrt(e * (1 - e) / m);
+    R.line([[k, 0], [k, 0.52]], { color: C.gray, width: 1, dash: [4, 4] });
+    const [, tr, e, te] = curves[ki], s = sd(e);
     const best = curves.reduce((b, q) => (q[2] < b[2] ? q : b));
-    ui.readout.textContent = `k = ${k}:  training error ${fmt(tr, 2)},  CV error ${fmt(e, 2)} ± ${fmt(s, 1)} (binomial σ, m = ${m}),  true error ${fmt(te, 2)}` +
-      `  --  CV picks k = ${best[0]}`;
+    R.point(k, tr, { color: C.black, r: 3.5 }).point(k, e, { color: C.orange, r: 3.5 }).point(k, te, { color: C.base, r: 3.5 });
+    R.point(best[0], best[2], { color: C.orange, r: 3, ring: C.green });
+    R.tag(0.5, 0.61, `training ${fmt(tr, 2)}`, { baseline: 'top', size: 10 });
+    R.tag(15, 0.61, `CV ${fmt(e, 2)} ± ${fmt(s, 1)}`, { align: 'center', baseline: 'top', size: 10, color: C.orange });
+    R.tag(29.5, 0.61, `true ${fmt(te, 2)}`, { align: 'right', baseline: 'top', size: 10, color: C.base });
+    R.tag(best[0], Math.max(0.01, best[2] - 0.035), `CV picks k = ${best[0]}`, { align: best[0] > 20 ? 'right' : 'center', baseline: 'top', size: 10, color: C.darkgreen });
+    ui.readout.textContent = '';
   }
   data(); cv(); draw();
 }

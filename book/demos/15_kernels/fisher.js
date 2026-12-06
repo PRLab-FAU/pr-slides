@@ -6,7 +6,7 @@ export function mount(el, PR) {
     title: 'Fisher scores turn a generative model into features',
     caption: 'Blue dots: class +1, orange squares: class −1 (drag them along the axis). Gray: the model density N(x; μ, σ²), fitted ' +
       'without labels. Right: every sample mapped to its Fisher score J(x); the line is a linear SVM (C = 100) with the Fisher kernel ' +
-      'J(x)ᵀ I⁻¹ J(x\'). Left shading: the resulting decision in the input space.',
+      'J(x)ᵀ I⁻¹ J(x\'). Left shading: the resulting decision in the input space. Red rings: training errors.',
   });
   const L = new Plot(ui.stage, { width: 320, height: 280, xlim: [-3, 3], ylim: [-0.08, 0.6], xlabel: 'x' });
   const R = new Plot(ui.stage, { width: 320, height: 280, xlim: [-2.6, 2.6], ylim: [-4.6, 1.4], xlabel: 'J₁ = −(x−μ)/σ²', ylabel: 'J₂ = −((x−μ)²−σ²)/σ³' });
@@ -69,20 +69,20 @@ export function mount(el, PR) {
     L.field((u) => (f(u) > 0 ? alpha(C.base, .15) : alpha(C.orange, .15)), 4);
     L.axes({ yticks: [] });
     L.fn((x) => gaussPdf(x, m, s), { color: C.gray, width: 2 });
-    data.forEach((p) => L.point(p[0], 0, { color: p[1] > 0 ? C.base : C.orange, shape: p[1] > 0 ? 'o' : 's' }));
+    const wrong = data.map((p) => p[1] * f(p[0]) <= 0), errs = wrong.filter(Boolean).length;
+    data.forEach((p, i) => L.point(p[0], 0, { color: p[1] > 0 ? C.base : C.orange, shape: p[1] > 0 ? 'o' : 's', ring: wrong[i] ? C.red : null }));
+    L.tag(L.xlim[0] + 0.1, L.ylim[1], `I = diag(${fmt(1 / s ** 2)}, ${fmt(2 / s ** 2)})`, { baseline: 'top', size: 10 });
     const pts = data.map((p) => J(p[0])), curve = [];
     for (let x = -3; x <= 3.0001; x += 0.05) curve.push(J(x));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const xr = Math.max(1, ...xs.map(Math.abs)) * 1.15, y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(0.5, (y1 - y0) * 0.12);
-    R.setLimits([-xr, xr], [y0 - pad, y1 + pad]);
+    R.setLimits([-xr, xr], [y0 - pad, y1 + pad + (y1 - y0 + 2 * pad) * 0.12]);
     R.clear().axes({ origin: true });
     R.line(curve, { color: C.lightgray, width: 1.5 });
     R.hyperplane(wJ, b, { color: C.black, width: 2.5 });
-    pts.forEach((p, i) => R.point(p[0], p[1], { color: y[i] > 0 ? C.base : C.orange, shape: y[i] > 0 ? 'o' : 's' }));
-    const errs = data.filter((p) => p[1] * f(p[0]) <= 0).length;
-    ui.readout.innerHTML = `μ = ${fmt(m)}, σ = ${fmt(s)}:  I = diag(${fmt(1 / s ** 2)}, ${fmt(2 / s ** 2)})` +
-      (Math.abs(m) < 1e-9 && Math.abs(s - 1) < 1e-9 ? ',  k(x, x\') = x x\' + ½ (x² − 1)(x\'² − 1)' : '') +
-      `<br>linear SVM in score space: ${errs} training errors` + (errs ? '' : ' -- the classes are linearly separable in the Fisher score space');
+    pts.forEach((p, i) => R.point(p[0], p[1], { color: y[i] > 0 ? C.base : C.orange, shape: y[i] > 0 ? 'o' : 's', ring: wrong[i] ? C.red : null }));
+    R.tag(R.xlim[1], R.ylim[1], errs ? `${errs} training error${errs > 1 ? 's' : ''}` : '0 training errors: separable', { align: 'right', baseline: 'top', size: 11, color: errs ? C.red : C.darkgreen });
+    ui.readout.textContent = Math.abs(m) < 1e-9 && Math.abs(s - 1) < 1e-9 ? 'μ = 0, σ = 1:  k(x, x\') = x x\' + ½ (x² − 1)(x\'² − 1)' : '';
   }
   draw();
 }

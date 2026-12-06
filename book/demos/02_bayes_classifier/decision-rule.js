@@ -50,9 +50,10 @@ export function mount(el, PR) {
     bot.line([[-4, bayes], [4.5, bayes]], { color: C.gray, width: 1.5, dash: [5, 4] });
     bot.fn((u) => Math.min(errT(u), 0.4), { color: C.black, width: 2 });
     bot.point(t, Math.min(errT(t), 0.4), { color: C.red, r: 5 });
-    ui.readout.textContent = `Bayes boundary x = ${bnd.map((v) => fmt(v, 3)).join(' and ') || 'none'}, Bayes error ${fmt(100 * bayes, 3)} %;  ` +
-      `rule "decide 1 if x < ${fmt(t)}": error ${fmt(100 * errT(t), 3)} % (extra ${fmt(100 * (errT(t) - bayes), 2)} %)` +
-      (bnd.length > 1 ? '  -- two Bayes boundaries: no single threshold reaches the Bayes error' : '');
+    bnd.forEach((b, i) => top.tag(b, ymax * (0.97 - 0.12 * i), `x = ${fmt(b, 3)}`, { align: b > 3.2 ? 'right' : 'left', baseline: 'top', size: 11 }));
+    bot.tag(-4, bayes, `Bayes error ${fmt(100 * bayes, 3)} %`, { baseline: 'top', size: 11, color: C.gray });
+    bot.tag(4.5, 0.4, `t = ${fmt(t)}: ${fmt(100 * errT(t), 3)} % (extra ${fmt(100 * (errT(t) - bayes), 2)} %)`, { align: 'right', baseline: 'top', size: 11, color: C.red });
+    ui.readout.textContent = bnd.length > 1 ? 'two Bayes boundaries: no single threshold reaches the Bayes error' : '';
   }
   draw();
 }

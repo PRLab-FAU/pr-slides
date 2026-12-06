@@ -51,8 +51,10 @@ export function mount(el, PR) {
     roc.line(path, { color: C.base, width: 3 });
     const tpr = ps.filter((v) => v > t).length / np, fpr = ns.filter((v) => v > t).length / nn;
     roc.point(fpr, tpr, { color: C.black, r: 5 });
-    ui.readout.textContent = `${np} positives × ${nn} negatives = ${np * nn} pairs, ${good} ranked correctly  →  AUC = ${good}/${np * nn} = ${fmt(good / (np * nn), 3)};  ` +
-      `θ = ${fmt(t)}: TPR ${fmt(tpr, 3)}, FPR ${fmt(fpr, 3)}`;
+    roc.tag(1, 0, `AUC = ${good}/${np * nn} = ${fmt(good / (np * nn), 3)}`, { align: 'right', baseline: 'bottom', size: 12, border: C.base });
+    roc.tag(Math.min(fpr + 0.03, 0.7), Math.max(tpr - 0.03, 0.12), `θ = ${fmt(t)}: (${fmt(fpr, 2)}, ${fmt(tpr, 2)})`, { baseline: 'top', size: 10 });
+    top.tag(1, 1.6, `${good} of ${np} × ${nn} = ${np * nn} pairs in the right order`, { align: 'right', baseline: 'top', size: 11, color: C.darkgreen });
+    ui.readout.textContent = '';
   }
   load(); draw();
 }

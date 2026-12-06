@@ -10,10 +10,10 @@ export function mount(el, PR) {
     caption: 'Iris versicolor (blue) vs. virginica (orange), features sepal length and sepal width. The 100 flowers are split ' +
       'at random into 50 training flowers (filled) and 50 test flowers (×). Left: decision regions of the k-nearest-neighbour ' +
       'classifier trained on the training flowers. Right: training error (blue) and test error (orange) for all k; small k = ' +
-      'flexible boundary.',
+      'flexible boundary; green ring: the k with the lowest test error.',
   });
   const plot = new Plot(ui.stage, { width: 380, height: 300, xlim: [4.8, 8], ylim: [1.9, 3.9], equal: true, xlabel: 'sepal length (cm)', ylabel: 'sepal width (cm)' });
-  const curve = new Plot(ui.stage, { width: 320, height: 300, xlim: [0, 32], ylim: [0, 0.6], xlabel: 'k  (← more flexible)', ylabel: 'error rate' });
+  const curve = new Plot(ui.stage, { width: 320, height: 300, xlim: [0, 32], ylim: [0, 0.7], xlabel: 'k  (← more flexible)', ylabel: 'error rate' });
   const ks = slider(ui.controls, 'k', { min: 1, max: 31, step: 2, value: 1, format: (v) => v.toFixed(0) }, draw);
   const showTest = checkbox(ui.controls, 'show test flowers', true, draw);
   button(ui.controls, 'New random split', () => { split(++seed); draw(); });
@@ -45,14 +45,17 @@ export function mount(el, PR) {
     const jit = (n) => [0.02 * Math.sin(n * 7.3), 0.02 * Math.cos(n * 3.1)];
     train.forEach((p, n) => { const [a, b] = jit(n); plot.point(p[0] + a, p[1] + b, { color: CLASS[p[2]], shape: p[2] ? 's' : 'o', r: 4 }); });
     if (showTest.get()) test.forEach((p, n) => { const [a, b] = jit(n + 99); plot.point(p[0] + a, p[1] + b, { color: CLASS[p[2]], shape: 'x', r: 4 }); });
-    curve.clear().axes({ xticks: [1, 5, 9, 13, 17, 21, 25, 29], yticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] });
+    curve.clear().axes({ xticks: [1, 5, 9, 13, 17, 21, 25, 29], yticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7] });
     curve.line(errs.map((e) => [e[0], e[1]]), { color: C.base, width: 2.5 });
     curve.line(errs.map((e) => [e[0], e[2]]), { color: C.orange, width: 2.5 });
-    curve.text(24, 0.56, 'test', { color: C.orange }); curve.text(24, 0.51, 'training', { color: C.base });
-    curve.line([[k, 0], [k, 0.6]], { color: C.black, width: 1, dash: [4, 4] });
+    curve.text(31, 0.66, 'test', { color: C.orange, align: 'right' }); curve.text(31, 0.61, 'training', { color: C.base, align: 'right' });
+    curve.line([[k, 0], [k, 0.7]], { color: C.black, width: 1, dash: [4, 4] });
     const e = errs[(k - 1) / 2], best = errs.reduce((a, b) => (b[2] < a[2] ? b : a));
-    ui.readout.textContent = `k = ${k}: training error ${fmt(100 * e[1], 3)} %, test error ${fmt(100 * e[2], 3)} %  ` +
-      `(lowest test error at k = ${best[0]}: ${fmt(100 * best[2], 3)} %)`;
+    curve.point(k, e[1], { color: C.base, r: 4 }); curve.point(k, e[2], { color: C.orange, r: 4 });
+    curve.point(best[0], best[2], { color: C.green, shape: 'ring', r: 7 });
+    curve.tag(0, 0.7, `k = ${k}: training ${fmt(100 * e[1], 3)} %, test ${fmt(100 * e[2], 3)} %`, { baseline: 'top', size: 11 });
+    curve.tag(best[0], best[2] - 0.02, `best k = ${best[0]}: ${fmt(100 * best[2], 3)} %`, { color: C.darkgreen, align: 'center', baseline: 'top', size: 10 });
+    ui.readout.textContent = '';
   }
   split(seed); draw();
 }

@@ -5,7 +5,7 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'The slack sits on the hinge: ξᵢ = max(0, 1 - zᵢ) with zᵢ = yᵢ f(xᵢ)',
     caption: 'Left: the green region is the set of allowed slacks (ξᵢ ≥ 0 and ξᵢ ≥ 1 - zᵢ); its lower edge is the hinge (orange). ' +
-      'Dots: the samples of the toy data at the solution for the current μ. Right: street width 2/‖α‖₂ (blue) and total slack ' +
+      'Dots: the samples of the toy data at the solution for the current μ (black ring: inside the street, red ring: misclassified). Right: street width 2/‖α‖₂ (blue) and total slack ' +
       'Σξᵢ (orange) over μ (log axis), the vertical line marks the current μ.',
   });
   const L = clipPlot(new Plot(ui.stage, { width: 330, height: 300, xlim: [-1.5, 3], ylim: [-0.3, 2.6], xlabel: 'zᵢ = yᵢ f(xᵢ)', ylabel: 'ξᵢ' }));
@@ -25,7 +25,7 @@ export function mount(el, PR) {
     L.field((u, v) => (v >= Math.max(0, 1 - u) ? alpha(C.green, 0.15) : null), 5);
     L.axes({ origin: true });
     L.fn((u) => Math.max(0, 1 - u), { color: C.orange, width: 3 });
-    r.z.forEach((z, t) => L.point(z, r.xi[t], { color: y[t] > 0 ? C.orange : C.base, shape: y[t] > 0 ? 'o' : 's', r: 4, ring: r.xi[t] > 1e-6 ? C.black : null }));
+    r.z.forEach((z, t) => L.point(z, r.xi[t], { color: y[t] > 0 ? C.orange : C.base, shape: y[t] > 0 ? 'o' : 's', r: 4, ring: r.z[t] < 0 ? C.red : r.xi[t] > 1e-6 ? C.black : null }));
     L.text(1.4, 2.2, 'allowed ξᵢ', { color: C.darkgreen });
     R.clear().axes();
     R.line(sweep.map(([e, q]) => [e, Math.min(q.width, 10)]), { color: C.base, width: 2.5 });
@@ -33,11 +33,10 @@ export function mount(el, PR) {
     R.line([[mu.get(), 0], [mu.get(), 10]], { color: C.gray, width: 1, dash: [4, 4] });
     R.point(mu.get(), Math.min(r.width, 10), { color: C.base, r: 4 });
     R.point(mu.get(), r.slack, { color: C.orange, shape: 's', r: 4 });
-    R.text(0.9, 1.9, 'width 2/‖α‖₂', { color: C.base });
-    R.text(0.9, 4.6, 'Σξᵢ', { color: C.orange });
+    R.tag(1.95, 9.8, `width 2/‖α‖₂ = ${fmt(r.width)}`, { color: C.base, align: 'right', baseline: 'top', border: C.base });
+    R.tag(1.95, 8.6, `Σξᵢ = ${fmt(r.slack)}`, { color: C.orange, align: 'right', baseline: 'top', border: C.orange });
     const n2 = r.s.w[0] ** 2 + r.s.w[1] ** 2;
-    ui.readout.textContent = `μ = ${fmt(m)}: slacks of the violators ${r.xi.filter((v) => v > 1e-6).map((v) => v.toFixed(2)).join(', ')};  ` +
-      `width ${fmt(r.width)}, Σξᵢ = ${fmt(r.slack)};  ½‖α‖² + μ Σ max(0, 1 - zᵢ) = ${fmt(n2 / 2 + m * r.slack)}`;
+    ui.readout.textContent = `μ = ${fmt(m)}:  ½‖α‖² + μ Σ max(0, 1 - zᵢ) = ${fmt(n2 / 2 + m * r.slack)}`;
   }
   draw();
 }

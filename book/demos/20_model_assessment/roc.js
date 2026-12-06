@@ -2,15 +2,17 @@
 // binomial uncertainty; ROC/TPR/FPR from "Introduction"): a classifier score with a threshold, its ROC curve, and the
 // statistical uncertainty σ = √(e(1 − e)/m_t) of an error rate measured on m_t test samples.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt, alpha, gaussPdf } = PR;
+  const { C, Plot, layout, slider, fmt, alpha, gaussPdf, trace } = PR;
   const ui = layout(el, {
     title: 'Threshold, ROC curve and the error bar of a test error',
     caption: 'Left: score densities of class −1 (orange) and class +1 (blue), equal priors; decide +1 right of the threshold. ' +
       'Shaded: false positives (orange) and misses (blue). Right: the ROC curve (true-positive rate over false-positive rate); ' +
-      'the dot is the current threshold.',
+      'the dot is the current threshold. Bottom: the test error e of this threshold with its 95 % error bar ±1.96σ, ' +
+      'σ = √(e(1 − e)/m_t), over the number of test samples m_t (dashed: the current m_t).',
   });
   const L = new Plot(ui.stage, { width: 360, height: 260, xlim: [-4, 6], ylim: [0, 0.45], xlabel: 'score', ylabel: 'density' });
   const R = new Plot(ui.stage, { width: 280, height: 280, xlim: [0, 1], ylim: [0, 1], equal: true, xlabel: 'FPR', ylabel: 'TPR' });
+  const eb = trace(ui.stage, { width: 460, height: 190, xlabel: 'test samples m_t', ylabel: 'measured error e ± 1.96σ' });
   const dp = slider(ui.controls, 'class distance d′', { min: 0, max: 4, step: 0.1, value: 2 }, draw);
   const th = slider(ui.controls, 'threshold', { min: -3, max: 5, step: 0.05, value: 1 }, draw);
   const mt = slider(ui.controls, 'test samples m_t', { min: 20, max: 2000, step: 10, value: 100, format: (v) => v.toFixed(0) }, draw);
@@ -31,8 +33,17 @@ export function mount(el, PR) {
     R.line(roc, { color: C.blue, width: 2.5 });
     R.point(fpr, tpr, { color: C.red, r: 5 });
     const auc = 1 - up(d / Math.SQRT2);
-    ui.readout.textContent = `TPR = ${fmt(tpr, 3)},  FPR = ${fmt(fpr, 3)},  error e = ${fmt(e, 3)};  AUC = ${fmt(auc, 3)}  --  ` +
-      `measured on m_t = ${m} test samples: σ = √(e(1−e)/m_t) = ${fmt(s, 2)}, i.e. e ≈ ${fmt(e, 2)} ± ${fmt(1.96 * s, 2)} (95 %)`;
+    R.tag(Math.min(fpr + 0.04, 0.46), Math.max(tpr - 0.04, 0.2), `TPR ${fmt(tpr, 3)}, FPR ${fmt(fpr, 3)}`, { baseline: 'top', size: 10, color: C.red });
+    R.tag(0.98, 0.02, `AUC = ${fmt(auc, 3)}`, { align: 'right', baseline: 'bottom', size: 10, color: C.blue });
+    // error bar band over m_t
+    const ms = Array.from({ length: 100 }, (_, i) => 20 + i * 1980 / 99), band = (k) => ms.map((mm) => [mm, e + k * 1.96 * Math.sqrt(e * (1 - e) / mm)]);
+    eb.update([{ points: band(1), color: C.light }, { points: band(-1), color: C.light }, { points: [[20, e], [2000, e]], color: C.black }],
+      { mark: m, xlim: [0, 2000], ylim: [Math.max(0, e - 0.3), Math.min(1, e + 0.3) + 0.08] });
+    eb.plot.line(band(1).concat(band(-1).reverse()), { color: C.light, width: 0, fill: alpha(C.light, 0.25) });
+    eb.plot.line([[m, e - 1.96 * s], [m, e + 1.96 * s]], { color: C.red, width: 3 });
+    eb.plot.point(m, e, { color: C.red, r: 4 });
+    eb.plot.tag(m + (m > 1300 ? -30 : 30), e + 1.96 * s, `e = ${fmt(e, 2)} ± ${fmt(1.96 * s, 2)}`, { align: m > 1300 ? 'right' : 'left', baseline: 'bottom', color: C.red, size: 11 });
+    ui.readout.textContent = '';
   }
   draw();
 }

@@ -2,15 +2,17 @@
 // "Bias² + variance", "Bias and Variance for Regression (cont.)"): F(x) = sin(2πx), m = 10 equally spaced samples,
 // noise σ, least-squares polynomials. Expected test error = (bias)² + variance + σ², averaged over x in [0, 1].
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, la, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, button, rng, la, fmt, alpha, bars } = PR;
   const ui = layout(el, {
     title: 'Polynomial fits on many training sets',
     caption: 'Left: true F(x) = sin(2πx) (black), the fits g(x; D_k) of 20 training sets (light blue; dots: the samples of one ' +
       'set), and their mean E_D{g} (dark blue). Right: (bias)² (blue), variance (orange), noise σ² (gray, dashed) and their sum, ' +
-      'the expected test error (black) -- computed exactly over all training sets.',
+      'the expected test error (black) -- computed exactly over all training sets; ringed: the current degree. Below: the ' +
+      'expected test error of the current and of the best degree, split into (bias)², variance and σ².',
   });
   const L = new Plot(ui.stage, { width: 360, height: 300, xlim: [0, 1], ylim: [-2, 2], xlabel: 'x', ylabel: 'y' });
   const R = new Plot(ui.stage, { width: 340, height: 300, xlim: [-0.3, 9.3], ylim: [0, 0.8], xlabel: 'polynomial degree', ylabel: 'error' });
+  const dec = bars(ui.stage, { width: 420, height: 180, ylabel: 'expected test error' });
   const deg = slider(ui.controls, 'degree', { min: 0, max: 9, step: 1, value: 3, format: (v) => v.toFixed(0) }, draw);
   const sig = slider(ui.controls, 'noise σ', { min: 0.05, max: 0.6, step: 0.05, value: 0.3 }, () => { curves(); draw(); });
   let seed = 1;
@@ -53,9 +55,10 @@ export function mount(el, PR) {
     R.line(pts((q) => q[1]), { color: C.orange, width: 2 });
     R.line(pts((q) => q[0] + q[1] + q[2]), { color: C.black, width: 2.5 });
     stats.forEach((q, k) => R.point(k, Math.min(0.8, q[0] + q[1] + q[2]), { color: C.black, r: k === d ? 6 : 3, ring: k === d ? C.red : null }));
-    const [b2, v, n] = stats[d], tot = stats.map((q) => q[0] + q[1] + q[2]), best = tot.indexOf(Math.min(...tot));
-    ui.readout.textContent = `degree ${d}:  (bias)² = ${fmt(b2)},  variance = ${fmt(v)},  σ² = ${fmt(n)},  expected test error = ${fmt(b2 + v + n)}` +
-      `  --  best degree: ${best} (${fmt(tot[best])})`;
+    const tot = stats.map((q) => q[0] + q[1] + q[2]), best = tot.indexOf(Math.min(...tot));
+    const item = (k, label) => { const [bb, vv, nn] = stats[k]; return { label, parts: [[bb, C.base], [vv, C.orange], [nn, C.gray]], sub: `(bias)² ${bb.toFixed(3)}, var ${vv.toFixed(3)}, σ² ${nn.toFixed(3)}`, highlight: k === best }; };
+    dec.update([item(d, `degree ${d} (current)`), item(best, `degree ${best} (best)`)]);
+    ui.readout.textContent = '';
   }
   curves(); draw();
 }

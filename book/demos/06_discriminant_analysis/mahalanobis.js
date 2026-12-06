@@ -2,16 +2,18 @@
 // (cont.)" and "Euclid or Mahalanobis?"). Shared covariance Sigma = R(30 deg) diag(2^2, 0.5^2) R^T, equal priors,
 // mu_0 = (0,0), mu_1 = (2.5,-0.5), x = (2,1.2) as on the slide: Euclid 2.33 / 1.77, Mahalanobis 1.17 / 3.45.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, fmt, alpha, bars } = PR;
   const ui = layout(el, {
     title: 'Nearest mean (Euclid) vs. Gaussian classifier (Mahalanobis)',
     caption: 'Left: original space, ellipses = 1σ / 2σ contours of the shared Σ; gray dashed: Euclidean boundary ' +
       '(bisector of the means), black: Mahalanobis boundary; shading = decision of the Gaussian classifier. Right: the ' +
       'same after whitening x′ = D^(−1/2) Uᵀ x -- the ellipses become circles and Mahalanobis becomes Euclid. ' +
-      'Drag the means and the star x (in either plot).',
+      'Drag the means and the star x (in either plot). Bottom: Euclidean and Mahalanobis distances of x to both means; ' +
+      'the nearer mean (highlighted) is the decision of each rule. Below each Mahalanobis bar: −log p(x|y).',
   });
   const L = new Plot(ui.stage, { width: 360, height: 300, xlim: [-2.6, 4.6], ylim: [-2.6, 2.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
   const R = new Plot(ui.stage, { width: 300, height: 300, xlim: [-4.5, 4.5], ylim: [-4.5, 4.5], equal: true, xlabel: "x′₁", ylabel: "x′₂" });
+  const db = bars(ui.stage, { width: 470, height: 190, ylabel: 'distance of x to the mean' });
   const th = slider(ui.controls, 'angle of Σ', { min: 0, max: 180, step: 1, value: 30, format: (v) => v + '°' }, draw);
   const sa = slider(ui.controls, 'σ long', { min: 0.3, max: 3, step: 0.05, value: 2 }, draw);
   const sb = slider(ui.controls, 'σ short', { min: 0.2, max: 2, step: 0.05, value: 0.5 }, draw);
@@ -52,10 +54,15 @@ export function mount(el, PR) {
     star(R, xw);
     const e = [dist(x, mu[0]), dist(x, mu[1])], m = [m2(x, 0), m2(x, 1)];
     const nll = m.map((d) => 0.5 * d * d + 0.5 * Math.log(4 * Math.PI * Math.PI * dv[0] * dv[1]));
-    ui.readout.innerHTML =
-      `Euclidean distance to μ₀ / μ₁: ${fmt(e[0])} / ${fmt(e[1])} → nearest mean says class ${e[0] <= e[1] ? 0 : 1}<br>` +
-      `Mahalanobis distance d_y: ${fmt(m[0])} / ${fmt(m[1])} → Gaussian classifier says class ${m[0] <= m[1] ? 0 : 1}` +
-      `;  −log p(x|y) = ½d_y² + ½ log det 2πΣ = ${fmt(nll[0])} / ${fmt(nll[1])}`;
+    const ew = e[0] <= e[1] ? 0 : 1, mw2 = m[0] <= m[1] ? 0 : 1;
+    db.update([
+      { label: 'Euclid, μ₀', value: e[0], color: ew === 0 ? C.base : C.light, highlight: ew === 0 },
+      { label: 'Euclid, μ₁', value: e[1], color: ew === 1 ? C.orange : '#f3b07c', highlight: ew === 1 },
+      { label: 'Mahalanobis, μ₀', value: m[0], color: mw2 === 0 ? C.base : C.light, highlight: mw2 === 0, sub: `−log p = ${fmt(nll[0])}` },
+      { label: 'Mahalanobis, μ₁', value: m[1], color: mw2 === 1 ? C.orange : '#f3b07c', highlight: mw2 === 1, sub: `−log p = ${fmt(nll[1])}` },
+    ]);
+    db.plot.line([[2, 0], [2, db.plot.ylim[1]]], { color: C.lightgray, width: 1 });
+    ui.readout.textContent = `nearest mean says class ${ew}, Gaussian classifier says class ${mw2}`;
   }
   draw();
 }

@@ -2,14 +2,18 @@
 // (slides: "Constrained Optimization" and its continuations).
 // Solution p_k = a_k / sum_l a_l; at the optimum grad f0 = (a1/p1, a2/p2) is parallel to (1, 1), nu = -sum a_k.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt } = PR;
+  const { C, Plot, layout, slider, fmt, trace, bars, column } = PR;
   const ui = layout(el, {
     title: 'Constrained maximization: Σ a_k log p_k with Σ p_k = 1',
     caption: 'Gray: level curves of f₀(p₁, p₂) = a₁ log p₁ + a₂ log p₂; orange: the level curve through the optimum. ' +
       'Blue line: the constraint p₁ + p₂ = 1. Drag the red point along the constraint: the arrow is ∇f₀ = (a₁/p₁, a₂/p₂). ' +
-      'Only at the optimum it is perpendicular to the line -- the Lagrange condition a_k/p_k + ν = 0.',
+      'Only at the optimum it is perpendicular to the line -- the Lagrange condition a_k/p_k + ν = 0. Right, top: f₀ along the ' +
+      'constraint (dashed: the red point); right, bottom: the two gradient components -- they are equal (= −ν) only at the optimum.',
   });
   const plot = new Plot(ui.stage, { width: 400, height: 380, xlim: [0, 1.1], ylim: [0, 1.1], equal: true, xlabel: 'p₁', ylabel: 'p₂' });
+  const col = column(ui.stage);
+  const tr = trace(col, { width: 300, height: 190, xlabel: 'p₁ (with p₂ = 1 − p₁)', ylabel: 'f₀' });
+  const gb = bars(col, { width: 300, height: 160, ylabel: 'gradient component' });
   const s1 = slider(ui.controls, 'a₁', { min: 0.1, max: 5, step: 0.1, value: 2 }, draw);
   const s2 = slider(ui.controls, 'a₂', { min: 0.1, max: 5, step: 0.1, value: 1 }, draw);
   let t = 0.4;                                             // current point (t, 1 - t) on the constraint
@@ -26,9 +30,19 @@ export function mount(el, PR) {
     plot.arrow(p, [p[0] + 0.3 * g[0] / gn, p[1] + 0.3 * g[1] / gn], { color: C.red, width: 2, label: '∇f₀' });
     plot.point(ph[0], ph[1], { color: C.orange, shape: 'x', r: 7, label: 'p̂' });
     plot.point(p[0], p[1], { color: C.red, r: 6 });
-    const cosang = (g[0] - g[1]) / (Math.SQRT2 * gn);      // component along the line direction (1, -1)/sqrt 2
-    ui.readout.textContent = `p = (${fmt(p[0])}, ${fmt(p[1])}): f₀ = ${fmt(f(p[0], p[1]), 4)},  ∇f₀ = (${fmt(g[0])}, ${fmt(g[1])}), ` +
-      `slope along the constraint ${fmt(cosang * gn, 3)};  optimum p̂ = a/Σa = (${fmt(ph[0])}, ${fmt(ph[1])}), ν = −Σa = ${fmt(-(a1 + a2))}, f₀(p̂) = ${fmt(fopt, 4)}`;
+    const curve = [];
+    for (let u = 0.02; u <= 0.9801; u += 0.01) curve.push([u, f(u, 1 - u)]);
+    const lo = Math.min(...curve.map((q) => q[1]));
+    tr.update([{ points: curve, color: C.blue }], { mark: t, xlim: [0, 1], ylim: [lo, fopt + (fopt - lo) * 0.3] });
+    tr.plot.point(t, f(p[0], p[1]), { color: C.red, r: 5 });
+    tr.plot.point(ph[0], fopt, { color: C.orange, shape: 'x', r: 6 });
+    tr.plot.tag(1, tr.plot.ylim[1], `max at p̂ = (${fmt(ph[0], 3)}, ${fmt(ph[1], 3)})`, { align: 'right', baseline: 'top', size: 10, color: C.orange });
+    gb.update([
+      { label: 'a₁/p₁', value: g[0], color: C.red },
+      { label: 'a₂/p₂', value: g[1], color: C.red },
+      { label: 'at p̂: −ν = Σa', value: a1 + a2, color: C.orange },
+    ]);
+    ui.readout.textContent = `f₀(p) = ${fmt(f(p[0], p[1]), 4)},  f₀(p̂) = ${fmt(fopt, 4)},  ν = −Σa = ${fmt(-(a1 + a2))}`;
   }
   draw();
 }

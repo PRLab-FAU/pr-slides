@@ -3,15 +3,18 @@
 // IRLS θ ← θ + (XᵀWX)⁻¹Xᵀ(y − g), W = diag(g(1 − g)), on the cross-entropy surface −L(θ) (+ λ‖θ‖²).
 // Boundary through the origin (θ ∈ R², no intercept) so the whole objective can be drawn as a 2-D surface.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, checkbox, rng, fmt, alpha, la, sigmoid, clamp } = PR;
+  const { C, Plot, layout, slider, select, button, checkbox, rng, fmt, alpha, la, sigmoid, clamp, trace } = PR;
   const ui = layout(el, {
     title: 'Gradient ascent vs. Newton-Raphson (IRLS) on the log-likelihood',
     caption: 'Left: blue dots y = 1, orange squares y = 0 (click to add one of the selected class); shaded: g(θᵀx), black: ' +
       'the boundary θᵀx = 0. Rings (optional): the Newton weights wᵢ = gᵢ(1 − gᵢ) -- large only near the boundary. Right: the ' +
-      'cross-entropy −L(θ) + λ‖θ‖² over θ = (θ₁, θ₂), darker = smaller, with the path of the iterates. Click on the right to start elsewhere (default: θ⁽⁰⁾ = 0 as on the slide).',
+      'cross-entropy −L(θ) + λ‖θ‖² over θ = (θ₁, θ₂), darker = smaller, with the path of the iterates. Click on the right to start elsewhere (default: θ⁽⁰⁾ = 0 as on the slide). ' +
+      'Below: the objective (log scale) and ‖θ‖ over the iterations k.',
   });
   const Lp = new Plot(ui.stage, { width: 340, height: 340, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
   const Rp = new Plot(ui.stage, { width: 340, height: 340, xlim: [-6, 6], ylim: [-6, 6], equal: true, xlabel: 'θ₁', ylabel: 'θ₂' });
+  const objT = trace(ui.stage, { width: 340, height: 220, xlabel: 'iteration k', ylabel: '−L(θ) + λ‖θ‖²', log: true });
+  const normT = trace(ui.stage, { width: 340, height: 220, xlabel: 'iteration k', ylabel: '‖θ‖' });
   const make = (sep) => {
     const r = rng(sep ? 5 : 3), D = [];
     for (let i = 0; i < 18; i++) { const [a, b] = r.gauss2(sep ? [1.3, 0.9] : [0.6, 0.4], sep ? [[0.35, 0.1], [0.1, 0.35]] : [[0.5, 0.1], [0.1, 0.5]]); D.push([a, b, 1]); }
@@ -75,8 +78,13 @@ export function mount(el, PR) {
     Rp.line(vis, { color: C.orange, width: 2 });
     vis.forEach(([u, v], i) => Rp.point(u, v, { color: i === vis.length - 1 ? C.black : C.orange, r: i === vis.length - 1 ? 5 : 3 }));
     const errs = data.filter(([a, b, y]) => (t[0] * a + t[1] * b > 0 ? 1 : 0) !== y).length;
-    ui.readout.textContent = `k = ${path.length - 1}:  θ = (${fmt(t[0])}, ${fmt(t[1])}),  ‖θ‖ = ${fmt(Math.hypot(...t))},  ` +
-      `−L(θ) + λ‖θ‖² = ${fmt(J(t), 4)},  ${errs} of ${data.length} misclassified` + (Math.hypot(...t) > 6 ? '  (θ has left the right plot)' : '');
+    Lp.tag(Lp.xlim[1] - 0.05, Lp.ylim[0] + 0.05, `${errs} of ${data.length} misclassified`, { baseline: 'bottom', align: 'right', color: errs ? C.red : C.black });
+    if (Math.hypot(...t) > 6) Rp.tag(Rp.xlim[0] + 0.1, Rp.ylim[1] - 0.1, 'θ has left the plot', { baseline: 'top', color: C.red });
+    const col = method === 'gd' ? C.gray : C.base, K = Math.max(path.length - 1, 5);
+    const lab = (v) => (path.length > 1 ? v : null);     // a label at k = 0 would cover the axis
+    objT.update([{ values: path.map(J), color: col, label: lab(fmt(J(t), 4)) }], { xlim: [0, K] });
+    normT.update([{ values: path.map((q) => Math.hypot(...q)), color: col, label: lab(fmt(Math.hypot(...t), 3)) }], { xlim: [0, K] });
+    ui.readout.textContent = `k = ${path.length - 1}:  θ = (${fmt(t[0])}, ${fmt(t[1])})`;
   }
   surface(); reset();
 }

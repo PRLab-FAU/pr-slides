@@ -1,13 +1,17 @@
 // The kernel trick on the perceptron (slides "Inner Product and the Perceptron" and "Kernel Functions (cont.)":
 // The Kernel Trick): F(x) = Σ_{i∈E} y_i k(x_i, x) + Σ_{i∈E} y_i; swap the linear kernel for another one.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, rng, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, select, button, rng, fmt, alpha, trace, column } = PR;
   const ui = layout(el, {
     title: 'Kernel perceptron: the same algorithm, another inner product',
     caption: 'Blue dots: y = +1, orange squares: y = −1. Shaded: the sign of F(x). The number next to a sample counts how often it ' +
-      'triggered an update (it appears that often in E); a red ring marks the next update. Click to add a sample.',
+      'triggered an update (it appears that often in E); a red ring marks the next update. Click to add a sample. ' +
+      'Right: misclassified training samples after every update.',
   });
   const P = new Plot(ui.stage, { width: 440, height: 360, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const tr = trace(col, { width: 300, height: 220, xlabel: 'update k', ylabel: 'misclassified' });
+  let errHist = [];
   const KERNELS = {
     linear: (a, b) => a[0] * b[0] + a[1] * b[1],
     poly: (a, b) => (a[0] * b[0] + a[1] * b[1] + 1) ** deg.get(),
@@ -23,7 +27,7 @@ export function mount(el, PR) {
     for (let i = 0; i < 16; i++) { const a = 2 * Math.PI * r(), rad = r.uniform(1.7, 2.6); data.push([rad * Math.cos(a), rad * Math.sin(a), -1]); }
   }
   const F = (x) => { const kf = KERNELS[ker.get()]; let s = 0; for (let i = 0; i < data.length; i++) if (count[i]) s += count[i] * data[i][2] * (kf(data[i], x) + 1); return s; };
-  function reset() { count = data.map(() => 0); pos = 0; k = 0; done = false; findNext(); draw(); }
+  function reset() { count = data.map(() => 0); pos = 0; k = 0; done = false; errHist = []; findNext(); draw(); }
   function findNext() {
     next = null;
     for (let t = 0; t < data.length; t++) {
@@ -52,8 +56,12 @@ export function mount(el, PR) {
       if (count[i]) P.text(p[0] + 0.12, p[1] + 0.18, String(count[i]), { size: 11 });
     });
     const errs = data.filter((p) => p[2] * F(p) <= 0).length;
-    ui.readout.textContent = `k = ${k} updates, |E| = ${k} (distinct samples: ${count.filter((c) => c).length}),  misclassified now: ${errs}` +
-      (done ? (k >= 1000 ? '  --  stopped after 1000 updates: not separable with this kernel' : '  --  a full pass without mistakes: done') : '');
+    if (errHist.length === k) errHist.push(errs); else errHist[k] = errs;
+    tr.update([{ values: errHist.slice(0, k + 1), color: C.red }], { xlim: [0, Math.max(10, k)], ylim: [0, Math.max(data.length * 0.6, ...errHist) * 1.25] });
+    const status = done ? (k >= 1000 ? 'stopped after 1000 updates: not separable' : `a full pass without mistakes after ${k} updates`) : `k = ${k}: ${errs} misclassified`;
+    tr.plot.tag(tr.plot.xlim[1], tr.plot.ylim[1], status, { align: 'right', baseline: 'top', size: 10, color: done && k < 1000 ? C.darkgreen : done ? C.red : C.black });
+    P.tag(P.xlim[0], P.ylim[1], `|E| = ${k} updates, ${count.filter((c) => c).length} distinct samples`, { baseline: 'top', size: 11 });
+    ui.readout.textContent = '';
   }
   const anim = PR.animator(step, 150);
   button(ui.controls, 'Step', () => { anim.stop(); step(); });

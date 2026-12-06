@@ -1,14 +1,17 @@
 // Many separating lines (slides "Motivation (cont.)": "Many, many, many solutions ..."): the perceptron stops at some
 // separating line that depends on the visiting order; the maximum-margin line of the SVM is unique.
 export function mount(el, PR) {
-  const { C, Plot, layout, button, checkbox, rng, fmt, alpha } = PR;
+  const { C, Plot, layout, button, checkbox, rng, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Which separating line? Perceptron runs vs. the maximum margin',
     caption: 'Blue squares: class y = -1, orange dots: y = +1 (toy data of the slides). Each click on <i>Perceptron run</i> ' +
-      'trains a perceptron (zero start, random visiting order) and adds its line in gray. Black: the maximum-margin line ' +
-      'with its street (dashed). Drag the samples.',
+      'trains a perceptron (zero start, random visiting order) and adds its line in gray (the last one darker). Black: the ' +
+      'maximum-margin line with its street (dashed). Drag the samples. Right: distance of the closest sample to each line ' +
+      '(the last 8 perceptron runs, their average line, and the maximum-margin line).',
   });
   const plot = clipPlot(new Plot(ui.stage, { width: 440, height: 360, xlim: [-1, 4.5], ylim: [-1.2, 4.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const col = column(ui.stage);
+  const dist = bars(col, { width: 340, height: 220, ylabel: 'closest-sample distance', format: (v) => fmt(v, 2) });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1]];
   let data = TOY.map((p) => [...p]), lines = [], seed = 1;
   const showSVM = checkbox(ui.controls, 'maximum-margin line', true, draw);
@@ -41,28 +44,30 @@ export function mount(el, PR) {
     plot.clear().axes();
     const X = data.map((p) => [p[0], p[1]]), y = data.map((p) => p[2]);
     const s = svm(X, y);
-    let txt = '';
-    const ok = lines.filter((l) => l);
-    for (const l of ok) plot.hyperplane([l[0], l[1]], l[2], { color: alpha(C.gray, 0.7), width: 1.2 });
-    if (ok.length) {
-      const last = ok[ok.length - 1];
-      txt += `last perceptron line: closest sample at distance ${fmt(minDist([last[0], last[1]], last[2]))}`;
-    }
-    if (lines.some((l) => !l)) txt += '  (some runs did not converge: the data are not linearly separable)';
+    const ok = lines.filter((l) => l), items = [];
+    ok.forEach((l, k) => plot.hyperplane([l[0], l[1]], l[2], { color: alpha(C.gray, k === ok.length - 1 ? 1 : 0.55), width: k === ok.length - 1 ? 2 : 1.2 }));
+    const first = Math.max(0, ok.length - 8);
+    ok.slice(first).forEach((l, k) => items.push({ label: `#${first + k + 1}`, value: Math.max(0, minDist([l[0], l[1]], l[2])), color: C.gray, highlight: first + k === ok.length - 1 }));
     if (showAvg.get() && ok.length) {
       const a = [0, 1, 2].map((k) => ok.reduce((t, l) => t + l[k], 0) / ok.length);
       plot.hyperplane([a[0], a[1]], a[2], { color: C.green, width: 2.5, dash: [8, 4] });
-      txt += `;  average line: ${fmt(minDist([a[0], a[1]], a[2]))}`;
+      items.push({ label: 'avg', value: Math.max(0, minDist([a[0], a[1]], a[2])), color: C.green });
     }
-    if (showSVM.get() && s.ok) {
-      plot.hyperplane(s.w, s.a0 - 1, { color: C.orange, width: 1.5, dash: [6, 4] });
-      plot.hyperplane(s.w, s.a0 + 1, { color: C.base, width: 1.5, dash: [6, 4] });
-      plot.hyperplane(s.w, s.a0, { color: C.black, width: 2.5 });
-      txt += `;  maximum margin: ${fmt(1 / Math.hypot(...s.w))} (half the street width 2/‖α‖₂)`;
+    if (s.ok) {
+      if (showSVM.get()) {
+        plot.hyperplane(s.w, s.a0 - 1, { color: C.orange, width: 1.5, dash: [6, 4] });
+        plot.hyperplane(s.w, s.a0 + 1, { color: C.base, width: 1.5, dash: [6, 4] });
+        plot.hyperplane(s.w, s.a0, { color: C.black, width: 2.5 });
+      }
+      items.push({ label: 'SVM', value: 1 / Math.hypot(...s.w), color: C.black, sub: '1/‖α‖₂' });
     }
-    if (!s.ok) txt = 'The classes are not linearly separable: no separating line exists (soft margin needed).';
     data.forEach((p) => drawSample(plot, C, p, p[2]));
-    ui.readout.textContent = txt || 'Press "Perceptron run" to train a perceptron.';
+    if (items.length) {
+      dist.update(items);
+      if (s.ok) { const v = 1 / Math.hypot(...s.w); dist.plot.line([[0, v], [items.length, v]], { color: C.black, width: 1, dash: [4, 3] }); }
+    } else dist.plot.clear();
+    ui.readout.textContent = !s.ok ? 'Not linearly separable: no separating line exists (soft margin needed).' :
+      lines.some((l) => !l) ? 'Some perceptron runs did not converge.' : ok.length ? '' : 'Press "Perceptron run" to train a perceptron.';
   }
   redrag();
   for (let k = 0; k < 4; k++) lines.push(perceptron());

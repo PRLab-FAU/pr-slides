@@ -44,7 +44,7 @@ The function \(g(x)=1/(1+e^{-x})\) is the **logistic** or **sigmoid** function. 
 
 1. Drag the point to \(x=0\): \(g=\frac12\) and the slope is \(\frac14\) (for \(a=1\)). Check \(g(-x)=1-g(x)\) with the gray dot.
 2. Increase \(a\) from 1 to 4 as on the slide, then to 10. The curve approaches the dashed step -- a very confident posterior.
-3. Compare the orange curve with \(g(1-g)\) computed from the readout: the derivative needs no new function evaluations.
+3. Compare the orange curve with the bars on the right: the slope \(a\,g(1-g)\) follows from the bar \(g(ax)\) alone -- the derivative needs no new function evaluations.
 
 *Slides: Posteriors and the Logistic Function, The Sigmoid Function at a Glance, Posteriors and the Logistic Function (cont.) with \(g(ax)\)*
 

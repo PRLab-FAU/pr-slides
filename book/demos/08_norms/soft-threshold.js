@@ -28,8 +28,9 @@ export function mount(el, PR) {
     B.fn((x) => x / (1 + l), { color: C.base, width: 2.5 });
     B.fn((x) => soft(x, l), { color: C.orange, width: 2.5 });
     B.point(v, xr, { color: C.base }); B.point(v, xl, { color: C.orange, shape: 's' });
-    ui.readout.textContent = `x̂_LS = ${fmt(v)}, λ = ${fmt(l)}:  ridge x̂ = x̂_LS/(1+λ) = ${fmt(xr)}   lasso x̂ = ${fmt(xl)}` +
-      (Math.abs(v) <= l ? `  (|x̂_LS| ≤ λ: the minimum sits in the kink, exactly 0)` : `  (= x̂_LS ${v > 0 ? '−' : '+'} λ)`);
+    B.tag(-1.9, 1.9, `ridge x̂ = x̂_LS/(1+λ) = ${fmt(xr, 3)}`, { size: 11, baseline: 'top', color: C.base });
+    B.tag(-1.9, 1.55, `lasso x̂ = ${fmt(xl, 3)}`, { size: 11, baseline: 'top', color: C.orange });
+    ui.readout.textContent = Math.abs(v) <= l ? 'lasso: |x̂_LS| ≤ λ, the minimum sits in the kink, exactly 0' : `lasso: x̂ = x̂_LS ${v > 0 ? '−' : '+'} λ`;
   }
   draw();
 }

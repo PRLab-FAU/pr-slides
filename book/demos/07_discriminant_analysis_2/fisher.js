@@ -2,17 +2,17 @@
 // Geek Breaks "The Rayleigh quotient (2/4)-(4/4)"). Example of the slides: S_W = R(40°) diag(1.6², 0.35²) R(40°)ᵀ,
 // μ₁ = (0, 0), μ₂ = (1.2, −0.4). J(r) = (rᵀ(μ₂ − μ₁))² / (rᵀ S_W r).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, la, fmt, alpha, gaussPdf } = PR;
+  const { C, Plot, layout, slider, button, rng, la, fmt, alpha, gaussPdf, column } = PR;
   const ui = layout(el, {
     title: 'Fisher\'s criterion J(r): mean difference, Fisher direction and PCA',
     caption: 'Left: two classes with the same covariance S_W (ellipses: 1σ and 2σ), the projection direction r (blue) and the ' +
       'projection line. Drag the class means. Upper right: the projected class densities on r. Lower right: J(φ) for every direction ' +
-      '(blue), its numerator (orange) and denominator (green), both scaled to the plot; the dot marks the current r.',
+      '(blue), its numerator (orange) and denominator (green), both scaled to the maximum of J; the dot marks the current r.',
   });
   const L = new Plot(ui.stage, { width: 340, height: 340, xlim: [-3, 3.5], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
-  const right = document.createElement('div'); right.style.display = 'inline-block'; right.style.verticalAlign = 'top'; ui.stage.append(right);
-  const P = new Plot(right, { width: 330, height: 165, xlim: [-3, 3], ylim: [0, 1.3], xlabel: 'x̃ = rᵀx' });
-  const J = new Plot(right, { width: 330, height: 175, xlim: [0, 180], ylim: [0, 11], xlabel: 'φ (°)', ylabel: 'J' });
+  const right = column(ui.stage);
+  const P = new Plot(right, { width: 340, height: 165, xlim: [-3, 3], ylim: [0, 1.3], xlabel: 'x̃ = rᵀx' });
+  const J = new Plot(right, { width: 340, height: 185, xlim: [0, 180], ylim: [0, 11], xlabel: 'φ (°)', ylabel: 'J' });
   const t = 40 * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), a = 1.6 ** 2, b = 0.35 ** 2;
   const SW = [[a * c * c + b * s * s, (a - b) * c * s], [(a - b) * c * s, a * s * s + b * c * c]];
   let mu = [[0, 0], [1.2, -0.4]];
@@ -42,19 +42,24 @@ export function mount(el, PR) {
     L.line([[0, 0], la.scale(rf, 2 / nf)], { color: C.blue, width: 1, dash: [3, 3] });
     const { num, den, J: jv } = Jof(r), sd = Math.sqrt(den), pm = mu.map((m) => la.dot(r, m));
     const lo = Math.min(...pm) - 3.5 * sd, hi = Math.max(...pm) + 3.5 * sd;
-    P.setLimits([lo, hi], [0, 1.2 / sd * 0.45]); P.clear(); P.axes({ grid: false });
+    const ptop = 0.62 / sd;
+    P.setLimits([lo, hi], [0, ptop]); P.clear(); P.axes({ grid: false, yticks: [] });
     pm.forEach((m, k) => P.fn((x) => gaussPdf(x, m, sd), { color: k ? C.orange : C.base, width: 2.5, fill: alpha(k ? C.orange : C.base, .2) }));
+    P.tag(lo, ptop, `(rᵀ(μ₂−μ₁))² = ${fmt(num)}`, { baseline: 'top', color: C.orange, size: 10 });
+    P.tag(hi, ptop, `rᵀS_W r = ${fmt(den)}`, { align: 'right', baseline: 'top', color: C.green, size: 10 });
     // J over all directions
     const curve = []; let jmax = 0;
     for (let p = 0; p <= 180; p += 0.5) { const q = p * Math.PI / 180, v = Jof([Math.cos(q), Math.sin(q)]); curve.push([p, v]); jmax = Math.max(jmax, v.J); }
-    const nmax = Math.max(...curve.map((p) => p[1].num)), dmax = Math.max(...curve.map((p) => p[1].den)), top = jmax * 1.1 || 1;
+    const nmax = Math.max(...curve.map((p) => p[1].num)), dmax = Math.max(...curve.map((p) => p[1].den)), top = jmax * 1.35 || 1;
     J.setLimits([0, 180], [0, top]); J.clear(); J.axes();
-    J.line(curve.map(([p, v]) => [p, v.num / nmax * top * 0.9]), { color: C.orange, width: 1.5, dash: [4, 3] });
-    J.line(curve.map(([p, v]) => [p, v.den / dmax * top * 0.9]), { color: C.green, width: 1.5, dash: [4, 3] });
+    J.line(curve.map(([p, v]) => [p, v.num / nmax * jmax]), { color: C.orange, width: 1.5, dash: [4, 3] });
+    J.line(curve.map(([p, v]) => [p, v.den / dmax * jmax]), { color: C.green, width: 1.5, dash: [4, 3] });
     J.line(curve.map(([p, v]) => [p, v.J]), { color: C.blue, width: 2.5 });
+    J.line([[ang.get(), 0], [ang.get(), top]], { color: C.black, width: 1, dash: [3, 3] });
     J.point(ang.get(), jv, { color: C.red });
-    ui.readout.textContent = `φ = ${fmt(ang.get())}°:  numerator (rᵀ(μ₂−μ₁))² = ${fmt(num)},  denominator rᵀS_W r = ${fmt(den)},  ` +
-      `J = ${fmt(jv)}   (maximum ${fmt(jmax)} at the Fisher direction ${fmt(deg(rf))}°)`;
+    J.tag(0, top, `J = ${fmt(jv)}`, { baseline: 'top', color: C.red, size: 12 });
+    J.tag(180, top, `max ${fmt(jmax)} at ${fmt(deg(rf))}°`, { align: 'right', baseline: 'top', color: C.blue, size: 10 });
+    ui.readout.textContent = '';
   }
   draw();
 }

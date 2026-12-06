@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'Leave one out, extrapolate: jackknife pseudovalues',
     caption: 'Top: the sample (drag the dots, click to add one). Bottom, per left-out sample i: the leave-one-out estimate ' +
       'φ_{m−1}(X_(i)) (blue dots) and the pseudovalue PS_i (orange squares); black line: φ_m(X) on all samples, orange dashed: ' +
-      'the jackknife estimate μ_PS.',
+      'the jackknife estimate μ_PS. The pseudovalues are written next to their squares.',
   });
   const T = new Plot(ui.stage, { width: 460, height: 110, xlim: [-1, 14], ylim: [-1, 1], xlabel: 'x', margin: 24 });
   const B = new Plot(ui.stage, { width: 460, height: 260, xlim: [0.3, 6.7], ylim: [0, 45], xlabel: 'left-out sample i', ylabel: 'value' });
@@ -28,16 +28,19 @@ export function mount(el, PR) {
     T.clear().axes({ grid: false, yticks: [] });
     X.forEach((x, i) => T.point(x, 0, { color: C.base, r: 6, label: String(i + 1) }));
     const all = [...loo, ...ps, pm];
-    const lo = Math.min(0, ...all), hi = Math.max(...all) * 1.1 + 1e-9;
+    const lo = Math.min(0, ...all), hi = Math.max(...all) * 1.18 + 1e-9;
     B.setLimits([0.3, m + 0.7], [lo, hi]);
     B.clear().axes({ xticks: X.map((_, i) => i + 1) });
     B.line([[0.3, pm], [m + 0.7, pm]], { color: C.black, width: 1.5 });
     B.line([[0.3, mu], [m + 0.7, mu]], { color: C.orange, width: 1.5, dash: [5, 4] });
     loo.forEach((l, i) => { B.line([[i + 1, l], [i + 1, ps[i]]], { color: C.lightgray, width: 1 }); B.point(i + 1, l, { color: C.base }); B.point(i + 1, ps[i], { color: C.orange, shape: 's' }); });
+    ps.forEach((p, i) => B.tag(i + 1.12, p, fmt(p, 3), { size: 10, color: C.orange }));
+    const xr = m + 0.68, far = pm > mu ? 'bottom' : 'top';
+    B.tag(xr, pm, `φ_m(X) = ${fmt(pm, 4)}`, { align: 'right', baseline: far, size: 10 });
+    B.tag(xr, mu, `μ_PS = ${fmt(mu, 4)}`, { align: 'right', baseline: far === 'bottom' ? 'top' : 'bottom', size: 10, color: C.orange });
     const unb = X.reduce((s, a) => s + (a - mean(X)) ** 2, 0) / (m - 1);
-    ui.readout.textContent = `m = ${m}:  φ_m(X) = ${fmt(pm, 4)};  φ_{m−1}(X_(i)) = ${loo.map((l) => fmt(l, 4)).join(', ')};  ` +
-      `PS_i = ${ps.map((p) => fmt(p, 3)).join(', ')};  μ_PS = ${fmt(mu, 4)},  σ²_PS / m = ${fmt(s2 / m, 3)}` +
-      (est.get() === 'var' ? `  --  unbiased variance 1/(m−1) Σ (x_i − x̄)² = ${fmt(unb, 4)}` : '  --  the pseudovalues are the samples themselves');
+    ui.readout.textContent = `m = ${m}:  σ²_PS / m = ${fmt(s2 / m, 3)}` +
+      (est.get() === 'var' ? `;  unbiased variance 1/(m−1) Σ (x_i − x̄)² = ${fmt(unb, 4)}` : ';  the pseudovalues are the samples');
   }
   draw();
 }

@@ -6,7 +6,8 @@ export function mount(el, PR) {
     title: 'Primal view and dual view of  minimize x²  s.t.  1 - x ≤ 0',
     caption: 'Left (primal view): f₀(x) = x² (blue), the infeasible region x < 1 (gray), and L(x, λ) = x² + λ(1 - x) for the ' +
       'chosen λ (orange); its minimum (dot) is g(λ). Right (dual view): for every fixed x, L(x, ·) is a straight line in λ (gray); ' +
-      'the dual function g(λ) (blue) is their lower envelope. The line of the chosen x is orange. Dashed: p* = 1.',
+      'the dual function g(λ) (blue) is their lower envelope. The line of the chosen x is orange. Dashed: p* = 1; red: the gap ' +
+      'p* - g(λ) at the chosen λ.',
   });
   const P = new Plot(ui.stage, { width: 340, height: 320, xlim: [-1.5, 3.5], ylim: [-1, 6], xlabel: 'x', ylabel: 'value' });
   const D = new Plot(ui.stage, { width: 340, height: 320, xlim: [0, 5], ylim: [-1.5, 4], xlabel: 'λ', ylabel: 'value' });
@@ -25,7 +26,8 @@ export function mount(el, PR) {
       P.fn((x) => L(x, l), { color: C.orange, width: 2 });
     });
     P.line([[1, -1], [1, 6]], { color: C.gray, width: 1, dash: [4, 4] });
-    P.point(l / 2, g(l), { color: C.orange, r: 5, label: 'g(λ)' });
+    P.point(l / 2, g(l), { color: C.orange, r: 5 });
+    P.tag(l / 2, g(l) - 0.2, 'g(λ)', { align: 'center', baseline: 'top', size: 10, color: C.orange });
     P.point(1, 1, { color: C.black, r: 4, label: 'x* = 1' });
     P.point(x0, x0 * x0, { color: C.gray, shape: 'ring', r: 5 });
     D.clear().axes({ origin: true });
@@ -35,14 +37,17 @@ export function mount(el, PR) {
       D.fn(g, { color: C.base, width: 3 });
     });
     D.line([[0, 1], [5, 1]], { color: C.black, width: 1, dash: [6, 4] });
-    D.text(4.2, 1.2, 'p* = 1', { size: 11 });
     D.line([[l, -1.5], [l, 4]], { color: C.gray, width: 1, dash: [3, 3] });
+    if (1 - g(l) > 0.02) D.line([[l, g(l)], [l, 1]], { color: C.red, width: 4 });   // the duality gap at this λ
     D.point(l, g(l), { color: C.orange, r: 5 });
-    D.point(2, 1, { color: C.black, r: 4, label: 'λ* = 2' });
+    D.point(2, 1, { color: C.black, r: 4 });
+    D.tag(2, 1.15, 'λ* = 2', { align: 'center', baseline: 'bottom', size: 10 });
+    D.tag(4.95, 1.15, 'p* = 1', { align: 'right', baseline: 'bottom', size: 10 });
+    D.tag(0.1, 3.9, `g(${fmt(l)}) = ${fmt(g(l))} (at x = λ/2 = ${fmt(l / 2)}) ≤ p* = 1`, { baseline: 'top', color: C.base, border: C.base });
+    D.tag(0.1, 3.4, `gap p* - g(λ) = ${fmt(1 - g(l))}`, { baseline: 'top', color: C.red });
     const feas = x0 >= 1;
-    ui.readout.textContent = `λ = ${fmt(l)}: L(·, λ) is smallest at x = λ/2 = ${fmt(l / 2)}, g(λ) = λ - λ²/4 = ${fmt(g(l))} ≤ p* = 1 (gap ${fmt(1 - g(l))}).  ` +
-      `Line for x = ${fmt(x0)}: slope 1 - x = ${fmt(1 - x0)}, value ${fmt(L(x0, l))} at this λ` +
-      (feas ? ` ≤ f₀(x) = ${fmt(x0 * x0)} (feasible x: the line never rises for λ ≥ 0)` : ` -- x is infeasible, the line rises and gives no bound`);
+    D.tag(0.1, 2.9, feas ? `x = ${fmt(x0)} feasible: slope 1 - x ≤ 0, a bound` : `x = ${fmt(x0)} infeasible: the line rises`, { baseline: 'top', size: 10, color: feas ? C.darkgreen : C.red, border: feas ? C.green : C.red });
+    ui.readout.textContent = '';
   }
   draw();
 }

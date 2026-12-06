@@ -1,13 +1,17 @@
 // Kernel SVMs with soft margins (slides "Kernel SVMs with Soft Margins" and "(cont.)"): linear kernel, polynomial
 // kernel ⟨x, x'⟩^p and Gaussian RBF kernel e^(−γ‖x − x'‖²), with the complexity parameter C.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, rng, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, select, button, rng, fmt, alpha, trace, column } = PR;
   const ui = layout(el, {
     title: 'Soft-margin SVM with a kernel',
     caption: 'Blue dots: y = +1, orange squares: y = −1. Shaded: sign of f(x); solid: decision boundary f = 0; dashed: margins f = ±1; ' +
-      'black rings: support vectors (λ_i > 0). Click to add a sample of the selected class.',
+      'black rings: support vectors (λ_i > 0), red rings: misclassified training samples. Click to add a sample of the selected ' +
+      'class. Right: number of support vectors (black) and training errors (red) for all C with this kernel; dashed: the current C.',
   });
   const P = new Plot(ui.stage, { width: 440, height: 380, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const tr = trace(col, { width: 300, height: 220, xlabel: 'log₁₀ C', ylabel: 'count' });
+  let sweep = { key: '', sv: [], err: [] };
   const KERNELS = {
     linear: ['linear ⟨x, x\'⟩', (a, b) => a[0] * b[0] + a[1] * b[1]],
     poly: ['polynomial ⟨x, x\'⟩^p', (a, b) => (a[0] * b[0] + a[1] * b[1]) ** deg.get()],
@@ -72,22 +76,36 @@ export function mount(el, PR) {
     }
     return { a, b: -(nf ? s / nf : (isFinite(ub + lb) ? (ub + lb) / 2 : 0)) };
   }
-  function draw() {
-    const k = KERNELS[ker.get()][1], y = data.map((p) => p[2]), Cb = 10 ** lc.get();
-    P.clear();
-    if (new Set(y).size < 2) { P.axes(); data.forEach((p) => P.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's' })); ui.readout.textContent = 'add samples of both classes'; return; }
+  // train once for kernel k and box bound Cb; returns the decision function and the counts
+  function fit(k, y, Cb) {
     const Q = data.map((p, i) => data.map((q, j) => y[i] * y[j] * k(p, q)));
     const { a, b } = smo(Q, y, Cb);
     const sv = data.map((p, i) => (a[i] > 1e-6 ? i : -1)).filter((i) => i >= 0);
     const f = (x) => sv.reduce((s, i) => s + a[i] * y[i] * k(data[i], x), b);
+    return { a, b, sv, f, errs: data.filter((p) => p[2] * f(p) <= 0).length };
+  }
+  function draw() {
+    const k = KERNELS[ker.get()][1], y = data.map((p) => p[2]), Cb = 10 ** lc.get();
+    P.clear();
+    if (new Set(y).size < 2) { P.axes(); data.forEach((p) => P.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's' })); tr.update([]); ui.readout.textContent = 'add samples of both classes'; return; }
+    const { a, b, sv, f, errs } = fit(k, y, Cb);
     P.field((u, v) => (f([u, v]) > 0 ? alpha(C.base, .2) : alpha(C.orange, .2)), 5);
     P.contour((u, v) => f([u, v]), 0, { color: C.black, width: 2.5, n: 70 });
     P.contour((u, v) => f([u, v]), 1, { color: C.black, width: 1, dash: [5, 4], n: 70 });
     P.contour((u, v) => f([u, v]), -1, { color: C.black, width: 1, dash: [5, 4], n: 70 });
     P.axes();
-    data.forEach((p, i) => P.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's', ring: a[i] > 1e-6 ? C.black : null }));
-    const errs = data.filter((p) => p[2] * f(p) <= 0).length;
-    ui.readout.textContent = `${KERNELS[ker.get()][0]}, C = ${fmt(Cb)}:  ${sv.length} support vectors, ${errs} misclassifications (of ${data.length}),  α₀ = ${fmt(b)}`;
+    data.forEach((p, i) => P.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's', ring: p[2] * f(p) <= 0 ? C.red : a[i] > 1e-6 ? C.black : null }));
+    P.tag(P.xlim[0], P.ylim[1], `${sv.length} SVs, ${errs} errors (of ${data.length})`, { baseline: 'top', size: 11 });
+    // sweep over C (only when kernel or data change)
+    const key = [ker.get(), deg.get(), gam.get(), data.length, data.length ? data[data.length - 1].join() : ''].join('|');
+    if (key !== sweep.key) {
+      sweep = { key, sv: [], err: [] };
+      for (let l = -1; l <= 3.001; l += 0.25) { const r = fit(k, y, 10 ** l); sweep.sv.push([l, r.sv.length]); sweep.err.push([l, r.errs]); }
+    }
+    tr.update([{ points: sweep.sv, color: C.black }, { points: sweep.err, color: C.red }], { mark: lc.get(), xlim: [-1, 3] });
+    tr.plot.point(lc.get(), sv.length, { color: C.black, r: 4 });
+    tr.plot.point(lc.get(), errs, { color: C.red, r: 4 });
+    ui.readout.textContent = `α₀ = ${fmt(b)}`;
   }
   makeData('ring');
   draw();

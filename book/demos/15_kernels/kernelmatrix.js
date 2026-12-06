@@ -57,20 +57,18 @@ export function mount(el, PR) {
     }
     const ev = la.eigSym(K).values.slice().reverse();  // ascending
     const lo = Math.min(0, ...ev), hi = Math.max(0.5, ...ev), tol = 1e-6 * Math.max(...ev.map(Math.abs));  // round-off tolerance
-    E.setLimits([0.4, m + 0.6], [lo - 0.1 * (hi - lo), hi + 0.1 * (hi - lo)]);
+    E.setLimits([0.4, m + 0.6], [lo - 0.1 * (hi - lo), hi + 0.35 * (hi - lo)]);
     E.clear().axes({ origin: true, xticks: ev.map((_, i) => i + 1) });
     ev.forEach((v, i) => {
       const c = v < -tol ? C.red : C.base;
       E.line([[i + 0.7, 0], [i + 1.3, 0], [i + 1.3, v], [i + 0.7, v]], { color: c, width: 0, fill: c });
     });
-    const neg = ev.filter((v) => v < -tol);
-    let msg = `${KERNELS[ker.get()][0]}:  eigenvalues ${ev.map((v) => fmt(v)).join(', ')}<br>`;
+    const neg = ev.filter((v) => v < -tol), Etop = E.ylim[1];
     if (neg.length) {
-      const { values, vectors } = la.eigSym(K), c = vectors[values.length - 1], q = la.dot(c, la.matvec(K, c));
-      msg += `<b>${neg.length} negative eigenvalue(s)</b>: with its eigenvector c = (${c.map((v) => fmt(v, 2)).join(', ')}) ` +
-        `we get cᵀKc = ${fmt(q)} < 0 -- a "squared length" below zero, so no feature map φ exists.`;
-    } else msg += 'all eigenvalues ≥ 0: K is symmetric and positive semidefinite (cᵀKc ≥ 0 for every c).';
-    ui.readout.innerHTML = msg;
+      E.tag(1, Etop, `${neg.length} negative: λ_min = cᵀKc = ${fmt(ev[0], 4)} < 0`, { baseline: 'top', color: C.red, size: 11 });
+      E.tag(1, Etop - (E.ylim[1] - E.ylim[0]) * 0.09, 'K not PSD: no feature map φ', { baseline: 'top', color: C.red, size: 10 });
+    } else E.tag(1, Etop, `all ≥ 0 (λ_min = ${fmt(Math.max(ev[0], 0), 2)}): K is PSD`, { baseline: 'top', color: C.darkgreen, size: 11 });
+    ui.readout.textContent = '';
   }
   draw();
 }

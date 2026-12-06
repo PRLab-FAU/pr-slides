@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'Why the cascade is accurate and fast',
     caption: 'Left: overall detection rate D (green) and false-positive rate F (red) after L stages, each with rates d and f ' +
       '(log scale). Right: expected number of features evaluated per stage for a non-face window, with f₁ = 0.4, f₂ = 0.2 ' +
-      'from the table and the slider value for all later stages.',
+      'from the table and the slider value for all later stages; the total is written in the plot.',
   });
   const L = new Plot(ui.stage, { width: 330, height: 280, xlim: [0.5, 32.5], ylim: [-8, 0.3], xlabel: 'stages L', ylabel: 'log₁₀ rate' });
   const R = new Plot(ui.stage, { width: 360, height: 280, xlim: [0.3, 32.7], ylim: [0, 2.4], xlabel: 'stage l', ylabel: 'E{features}' });
@@ -23,13 +23,18 @@ export function mount(el, PR) {
     for (let l = 1; l <= 32; l++) { D.push([l, Math.max(-8, l * Math.log10(d))]); F.push([l, Math.max(-8, l * Math.log10(f))]); }
     L.line(D, { color: C.green, width: 2.5 }); L.line(F, { color: C.red, width: 2.5 });
     L.line([[Lc, -8], [Lc, 0.3]], { color: C.gray, width: 1, dash: [4, 4] });
+    const lD = Math.max(-8, Lc * Math.log10(d)), lF = Math.max(-8, Lc * Math.log10(f)), rt = Lc > 20;
+    L.point(Lc, lD, { color: C.green, r: 4 }).point(Lc, lF, { color: C.red, r: 4 });
+    L.tag(Lc + (rt ? -0.6 : 0.6), lD, `D = ${fmt(d ** Lc, 3)}`, { align: rt ? 'right' : 'left', baseline: 'top', size: 10, color: C.darkgreen });
+    L.tag(Lc + (rt ? -0.6 : 0.6), lF, `F = ${f ** Lc < 1e-3 ? (f ** Lc).toExponential(1) : fmt(f ** Lc, 2)}`, { align: rt ? 'right' : 'left', baseline: rt ? 'bottom' : 'top', size: 10, color: C.red });
     const fr = (l) => (l === 1 ? 0.4 : l === 2 ? 0.2 : fLate);
     let reach = 1, total = 0; const cost = [];
     for (let l = 1; l <= 32; l++) { cost.push(n[l - 1] * reach); total += n[l - 1] * reach; reach *= fr(l); }
     R.clear().axes({ xticks: [1, 8, 16, 24, 32] });
     cost.forEach((c, l) => R.line([[l + 0.6, 0], [l + 0.6, Math.min(2.4, c)], [l + 1.4, Math.min(2.4, c)], [l + 1.4, 0]], { color: C.base, width: 1, fill: alpha(C.base, .5) }));
-    ui.readout.textContent = `L = ${Lc} stages, d = ${fmt(d)}, f = ${fmt(f)}:  D = ${fmt(d ** Lc, 3)},  F = ${fmt(f ** Lc, 2)}  --  ` +
-      `expected features per window ${fmt(total, 3)} instead of ${n.reduce((a, b) => a + b, 0)} (stages 9-32 together: ${fmt(cost.slice(8).reduce((a, b) => a + b, 0), 2)})`;
+    R.tag(32.5, 2.35, `expected ${fmt(total, 3)} features per window`, { align: 'right', baseline: 'top', size: 11 });
+    R.tag(32.5, 2.12, `instead of ${n.reduce((a, b) => a + b, 0)};  stages 9-32: ${fmt(cost.slice(8).reduce((a, b) => a + b, 0), 2)}`, { align: 'right', baseline: 'top', size: 10, color: C.gray });
+    ui.readout.textContent = '';
   }
   draw();
 }

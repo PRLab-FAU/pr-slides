@@ -6,11 +6,12 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'Binary cross-entropy (log loss) of one sample',
     caption: 'Left: ℓ(z) for y = 1 (blue) and y = 0 (orange); dashed: the asymptotes |z|; gray: the perceptron loss ' +
-      'max(0, −(2y−1)z) of the selected label. Drag the black point. Right: the loss for y = 0 computed exactly (blue) and ' +
+      'max(0, −(2y−1)z) of the selected label. Drag the black point; the thin black line is the tangent, its slope ' +
+      'is ∂ℓ/∂z = g(z) − y. Right: the loss for y = 0 computed exactly (blue) and ' +
       'naively in single precision as −log(1 − g(z)) (orange) -- rounding steps, then log 0 = ∞.',
   });
-  const L = new Plot(ui.stage, { width: 380, height: 280, xlim: [-5, 5], ylim: [0, 5], xlabel: 'z = θᵀx', ylabel: 'ℓ' });
-  const R = new Plot(ui.stage, { width: 300, height: 280, xlim: [0, 18], ylim: [0, 19], xlabel: 'z (label y = 0)', ylabel: 'ℓ' });
+  const L = new Plot(ui.stage, { width: 400, height: 290, xlim: [-5, 5], ylim: [0, 6.6], xlabel: 'z = θᵀx', ylabel: 'ℓ' });
+  const R = new Plot(ui.stage, { width: 300, height: 290, xlim: [0, 18], ylim: [0, 19], xlabel: 'z (label y = 0)', ylabel: 'ℓ' });
   let y = 1, z = 2;
   select(ui.controls, 'label', [['1', 'y = 1'], ['0', 'y = 0']], '1', (v) => { y = +v; draw(); });
   const perc = checkbox(ui.controls, 'perceptron loss', true, draw);
@@ -28,18 +29,20 @@ export function mount(el, PR) {
     L.fn((t) => loss(t, 0), { color: C.orange, width: y ? 1.5 : 3 });
     const l = loss(z, y), s = sigmoid(z);
     L.point(0, Math.log(2), { color: C.black, r: 3, label: 'log 2' });
+    const d = s - y, dz = 0.9;
+    L.line([[z - dz, l - d * dz], [z + dz, l + d * dz]], { color: C.black, width: 1.5 });
     L.point(z, l, { color: C.black, r: 6 });
+    L.tag(-4.9, 6.5, `ℓ = ${fmt(l, 4)} nats` + (perc.get() ? `,  perceptron ${fmt(Math.max(0, -(2 * y - 1) * z))}` : ''), { baseline: 'top' });
+    L.tag(-4.9, 5.9, `g(z) = ${fmt(s, 4)},  slope g(z) − y = ${fmt(d, 4)}`, { baseline: 'top' });
     // right: exact vs naive float32, y = 0
     R.clear().axes();
     R.fn((t) => sp(t), { color: C.base, width: 3 });
     const pts = []; let inf = null;
     for (let t = 0; t <= 18; t += 0.01) { const v = naive(t); if (!isFinite(v)) { inf = t; break; } pts.push([t, v]); }
     R.line(pts, { color: C.orange, width: 2 });
-    if (inf !== null) { const last = pts[pts.length - 1]; R.arrow([inf, last[1]], [inf, 18.8], { color: C.orange, width: 2, label: `∞ at z = ${fmt(inf, 3)}` }); }
+    if (inf !== null) { const last = pts[pts.length - 1]; R.arrow([inf, last[1]], [inf, 18.8], { color: C.orange, width: 2 }); R.tag(inf - 0.4, 18.6, `∞ at z = ${fmt(inf, 3)}`, { color: C.orange, align: 'right', baseline: 'top' }); }
     const auto = (-y / s + (1 - y) / (1 - s)) * s * (1 - s);
-    ui.readout.textContent = `z = ${fmt(z)}, y = ${y}:  g(z) = ${fmt(s, 4)},  ℓ = ${fmt(l, 4)} nats` +
-      (perc.get() ? ` (perceptron: ${fmt(Math.max(0, -(2 * y - 1) * z))})` : '') +
-      `;  chain rule step by step: ∂ℓ/∂s · ∂s/∂z = ${fmt(-y / s + (1 - y) / (1 - s), 4)} · ${fmt(s * (1 - s), 4)} = ${fmt(auto, 4)};  by hand: g(z) − y = ${fmt(s - y, 4)}`;
+    ui.readout.textContent = `chain rule: ∂ℓ/∂s · ∂s/∂z = ${fmt(-y / s + (1 - y) / (1 - s), 4)} · ${fmt(s * (1 - s), 4)} = ${fmt(auto, 4)}`;
   }
   draw();
 }

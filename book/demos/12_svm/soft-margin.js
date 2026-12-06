@@ -2,14 +2,18 @@
 // ½‖α‖₂² + μ Σ ξ_i s.t. y_i(αᵀx_i + α₀) ≥ 1 - ξ_i, ξ_i ≥ 0. Default: toy data with three extra samples, μ = 1,
 // solution α = (2,10)^T/13, α₀ = -29/13 and slacks 1.08, 0.54, 0.62, 1.77.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, select, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, button, select, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Soft margin: slack ξᵢ = max(0, 1 - yᵢ f(xᵢ)) and the weight μ',
     caption: 'Blue squares: y = -1, orange dots: y = +1. Black: f = 0, dashed: f = ±1. Each segment goes from a sample to its own ' +
       'margin line, its length is ξᵢ/‖α‖₂: green = inside the street but correct (0 < ξᵢ < 1), red = misclassified (ξᵢ > 1). ' +
-      'Move μ (log scale), drag samples, click to add one of the selected class.',
+      'Move μ (log scale), drag samples, click to add one of the selected class. Right: the slack ξᵢ of every sample ' +
+      '(above the dashed line ξ = 1: misclassified), and the total slack Σξᵢ next to the number of training errors it bounds.',
   });
-  const plot = clipPlot(new Plot(ui.stage, { width: 460, height: 400, xlim: [-1, 4.5], ylim: [-1.2, 4.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const plot = clipPlot(new Plot(ui.stage, { width: 440, height: 400, xlim: [-1, 4.5], ylim: [-1.2, 4.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const col = column(ui.stage);
+  const xiBars = bars(col, { width: 320, height: 200, ylabel: 'slack ξᵢ', format: (v) => (v > 1e-6 ? fmt(v, 2) : '') });
+  const sumBars = bars(col, { width: 320, height: 170, ylabel: 'count / sum', format: (v) => fmt(v, 3) });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1], [2.5, 2.5, -1], [0.5, 2.2, -1], [1.5, 1.6, 1]];
   let data = TOY.map((p) => [...p]);
   const mu = slider(ui.controls, 'μ', { min: -1.5, max: 2, step: 0.05, value: 0, format: (v) => fmt(10 ** v) }, draw);
@@ -21,7 +25,7 @@ export function mount(el, PR) {
     plot.clear();
     const X = data.map((p) => [p[0], p[1]]), y = data.map((p) => p[2]), m = 10 ** mu.get();
     const s = svm(X, y, m);
-    if (s.single) { plot.axes(); data.forEach((p) => drawSample(plot, C, p, p[2])); ui.readout.textContent = 'Add samples of both classes.'; return; }
+    if (s.single) { plot.axes(); data.forEach((p) => drawSample(plot, C, p, p[2])); xiBars.plot.clear(); sumBars.plot.clear(); ui.readout.textContent = 'Add samples of both classes.'; return; }
     const { w, a0 } = s, n2 = w[0] ** 2 + w[1] ** 2;
     plot.field((u, v) => (Math.abs(w[0] * u + w[1] * v + a0) < 1 ? alpha(C.base, 0.08) : null), 4);
     plot.axes();
@@ -29,22 +33,48 @@ export function mount(el, PR) {
     plot.hyperplane(w, a0 + 1, { color: C.base, width: 1.5, dash: [6, 4] });
     plot.hyperplane(w, a0, { color: C.black, width: 2.5 });
     let sum = 0, errors = 0;
+    const xis = [];
     data.forEach((p, k) => {
       const f = w[0] * p[0] + w[1] * p[1] + a0, xi = Math.max(0, 1 - p[2] * f);
-      sum += xi; if (p[2] * f < 0) errors++;
+      sum += xi; xis.push(xi); if (p[2] * f < 0) errors++;
       if (xi > 1e-6) {
         const t = (f - p[2]) / n2, foot = [p[0] - t * w[0], p[1] - t * w[1]], col = xi > 1 ? C.red : C.darkgreen;
         plot.line([[p[0], p[1]], foot], { color: col, width: 2 });
         plot.text(p[0] + 0.12, p[1] + 0.12, `ξ=${xi.toFixed(2)}`, { color: col, size: 11 });
       }
     });
-    data.forEach((p) => drawSample(plot, C, p, p[2]));
-    ui.readout.textContent = `μ = ${fmt(m)}:  α = (${fmt(w[0])}, ${fmt(w[1])}),  α₀ = ${fmt(a0)},  street width 2/‖α‖₂ = ${fmt(2 / Math.sqrt(n2))},  ` +
-      `Σξᵢ = ${fmt(sum)} ≥ ${errors} training errors,  objective ½‖α‖² + μΣξ = ${fmt(n2 / 2 + m * sum)}`;
+    data.forEach((p, k) => drawSample(plot, C, p, p[2], { ring: xis[k] > 1 ? C.red : null }));
+    plot.tag(plot.xlim[1] - 0.05, plot.ylim[0] + 0.05, `street width 2/‖α‖₂ = ${fmt(2 / Math.sqrt(n2))}`, { align: 'right', baseline: 'bottom', color: C.base, border: C.base });
+    const short = data.length > 12;
+    barsUpdate(xiBars, xis.map((v, k) => ({ label: short ? '' : String(k + 1), value: v, color: v > 1 ? C.red : v > 1e-6 ? C.darkgreen : C.lightgray })), 1.25, C, (v) => (v > 1e-6 ? fmt(v, 2) : ''));
+    if (xiBars.plot.ylim[1] > 1) xiBars.plot.line([[0, 1], [data.length, 1]], { color: C.red, width: 1.2, dash: [4, 3] });
+    barsUpdate(sumBars, [
+      { label: 'Σξᵢ', sub: 'total slack', value: sum, color: C.darkgreen, highlight: true },
+      { label: 'errors', sub: 'yᵢf(xᵢ) < 0', value: errors, color: C.red },
+      { label: 'ξᵢ > 0', sub: 'violators', value: xis.filter((v) => v > 1e-6).length, color: C.gray },
+    ], 1, C, (v) => fmt(v, 3));
+    ui.readout.textContent = `α = (${fmt(w[0])}, ${fmt(w[1])}), α₀ = ${fmt(a0)};  ½‖α‖² + μΣξᵢ = ${fmt(n2 / 2 + m * sum)}`;
   }
   redrag(); draw();
 }
 
+
+// bars(...).update with a minimum height of the value axis (the library scales the axis to the largest value, which
+// fails when all values are 0)
+function barsUpdate(B, items, minTop, C, format) {
+  const top = Math.max(...items.map((it) => it.value)) * 1.25;
+  if (top >= minTop) { B.update(items); return; }
+  const P = B.plot;
+  P.setLimits([0, items.length], [0, minTop]);
+  P.clear().axes({ xticks: [] });
+  items.forEach((it, i) => {
+    const v = Math.max(0, it.value), col = it.color || C.base;
+    if (v > 0) P.line([[i + 0.18, 0], [i + 0.18, v], [i + 0.82, v], [i + 0.82, 0]], { color: col, width: 1, fill: col + 'bf' });
+    P.text(i + 0.5, v + minTop * 0.02, format(v), { align: 'center', baseline: 'bottom', size: it.highlight ? 13 : 12, color: it.highlight ? C.darkgreen : C.black });
+    P.text(i + 0.5, -minTop * 0.02, it.label, { align: 'center', baseline: 'top', size: 10, color: C.gray });
+    if (it.sub) P.text(i + 0.5, -minTop * 0.11, it.sub, { align: 'center', baseline: 'top', size: 9, color: C.gray });
+  });
+}
 // ---------------------------------------------------------------- SVM helpers (self-contained copy)
 // SMO (J. Platt 1998) with the maximal violating pair: maximizes the dual W(λ) = Σλ_i - ½ ΣΣ λ_i λ_j y_i y_j K(x_i, x_j)
 // subject to 0 ≤ λ_i ≤ c and Σ λ_i y_i = 0 (c = Infinity: hard margin).

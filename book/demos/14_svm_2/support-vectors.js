@@ -2,15 +2,18 @@
 // hard margin toy data: λ = 0.25, 0.25, 0.5, α = 0.5(2,3) - 0.25(1,1) - 0.25(3,1) = (0,1); soft margin (c = 1) with
 // three extra samples: λ = 0.31, 0.2, 0.11 on the margin and λ = c for the four violators.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, checkbox, button, select, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, checkbox, button, select, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Support vectors: α = Σ λᵢ yᵢ xᵢ needs only the samples with λᵢ > 0',
     caption: 'Left: blue squares y = -1, orange dots y = +1, numbers: λᵢ from the dual. Black rings: 0 < λᵢ < c (exactly on the ' +
       'margin), red rings: λᵢ = c (inside the street or misclassified). Right: α built head to tail from the vectors λᵢyᵢxᵢ ' +
-      'of the support vectors (orange: +1, blue: -1); it ends at α (dark blue). Drag samples, click to add one of the selected class.',
+      'of the support vectors (orange: +1, blue: -1); it ends at α (dark blue). Below: Σλᵢ of each class (equal heights: ' +
+      'Σλᵢyᵢ = 0) and the dual value next to the primal value (equal: zero gap). Drag samples, click to add one of the selected class.',
   });
   const DP = clipPlot(new Plot(ui.stage, { width: 400, height: 380, xlim: [-1, 4.5], ylim: [-1.2, 4.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
-  const VP = clipPlot(new Plot(ui.stage, { width: 300, height: 300, xlim: [-1, 2], ylim: [-1, 2], equal: true, xlabel: 'α₁', ylabel: 'α₂' }));
+  const col = column(ui.stage);
+  const VP = clipPlot(new Plot(col, { width: 320, height: 240, xlim: [-1, 2], ylim: [-1, 2], equal: true, xlabel: 'α₁', ylabel: 'α₂' }));
+  const SB = bars(col, { width: 320, height: 150, format: (v) => fmt(v, 3) });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1]];
   const EXTRA = [[2.5, 2.5, -1], [0.5, 2.2, -1], [1.5, 1.6, 1]];
   let data = TOY.map((p) => [...p]);
@@ -28,7 +31,8 @@ export function mount(el, PR) {
     if (!s.ok && (c === Infinity || s.single)) {
       DP.axes(); VP.axes({ origin: true });
       data.forEach((p) => drawSample(DP, C, p, p[2]));
-      ui.readout.textContent = s.single ? 'Add samples of both classes.' : 'Not linearly separable: the hard-margin problem has no solution -- switch off "hard margin".';
+      SB.plot.clear();
+      ui.readout.textContent = s.single ? 'Add samples of both classes.' : 'Not linearly separable: no hard-margin solution -- switch off "hard margin".';
       return;
     }
     const { w, a0, lam } = s, tol = 1e-6;
@@ -57,9 +61,16 @@ export function mount(el, PR) {
     const xi = X.map((x, t) => Math.max(0, 1 - y[t] * s.f(x))), slack = xi.reduce((a, b) => a + b, 0);
     const dual = lam.reduce((a, b) => a + b, 0) - n2 / 2, primal = n2 / 2 + (isFinite(c) ? c * slack : 0);
     const nsv = lam.filter((l) => l > tol).length, nb = lam.filter((l) => atC(l)).length;
-    ui.readout.textContent = `α = (${fmt(w[0])}, ${fmt(w[1])}), α₀ = ${fmt(a0)};  ${nsv} support vectors of ${data.length}` +
-      (isFinite(c) ? ` (${nsv - nb} on the margin, ${nb} with λ = c)` : '') +
-      `;  Σλᵢyᵢ = ${fmt(sly)};  dual Σλᵢ - ½‖α‖² = ${fmt(dual)},  primal ½‖α‖²${isFinite(c) ? ' + cΣξᵢ' : ''} = ${fmt(primal)}  → gap ${fmt(Math.abs(primal - dual) < 1e-5 ? 0 : Math.abs(primal - dual))}`;
+    const lp = lam.reduce((t, l, k) => (y[k] > 0 ? t + l : t), 0), ln = lam.reduce((t, l, k) => (y[k] < 0 ? t + l : t), 0);
+    VP.tag(VP.xlim[1], VP.ylim[0], `α = (${fmt(w[0])}, ${fmt(w[1])}), α₀ = ${fmt(a0)}`, { align: 'right', baseline: 'bottom', size: 10, color: C.blue });
+    SB.update([
+      { label: 'Σλᵢ', sub: 'y = +1', value: lp, color: C.orange },
+      { label: 'Σλᵢ', sub: 'y = -1', value: ln, color: C.base },
+      { label: 'dual', sub: 'Σλᵢ - ½‖α‖²', value: dual, color: C.green },
+      { label: 'primal', sub: isFinite(c) ? '½‖α‖² + cΣξᵢ' : '½‖α‖²', value: primal, color: C.darkgreen, highlight: Math.abs(primal - dual) < 1e-4 },
+    ]);
+    ui.readout.textContent = `${nsv} support vectors of ${data.length}` + (isFinite(c) ? ` (${nsv - nb} on the margin, ${nb} with λ = c)` : '') +
+      `;  Σλᵢyᵢ = ${fmt(Math.abs(sly) < 1e-9 ? 0 : sly)}`;
   }
   redrag(); draw();
 }

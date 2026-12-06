@@ -2,13 +2,17 @@
 // as a function of the number m of training samples per class. Setup of the slide: sigma_ij = 0.3^|i-j|,
 // mu_0 - mu_1 = 0.4 (1, 0.3, 1, 0.3, ...), class-wise ML estimates; here R = 8 training sets, 2 x 1000 test samples.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, fmt } = PR;
+  const { C, Plot, layout, slider, button, rng, fmt, bars, column } = PR;
   const ui = layout(el, {
     title: 'Few samples: the wrong but simple model wins',
     caption: 'Orange: Gaussian classifier with full class-wise covariance matrices, blue: naive Bayes (diagonal). ' +
-      'Gray dashed: Bayes error of the true model. Each point averages 8 training sets. Change d and press Run.',
+      'Gray dashed: Bayes error of the true model. Each point averages 8 training sets. Change d and press Run. Right: ' +
+      'the parameters each model estimates per class, and the test errors at the latest m.',
   });
   const plot = new Plot(ui.stage, { width: 460, height: 320, xlim: [1.3, 3.7], ylim: [0.2, 0.52], xlabel: 'm (log scale)', ylabel: 'test error' });
+  const col = column(ui.stage);
+  const pb = bars(col, { width: 300, height: 150, ylabel: 'parameters per class' });
+  const eb = bars(col, { width: 300, height: 190, ylabel: 'test error', ymax: 0.62, format: (v) => fmt(v, 3) });
   const dS = slider(ui.controls, 'dimension d', { min: 2, max: 30, step: 1, value: 20 }, () => { anim.stop(); setup(); draw(); });
   const MS = [25, 50, 100, 200, 500, 1000, 2000, 4000], R = 8, NT = 1000;
   let d, L, mu, test, res, idx, bayes;
@@ -80,10 +84,17 @@ export function mount(el, PR) {
       plot.line(pts, { color: col, width: 2.5 });
       pts.forEach((p) => plot.point(p[0], p[1], { color: col, r: 3.5, shape: key === 'full' ? 's' : 'o' }));
     }
+    plot.tag(3.7, bayes, `Bayes error ${fmt(bayes)}`, { align: 'right', baseline: 'top', color: C.gray, size: 10 });
     const last = res[res.length - 1];
     const fullPar = d + d * (d + 1) / 2;
-    ui.readout.textContent = `d = ${d}: ${fullPar} vs. ${2 * d} parameters per class, Bayes error ${fmt(bayes)}` +
-      (last ? `  --  m = ${last.m}: full ${last.full === null ? 'singular (m ≤ d)' : fmt(last.full)}, naive Bayes ${fmt(last.nb)}` : '  --  press Run');
+    pb.update([{ label: 'full', value: fullPar, color: C.orange }, { label: 'naive Bayes', value: 2 * d, color: C.base }]);
+    eb.update([
+      { label: 'full', value: last && last.full !== null ? last.full : 0, color: C.orange, sub: !last ? '' : last.full === null ? 'singular (m ≤ d)' : '' },
+      { label: 'naive Bayes', value: last ? last.nb : 0, color: C.base },
+      { label: 'Bayes', value: bayes, color: C.gray },
+    ]);
+    eb.plot.tag(3, 0.62, last ? `m = ${last.m}` : 'press Run', { align: 'right', baseline: 'top', size: 11 });
+    ui.readout.textContent = '';
   }
   const anim = PR.animator(step, 60);
   button(ui.controls, 'Run', () => { anim.stop(); setup(); draw(); anim.start(); });

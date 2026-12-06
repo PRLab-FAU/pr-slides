@@ -7,9 +7,10 @@ export function mount(el, PR) {
     caption: 'Black dots: unlabeled samples; large blue dot: label +1, large orange square: label −1. Left: γ_I = 0, i.e. the ' +
       'ordinary SVM that sees only the labeled samples. Right: Laplacian SVM with the intrinsic norm fᵀLf of a k-NN graph over ' +
       'all samples (gray edges, weights e^(−d²/(2t²)) with t = mean neighbor distance). Shading: sign of f. Click near a sample ' +
-      'to label it with the selected class (click again to remove the label).',
+      'to label it with the selected class (click again to remove the label). Red: samples whose sign of f disagrees with their ' +
+      'hidden true class; the bar under the title shows the fraction that agrees.',
   });
-  const opts = { width: 320, height: 320, xlim: [-3, 3], ylim: [-3, 3], equal: true };
+  const opts = { width: 320, height: 355, xlim: [-3, 3], ylim: [-3, 3.7], equal: true };
   const A = new Plot(ui.stage, opts), B = new Plot(ui.stage, opts);
   let X = [], truth = [], labels = new Map();
   function makeData(kind) {
@@ -88,11 +89,16 @@ export function mount(el, PR) {
     P.field((u, v) => (f(u, v) > 0 ? alpha(C.base, .22) : alpha(C.orange, .22)), 5);
     P.contour(f, 0, { color: C.black, width: 2, n: 70 });
     if (W) for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) if (W[i][j]) P.line([X[i], X[j]], { color: alpha(C.gray, 0.5), width: 0.8 });
-    X.forEach((p) => P.point(p[0], p[1], { color: C.black, r: 2 }));
+    const ok = X.map((p, i) => Math.sign(f(p[0], p[1])) === truth[i]), nok = ok.filter(Boolean).length;
+    X.forEach((p, i) => P.point(p[0], p[1], { color: ok[i] ? C.black : C.red, r: ok[i] ? 2 : 3 }));
     labels.forEach((yy, i) => P.point(X[i][0], X[i][1], { color: yy > 0 ? C.base : C.orange, shape: yy > 0 ? 'o' : 's', r: 7, ring: C.black }));
-    P.text(P.xlim[0] + 0.1, P.ylim[1] - 0.25, title, { size: 12 });
-    let ok = 0; X.forEach((p, i) => { if (Math.sign(f(p[0], p[1])) === truth[i]) ok++; });
-    return ok;
+    // title and agreement with the hidden truth as a small bar
+    const x0 = P.xlim[0] + 0.1, y0 = P.ylim[1] - 0.25, w = 2.2, fr = nok / X.length;
+    P.tag(x0, y0, title, { size: 11 });
+    P.line([[x0, y0 - 0.32], [x0 + w, y0 - 0.32], [x0 + w, y0 - 0.5], [x0, y0 - 0.5]], { color: C.gray, width: 1, fill: 'rgba(255,255,255,0.85)' });
+    P.line([[x0, y0 - 0.32], [x0 + w * fr, y0 - 0.32], [x0 + w * fr, y0 - 0.5], [x0, y0 - 0.5]], { color: C.green, width: 0, fill: fr > 0.9 ? C.green : fr > 0.7 ? C.yellow : C.red });
+    P.tag(x0 + w + 0.05, y0 - 0.41, `${nok}/${X.length} agree`, { size: 10 });
+    return nok;
   }
   function draw() {
     const ys = [...labels.values()];
@@ -102,8 +108,7 @@ export function mount(el, PR) {
     const gA = 10 ** lga.get(), gI = 10 ** lgi.get();
     const okA = panel(A, lapsvm(K, L, gA, 0), 'supervised (γ_I = 0)', null);
     const okB = panel(B, lapsvm(K, L, gA, gI), 'Laplacian SVM', W);
-    ui.readout.textContent = `${labels.size} labeled, ${X.length - labels.size} unlabeled samples.  Agreement with the hidden true classes: ` +
-      `supervised ${okA}/${X.length}, Laplacian SVM ${okB}/${X.length}  (γ_A = ${fmt(gA)}, γ_I = ${fmt(gI)}, k = ${kn.get()})`;
+    ui.readout.textContent = `${labels.size} labeled, ${X.length - labels.size} unlabeled samples`;
   }
   const dsel = select(ui.controls, 'data', [['clock', '"clock" (slide)'], ['moons', 'two moons']], 'clock', (v) => { makeData(v); draw(); });
   dsel.set('clock');

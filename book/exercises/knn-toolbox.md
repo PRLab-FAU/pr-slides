@@ -24,7 +24,8 @@ The programming exercises of the lecture use a small Python toolbox: every class
 **Try this:**
 
 1. With the exercise data and \(k=1\), drag one sample and watch its Voronoi cell move with it.
-2. Load the noisy blobs and increase \(k\) from 1 to 15. Watch the islands disappear and the leave-one-out error change.
+2. Load the noisy blobs and increase \(k\) from 1 to 15. Watch the islands disappear and follow the leave-one-out error over \(k\) in the plot on the right (red rings: the samples
+   the others misclassify).
 3. Switch the distance to L1 or L∞: the boundaries become axis-parallel or diagonal pieces -- the norm decides what "near"
    means (see [chapter 08, Norms](../chapters/08_norms.md)).
 

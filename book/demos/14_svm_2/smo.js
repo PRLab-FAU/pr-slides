@@ -2,15 +2,18 @@
 // it exactly, repeat. On the hard-margin toy data W climbs 0, 0.4, 0.48, 0.496, ... → 0.5 (error / 5 per step) and ends
 // at λ = 0.5 for (2,3) and 0.25 for (1,1), (3,1).
 export function mount(el, PR) {
-  const { C, Plot, layout, button, select, fmt, alpha } = PR;
+  const { C, Plot, layout, button, select, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Sequential Minimal Optimization: one pair of multipliers per step',
     caption: 'Left: blue squares y = -1, orange dots y = +1; the pair of the last step is ringed red; numbers are the current λᵢ; ' +
       'black line: the boundary of the current λ (α = Σλᵢyᵢxᵢ). Right: distance of the dual value to its optimum, ' +
-      'log₁₀(W* - W), per step. Click to add a sample of the selected class (this restarts at λ = 0).',
+      'log₁₀(W* - W), per step, and the current multipliers λᵢ (red: the pair of the last step; dashed: the box c). Click to add a ' +
+      'sample of the selected class (this restarts at λ = 0).',
   });
   const DP = clipPlot(new Plot(ui.stage, { width: 400, height: 360, xlim: [-1, 4.5], ylim: [-1.2, 4.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
-  const EP = clipPlot(new Plot(ui.stage, { width: 300, height: 300, xlim: [0, 12], ylim: [-6, 0.5], xlabel: 'SMO step', ylabel: 'log₁₀(W* - W)' }));
+  const col = column(ui.stage);
+  const EP = clipPlot(new Plot(col, { width: 320, height: 200, xlim: [0, 12], ylim: [-6, 0.5], xlabel: 'SMO step', ylabel: 'log₁₀(W* - W)' }));
+  const LB = bars(col, { width: 320, height: 160, ylabel: 'λᵢ', format: (v) => (v > 1e-9 ? fmt(v, 2) : '') });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1]];
   const EXTRA = [[2.5, 2.5, -1], [0.5, 2.2, -1], [1.5, 1.6, 1]];
   let data = TOY.map((p) => [...p]);
@@ -45,8 +48,8 @@ export function mount(el, PR) {
     DP.clear().axes();
     if (!S) {
       data.forEach((p) => drawSample(DP, C, p, p[2]));
-      ui.readout.textContent = 'Hard margin: the data are not linearly separable (or one class is missing) -- choose c = 1 or c = 0.1.';
-      EP.clear().axes(); return;
+      ui.readout.textContent = 'Hard margin: not linearly separable (or one class missing): choose c = 1.';
+      EP.clear().axes(); LB.plot.clear(); return;
     }
     const lam = S.lam, w = [0, 0];
     lam.forEach((l, t) => { w[0] += l * y[t] * X[t][0]; w[1] += l * y[t] * X[t][1]; });
@@ -66,13 +69,34 @@ export function mount(el, PR) {
     const pts = hist.map((v, k) => [k, Math.log10(Math.max(Wstar - v, 1e-6))]);
     EP.line(pts, { color: C.orange, width: 1.5 });
     pts.forEach((p) => EP.point(p[0], p[1], { color: C.orange, r: 3 }));
-    const gap = S.pair().gap;
-    ui.readout.textContent = `step ${n - 1}` + (last ? `: pair (${X[last.i].map((v) => fmt(v)).join(', ')}) and (${X[last.j].map((v) => fmt(v)).join(', ')})` : '') +
-      `,  W = ${fmt(S.W(), 6)}  (W* = ${fmt(Wstar, 6)}),  largest KKT violation ${fmt(gap)}` + (gap < 1e-7 ? '  -- KKT holds, done.' : '');
+    const gap = S.pair().gap, done = gap < 1e-7;
+    EP.tag(EP.xlim[1], 0.45, `W = ${fmt(S.W(), 5)}  (W* = ${fmt(Wstar, 5)})`, { align: 'right', baseline: 'top', size: 10, color: C.orange, border: C.orange });
+    if (done) EP.tag(EP.xlim[1], -0.35, 'KKT holds: done', { align: 'right', baseline: 'top', size: 10, color: C.darkgreen, border: C.green });
+    const inPair = (t) => last && (t === last.i || t === last.j);
+    barsUpdate(LB, lam.map((l, t) => ({ label: data.length > 12 ? '' : String(t + 1), value: l, color: inPair(t) ? C.red : (y[t] > 0 ? C.orange : C.base), highlight: inPair(t) })), 0.5, C, (v) => (v > 1e-9 ? fmt(v, 2) : ''));
+    if (isFinite(S.c) && LB.plot.ylim[1] > S.c) LB.plot.line([[0, S.c], [data.length, S.c]], { color: C.red, width: 1, dash: [4, 3] });
+    ui.readout.textContent = `step ${n - 1}` + (last ? `: pair ${last.i + 1} and ${last.j + 1}` : '') + `,  largest KKT violation ${fmt(gap)}`;
   }
   reset();
 }
 
+
+// bars(...).update with a minimum height of the value axis (the library scales the axis to the largest value, which
+// fails when all values are 0)
+function barsUpdate(B, items, minTop, C, format) {
+  const top = Math.max(...items.map((it) => it.value)) * 1.25;
+  if (top >= minTop) { B.update(items); return; }
+  const P = B.plot;
+  P.setLimits([0, items.length], [0, minTop]);
+  P.clear().axes({ xticks: [] });
+  items.forEach((it, i) => {
+    const v = Math.max(0, it.value), col = it.color || C.base;
+    if (v > 0) P.line([[i + 0.18, 0], [i + 0.18, v], [i + 0.82, v], [i + 0.82, 0]], { color: col, width: 1, fill: col + 'bf' });
+    P.text(i + 0.5, v + minTop * 0.02, format(v), { align: 'center', baseline: 'bottom', size: it.highlight ? 13 : 12, color: it.highlight ? C.darkgreen : C.black });
+    P.text(i + 0.5, -minTop * 0.02, it.label, { align: 'center', baseline: 'top', size: 10, color: C.gray });
+    if (it.sub) P.text(i + 0.5, -minTop * 0.11, it.sub, { align: 'center', baseline: 'top', size: 9, color: C.gray });
+  });
+}
 // ---------------------------------------------------------------- SVM helpers (self-contained copy)
 // SMO (J. Platt 1998) with the maximal violating pair: maximizes the dual W(λ) = Σλ_i - ½ ΣΣ λ_i λ_j y_i y_j K(x_i, x_j)
 // subject to 0 ≤ λ_i ≤ c and Σ λ_i y_i = 0 (c = Infinity: hard margin).

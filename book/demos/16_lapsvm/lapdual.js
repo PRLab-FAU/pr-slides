@@ -39,16 +39,17 @@ export function mount(el, PR) {
       G.text(p[0], p[1] + (i === 2 || i === 5 ? 0.27 : -0.27), `${i + 1}: ${fmt(f[i], 2)}`, { align: 'center', size: 11 });
     });
     const bm = Math.max(0.2, ...beta.map(Math.abs)) * 1.2;
-    Bp.setLimits([0.4, 6.6], [-bm, bm]);
+    Bp.setLimits([0.4, 6.6], [-bm, bm * 1.35]);
     Bp.clear().axes({ origin: true, xticks: [1, 2, 3, 4, 5, 6] });
     beta.forEach((v, i) => {
       const col = v >= 0 ? C.base : C.orange, box = [[i + 0.7, 0], [i + 1.3, 0], [i + 1.3, v], [i + 0.7, v]];
       Bp.line(box, { color: col, width: 0, fill: col });
       if (LAB.includes(i)) Bp.line([...box, box[0]], { color: C.black, width: 2 });
+      if (Math.abs(v) > 1e-9) Bp.text(i + 1, v + (v >= 0 ? 1 : -1) * bm * 0.04, fmt(v, 2), { align: 'center', baseline: v >= 0 ? 'bottom' : 'top', size: 9 });
     });
-    ui.readout.innerHTML = `Q = [[${fmt(Q[0][0])}, ${fmt(Q[0][1])}], [${fmt(Q[1][0])}, ${fmt(Q[1][1])}]],  λ₁ = λ₂ = ${fmt(lam)} (box 0 ≤ λ ≤ 1),  β₀ = ${fmt(b0)}<br>` +
-      `β = (${beta.map((v) => fmt(v, 3)).join(', ')})` + (gI === 0 ? '  -- γ_I = 0: only the labeled samples have β_i ≠ 0, the ordinary SVM' :
-      '  -- the unlabeled samples get coefficients through γ_I L');
+    Bp.tag(0.45, bm * 1.35, `λ₁ = λ₂ = ${fmt(lam)}, β₀ = ${fmt(b0)}`, { baseline: 'top', size: 11 });
+    G.tag(G.xlim[0], G.ylim[1], gI === 0 ? 'γ_I = 0: ordinary SVM' : 'unlabeled nodes get β_i through γ_I L', { baseline: 'top', size: 10, color: gI === 0 ? C.gray : C.darkgreen });
+    ui.readout.textContent = `Q = [[${fmt(Q[0][0])}, ${fmt(Q[0][1])}], [${fmt(Q[1][0])}, ${fmt(Q[1][1])}]]`;
   }
   draw();
 }

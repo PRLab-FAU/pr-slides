@@ -6,10 +6,10 @@ export function mount(el, PR) {
     title: 'Newton: jump to the minimum of the local parabola',
     caption: 'Left: f (black) and the second order Taylor parabola at the current iterate (dashed); orange dots: Newton iterates. ' +
       'Right: log₁₀ of the error |x_k − x*| for Newton (orange) and gradient descent with t = 0.25 (blue). Press “Step” to add ' +
-      'one Newton iteration.',
+      'one Newton iteration; the tag shows the current iterate.',
   });
   const left = new Plot(ui.stage, { width: 360, height: 300, xlim: [0.3, 2.5], ylim: [-2, 2], xlabel: 'x', ylabel: 'f(x)' });
-  const right = new Plot(ui.stage, { width: 300, height: 300, xlim: [0, 8], ylim: [-16, 1], xlabel: 'k', ylabel: 'log₁₀|x_k − x*|' });
+  const right = new Plot(ui.stage, { width: 300, height: 300, xlim: [0, 8], ylim: [-16, 3], xlabel: 'k', ylabel: 'log₁₀|x_k − x*|' });
   const F = {
     heron: { name: 'x³/3 − 2x (Heron)', f: (x) => x ** 3 / 3 - 2 * x, d1: (x) => x * x - 2, d2: (x) => 2 * x, xs: Math.SQRT2, x0: 1, r: [0.3, 2.5], s: [0.3, 3] },
     soft: { name: '√(1 + x²) (needs damping)', f: (x) => Math.sqrt(1 + x * x), d1: (x) => x / Math.sqrt(1 + x * x), d2: (x) => (1 + x * x) ** -1.5, xs: 0, x0: 1.5, r: [-4, 4], s: [-3, 3] },
@@ -54,8 +54,9 @@ export function mount(el, PR) {
     right.line(nv, { color: C.orange, width: 2 });
     nv.forEach((q) => right.point(q[0], q[1], { color: C.orange, r: 3.5 }));
     const diverged = it.length < 9 && n === it.length && Math.abs(it[it.length - 1]) > 1e3;
-    ui.readout.textContent = `Newton iterates: ${it.slice(0, n).map((v) => (Math.abs(v) < 1e6 ? v.toPrecision(12).replace(/\.?0+$/, '') : v.toExponential(2))).join(', ')}` +
-      (diverged ? '  -- diverges (try “damped”)' : '');
+    const show = (v) => (Math.abs(v) < 1e6 ? v.toPrecision(12).replace(/\.?0+$/, '') : v.toExponential(2));
+    right.tag(8, 3, `x${'₀₁₂₃₄₅₆₇₈'[n - 1]} = ${show(xk)}`, { align: 'right', baseline: 'top', color: C.orange, border: C.orange });
+    ui.readout.textContent = diverged ? 'Newton diverges -- try “damped”' : '';
   }
   button(ui.controls, 'Step', () => { shown = Math.min(shown + 1, it.length); draw(); });
   button(ui.controls, 'Reset', () => { shown = 1; draw(); });

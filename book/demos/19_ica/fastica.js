@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'One ICA direction: gradient steps vs. the FastICA fixed point',
     caption: 'Left: whitened data (dots), the true source directions (dashed) and the current w (orange arrow, its history ' +
       'as small rings). Start: 30° away from a source axis, as on the slide. Right: angle between w and the nearest source ' +
-      'axis per iteration (log scale). "exact expectations" uses E{s⁴} = 9/5 of the uniform sources instead of samples.',
+      'axis per iteration (log scale), the current value written next to it. "exact expectations" uses E{s⁴} = 9/5 of the uniform sources instead of samples.',
   });
   const L = new Plot(ui.stage, { width: 340, height: 340, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x̃₁', ylabel: 'x̃₂' });
   const R = new Plot(ui.stage, { width: 340, height: 340, xlim: [0, 12], ylim: [-5, 2.2], xlabel: 'iteration', ylabel: 'log₁₀ angle [°]' });
@@ -68,8 +68,12 @@ export function mount(el, PR) {
     R.clear().axes({ yticks: [-5, -4, -3, -2, -1, 0, 1, 2] });
     R.line(hist.map((h, k) => [k, Math.log10(Math.max(angle(h), 1e-5))]), { color: C.orange, width: 2.5 });
     hist.forEach((h, k) => R.point(k, Math.log10(Math.max(angle(h), 1e-5)), { color: C.orange, shape: 's', r: 3 }));
-    ui.readout.textContent = `iteration ${it}:  angle to the nearest source axis = ${fmt(angle(w), 3)}°,  kurt(wᵀx̃) = ${fmt(kurtNow(), 3)}` +
-      (it > 0 ? `  --  path: ${hist.map((h) => fmt(angle(h), 2)).join(' → ')}°` : '');
+    const ly = Math.log10(Math.max(angle(w), 1e-5));
+    R.tag(it + (it > 8 ? -0.3 : 0.3), ly, `${fmt(angle(w), 3)}°`, { align: it > 8 ? 'right' : 'left', baseline: ly > -4 ? 'bottom' : 'top', color: C.orange, border: C.orange });
+    R.line([[0, Math.log10(45)], [12, Math.log10(45)]], { color: C.gray, width: 1, dash: [4, 3] });
+    R.text(11.9, Math.log10(45) + 0.08, '45°: worst direction', { size: 10, color: C.gray, align: 'right', baseline: 'bottom' });
+    L.tag(-2.9, 2.9, `kurt(wᵀx̃) = ${fmt(kurtNow(), 3)}`, { baseline: 'top', color: C.orange });
+    ui.readout.textContent = `iteration ${it}: angle to the nearest source axis ${fmt(angle(w), 3)}°`;
   }
   const anim = PR.animator(step, 500);
   button(ui.controls, 'Step', () => { anim.stop(); step(); });

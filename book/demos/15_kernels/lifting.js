@@ -6,7 +6,7 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'Lift the data, then separate them by a hyperplane',
     caption: 'Blue dots: class +1, orange squares: class −1. Left: input space with the decision regions of a linear SVM ' +
-      '(C = 100) trained on the transformed features φ(x); rings mark the support vectors. Right: the transformed samples φ(x) ' +
+      '(C = 100) trained on the transformed features φ(x); black rings mark the support vectors, red rings training errors. Right: the transformed samples φ(x) ' +
       'and the separating line (for three features only the first two are drawn). Click into the left plot to add a sample.',
   });
   const L = new Plot(ui.stage, { width: 320, height: 300, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
@@ -85,20 +85,23 @@ export function mount(el, PR) {
       L.contour((u, v) => f([u, v]), 0, { color: C.black, width: 2.5, n: 90 });
     }
     L.axes({ origin: true });
-    data.forEach((p, i) => L.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's', ring: model && model.a[i] > 1e-6 ? C.black : null }));
+    const wrong = data.map((p) => !!model && p[2] * f(p) <= 0);
+    data.forEach((p, i) => L.point(p[0], p[1], { color: p[2] > 0 ? C.base : C.orange, shape: p[2] > 0 ? 'o' : 's', ring: wrong[i] ? C.red : model && model.a[i] > 1e-6 ? C.black : null }));
     R.clear();
     if (model) {
       const Z = model.Z, two = D >= 2;
       const xs = Z.map((z) => z[0]), ys = Z.map((z) => (two ? z[1] : 0));
       const pad = (a, b) => { const d = Math.max(b - a, 1) * 0.12; return [a - d, b + d]; };
-      R.setLimits(pad(Math.min(...xs), Math.max(...xs)), two ? pad(Math.min(...ys), Math.max(...ys)) : [-1, 1]);
+      const yr = two ? pad(Math.min(...ys), Math.max(...ys)) : [-1, 1];
+      R.setLimits(pad(Math.min(...xs), Math.max(...xs)), [yr[0], yr[1] + (yr[1] - yr[0]) * 0.15]);
       R.axes({ origin: true });
       if (D === 2) R.hyperplane(model.w, model.b, { color: C.black, width: 2.5 });
       if (D === 1 && Math.abs(model.w[0]) > 1e-9) R.line([[-model.b / model.w[0], -1], [-model.b / model.w[0], 1]], { color: C.black, width: 2.5 });
-      Z.forEach((z, i) => R.point(z[0], two ? z[1] : 0, { color: data[i][2] > 0 ? C.base : C.orange, shape: data[i][2] > 0 ? 'o' : 's', r: 4 }));
-      const err = data.filter((p) => p[2] * f(p) <= 0).length;
-      ui.readout.textContent = `${MAPS[dim][mapSel.get()][1]}  (D = ${D}),  training errors: ${err} of ${data.length},  ` +
-        `support vectors: ${model.a.filter((v) => v > 1e-6).length}` + (err ? '  --  not linearly separable in this feature space' : '  --  linearly separable');
+      Z.forEach((z, i) => R.point(z[0], two ? z[1] : 0, { color: data[i][2] > 0 ? C.base : C.orange, shape: data[i][2] > 0 ? 'o' : 's', r: 4, ring: wrong[i] ? C.red : null }));
+      const err = wrong.filter(Boolean).length;
+      R.tag(R.xlim[0], R.ylim[1], `D = ${D}: ` + (err ? `${err} training error${err > 1 ? 's' : ''}` : 'linearly separable'), { baseline: 'top', size: 11, color: err ? C.red : C.darkgreen });
+      L.tag(L.xlim[0], L.ylim[0], `${model.a.filter((v) => v > 1e-6).length} support vectors`, { baseline: 'bottom', size: 10 });
+      ui.readout.textContent = '';
     } else { R.axes(); ui.readout.textContent = 'add samples of both classes'; }
   }
   const dataSel = select(ui.controls, 'data', [['1d', '1-D: one class in the middle'], ['disk', '2-D: disk around the origin'], ['shifted', '2-D: shifted disk']], 'disk', (v) => { makeData(v); draw(); });

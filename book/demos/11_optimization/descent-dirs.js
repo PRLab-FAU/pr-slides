@@ -6,7 +6,7 @@ export function mount(el, PR) {
     caption: 'Left: level sets of f. Drag the black point x and the tip of the search direction Δx. Orange: the gradient ∇f(x) ' +
       '(shortened), shaded: the half-plane ∇f(x)ᵀΔx < 0 of descent directions; Δx is blue if it is a descent direction, red ' +
       'otherwise. Right: f along the ray, φ(t) = f(x + tΔx) (black), with the first order (orange) and second order (green) ' +
-      'Taylor approximations.',
+      'Taylor approximations; green dot: the best t in [0, 2].',
   });
   const e = Math.exp;
   const F = {
@@ -42,7 +42,10 @@ export function mount(el, PR) {
     const tdir = [-g[1] / gn * R, g[0] / gn * R];      // tangent of the level set through x
     left.line([la.sub(x, tdir), la.add(x, tdir)], { color: C.black, width: 1, dash: [5, 4] });
     left.arrow(x, la.add(x, la.scale(g, 0.6 * R / gn)), { color: C.orange, label: '∇f' });
-    left.arrow(x, la.add(x, dx), { color: slope < 0 ? C.blue : C.red, label: 'Δx' });
+    left.arrow(x, la.add(x, dx), { color: slope < 0 ? C.blue : C.red });
+    const tip = la.add(x, dx);
+    left.tag(tip[0], tip[1], ` Δx: ∇fᵀΔx = ${fmt(slope)} ${slope < 0 ? '< 0' : '≥ 0'}`, { baseline: 'bottom', color: slope < 0 ? C.blue : C.red,
+      align: left.X(tip[0]) > left.W * 0.55 ? 'right' : 'left' });
     left.point(x[0], x[1], { color: C.black, r: 5 });
     // right: phi(t) and its Taylor approximations
     const phi = (t) => c.f(la.add(x, la.scale(dx, t))), f0 = phi(0);
@@ -55,8 +58,10 @@ export function mount(el, PR) {
     right.fn((t) => Math.min(phi(t), right.ylim[1] + 1), { color: C.black, width: 2.5 });
     let tb = 0; ts.forEach((t, i) => { if (vals[i] < vals[Math.round(tb / 2 * 119)]) tb = t; });
     right.point(tb, phi(tb), { color: C.green, r: 5 });
-    ui.readout.textContent = `∇f(x) = (${fmt(g[0])}, ${fmt(g[1])}),  ∇f(x)ᵀΔx = ${fmt(slope)}  →  ${slope < 0 ? 'descent direction' : 'not a descent direction'};  ` +
-      `curvature ΔxᵀHΔx = ${fmt(curv)};  best t in [0, 2]: ${fmt(tb)} with f = ${fmt(phi(tb))} (from ${fmt(f0)})`;
+    right.point(0, f0, { color: C.black, r: 4 });
+    right.tag(tb, phi(tb) - 0.03 * (right.ylim[1] - right.ylim[0]), `t = ${fmt(tb)}: f = ${fmt(phi(tb))}`, { align: tb > 1 ? 'right' : tb < 0.3 ? 'left' : 'center', baseline: 'top', color: C.darkgreen, size: 10 });
+    right.tag(0, f0, ` f = ${fmt(f0)}`, { baseline: 'bottom', size: 10 });
+    ui.readout.textContent = `${slope < 0 ? 'descent direction' : 'not a descent direction'};  ∇f(x) = (${fmt(g[0])}, ${fmt(g[1])}),  ΔxᵀHΔx = ${fmt(curv)}`;
   }
   reset();
 }

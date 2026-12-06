@@ -1,16 +1,17 @@
 // Steepest descent in different norms (slides "Steepest Descent Methods" ..., "L2-Norm", "L1-Norm", "Coordinate Descent in
 // Pictures", "L_inf-Norm", "L_P-Norm"). Normalized direction: argmin { grad^T u : ||u|| = 1 }.
 export function mount(el, PR) {
-  const { C, Plot, layout, select, fmt, la } = PR;
+  const { C, Plot, layout, select, fmt, la, bars } = PR;
   const ui = layout(el, {
     title: 'The steepest direction depends on the norm',
     caption: 'Left: the unit ball of the chosen norm. Drag the tip of −∇f (orange). Blue: the steepest descent direction Δx, the ' +
       'point of the ball that lies furthest in the direction of −∇f; dashed: the line ∇fᵀu = const touching the ball there. ' +
       'Right: steepest descent with exact line search on f(x) = ½xᵀQx, Q = diag(1, 10) rotated by 30°, in the chosen norm ' +
-      '(blue) and with the L₂ norm, i.e. gradient descent (gray).',
+      '(blue) and with the L₂ norm, i.e. gradient descent (gray). Bottom: the steps every norm needs until f < 10⁻⁶ f(x⁽⁰⁾).',
   });
   const left = new Plot(ui.stage, { width: 300, height: 300, xlim: [-1.6, 1.6], ylim: [-1.6, 1.6], equal: true, xlabel: 'u₁', ylabel: 'u₂' });
   const right = new Plot(ui.stage, { width: 380, height: 300, xlim: [-1, 4.3], ylim: [-0.6, 2.4], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const cnt = bars(ui.stage, { width: 380, height: 170, ylabel: 'steps to 10⁻⁶', format: (v) => v.toFixed(0) });
   const ns = select(ui.controls, 'norm', [['l2', 'L₂ (gradient descent)'], ['l1', 'L₁ (coordinate descent)'], ['linf', 'L∞ (sign of the gradient)'],
     ['pdiag', 'L_P, P = diag of the Hessian'], ['phess', 'L_P, P = Hessian (Newton)']], 'l1', draw); ns.set('l1');
   const a = Math.PI / 6, R = [[Math.cos(a), -Math.sin(a)], [Math.sin(a), Math.cos(a)]];
@@ -62,9 +63,10 @@ export function mount(el, PR) {
     right.line(pg, { color: C.gray, width: 1.5 });
     right.line(p, { color: C.base, width: 2.5 });
     p.forEach((q, i) => right.point(q[0], q[1], { color: i ? C.base : C.black, r: i ? 2.5 : 4.5, label: i ? null : 'x⁽⁰⁾' }));
-    const counts = ['l2', 'l1', 'linf', 'pdiag', 'phess'].map((n) => `${{ l2: 'L₂', l1: 'L₁', linf: 'L∞', pdiag: 'diag P', phess: 'Newton' }[n]} ${run(n).length - 1}`);
-    ui.readout.textContent = `−∇f = (${fmt(mg[0])}, ${fmt(mg[1])}) → Δx = (${fmt(d[0])}, ${fmt(d[1])}), ∇fᵀΔx = ${fmt(la.dot(g, d))};  ` +
-      `steps until f < 10⁻⁶ f(x⁽⁰⁾): ${counts.join(', ')}`;
+    const NAMES = { l2: 'L₂', l1: 'L₁', linf: 'L∞', pdiag: 'L_P diag', phess: 'L_P Hessian' };
+    cnt.update(Object.keys(NAMES).map((n) => { const k = run(n).length - 1; return { label: NAMES[n], value: k, color: n === norm ? C.base : C.lightgray, highlight: n === norm, sub: k >= 200 ? '≥ 200' : '' }; }));
+    right.tag(4.3, 2.4, `${p.length - 1} steps (L₂: ${pg.length - 1})`, { align: 'right', baseline: 'top', color: C.base });
+    ui.readout.textContent = `−∇f = (${fmt(mg[0])}, ${fmt(mg[1])}) → Δx = (${fmt(d[0])}, ${fmt(d[1])}), ∇fᵀΔx = ${fmt(la.dot(g, d))}`;
   }
   draw();
 }

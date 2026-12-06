@@ -1,14 +1,18 @@
 // Hard-margin SVM on draggable points (slides "Constrained Optimization Problem", "Maximum Margin and Convex Hulls",
 // Geek Break "Wide streets (1/3)"). Default: the toy data of the slides, solution α = (0,1)^T, α₀ = -2, margin 2.
 export function mount(el, PR) {
-  const { C, Plot, layout, button, select, checkbox, fmt, alpha } = PR;
+  const { C, Plot, layout, button, select, checkbox, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Maximum-margin hyperplane: minimize ½‖α‖₂² s.t. yᵢ(αᵀxᵢ + α₀) ≥ 1',
     caption: 'Blue squares: y = -1, orange dots: y = +1. Black: f = 0, dashed: f = ±1, shaded: the street. Ringed: support vectors ' +
       '(on the margin lines). Green arrow: shortest connection of the two convex hulls. Drag samples, click to add one of the ' +
-      'selected class.',
+      'selected class. Right: the multipliers λᵢ of the dual (only the support vectors have λᵢ > 0) and the constraint values ' +
+      'yᵢ(αᵀxᵢ + α₀) ≥ 1 of every sample (dashed: 1; the support vectors sit exactly on it).',
   });
   const plot = clipPlot(new Plot(ui.stage, { width: 440, height: 380, xlim: [-1, 4.5], ylim: [-1.2, 4.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const col = column(ui.stage);
+  const lamBars = bars(col, { width: 320, height: 170, ylabel: 'λᵢ', format: (v) => (v > 1e-6 ? fmt(v, 2) : '0') });
+  const conBars = bars(col, { width: 320, height: 190, ylabel: 'yᵢ(αᵀxᵢ + α₀)', format: (v) => fmt(v, 2) });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1]];
   let data = TOY.map((p) => [...p]);
   const hulls = checkbox(ui.controls, 'convex hulls', true, draw);
@@ -62,13 +66,20 @@ export function mount(el, PR) {
       const pn = [0, 1].map((d) => lam.reduce((t, l, k) => (data[k][2] < 0 ? t + l * data[k][d] : t), 0) / S);
       if (hulls.get()) plot.arrow(pn, pp, { color: C.green, width: 2.5 });
       data.forEach((p, k) => drawSample(plot, C, p, p[2], { ring: lam[k] > 1e-6 ? C.black : null }));
-      const nsv = lam.filter((l) => l > 1e-6).length;
-      ui.readout.textContent = `α = (${fmt(w[0])}, ${fmt(w[1])}),  α₀ = ${fmt(a0)},  ‖α‖₂ = ${fmt(Math.hypot(...w))},  ` +
-        `street width M = 2/‖α‖₂ = ${fmt(M)},  ${nsv} support vectors of ${data.length} samples`;
+      const nsv = lam.filter((l) => l > 1e-6).length, short = data.length > 9;
+      plot.tag(plot.xlim[1] - 0.05, plot.ylim[0] + 0.45, `α = (${fmt(w[0])}, ${fmt(w[1])}),  α₀ = ${fmt(a0)}`, { align: 'right', baseline: 'bottom' });
+      plot.tag(plot.xlim[1] - 0.05, plot.ylim[0] + 0.05, `street width M = 2/‖α‖₂ = ${fmt(M)}`, { align: 'right', baseline: 'bottom', color: C.base, border: C.base });
+      const clr = (k) => (data[k][2] > 0 ? C.orange : C.base);
+      lamBars.update(data.map((p, k) => ({ label: short ? '' : String(k + 1), value: lam[k], color: clr(k), highlight: lam[k] > 1e-6 })));
+      conBars.update(data.map((p, k) => ({ label: short ? '' : String(k + 1), value: p[2] * (w[0] * p[0] + w[1] * p[1] + a0), color: clr(k), highlight: lam[k] > 1e-6 })));
+      conBars.plot.line([[0, 1], [data.length, 1]], { color: C.black, width: 1.2, dash: [4, 3] });
+      ui.readout.textContent = `${nsv} support vectors of ${data.length} samples`;
     } else {
       data.forEach((p) => drawSample(plot, C, p, p[2]));
+      lamBars.plot.clear(); conBars.plot.clear();
+      if (!s.single) plot.tag(plot.xlim[0] + 0.1, plot.ylim[1] - 0.1, 'not linearly separable: no solution', { baseline: 'top', color: C.red, border: C.red });
       ui.readout.textContent = s.single ? 'Add samples of both classes.' :
-        'Not linearly separable: the constraints yᵢ(αᵀxᵢ + α₀) ≥ 1 cannot all hold -- the hard-margin problem has no solution.';
+        'Not linearly separable: yᵢ(αᵀxᵢ + α₀) ≥ 1 cannot hold for all i.';
     }
   }
   redrag(); draw();

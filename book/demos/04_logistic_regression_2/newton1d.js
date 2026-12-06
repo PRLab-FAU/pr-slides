@@ -10,7 +10,7 @@ export function mount(el, PR) {
       '|x_k − x*| on a log scale over the iterations k (blue: Newton, gray: gradient descent with step size η).',
   });
   const Lp = new Plot(ui.stage, { width: 380, height: 280, xlim: [-12, 12], ylim: [-1, 21], xlabel: 'x' });
-  const Rp = new Plot(ui.stage, { width: 300, height: 280, xlim: [0, 12], ylim: [-10, 1.5], xlabel: 'iteration k', ylabel: 'log₁₀ |x_k − x*|' });
+  const Rp = new Plot(ui.stage, { width: 300, height: 280, xlim: [0, 12], ylim: [-14, 1.5], xlabel: 'iteration k', ylabel: 'log₁₀ |x_k − x*|' });
   const DX = [[-2, 0], [-1, 0], [1, 1], [1.5, 0], [2, 1]];
   const sp = (t) => Math.max(t, 0) + Math.log1p(Math.exp(-Math.abs(t)));
   const FUN = {
@@ -51,6 +51,8 @@ export function mount(el, PR) {
       Lp.fn((x) => { const v = f0 + f1 * (x - xk) + 0.5 * f2 * (x - xk) ** 2; return v > Lp.ylim[1] || v < Lp.ylim[0] ? NaN : v; }, { color: C.orange, width: 2 });
       Lp.line([[xm, f0 + 0.5 * f1 * h], [xm, fn.f(xm)]], { color: C.orange, width: 1.5, dash: [3, 3] });
       Lp.point(xm, f0 + 0.5 * f1 * h, { color: C.orange, r: 4 });
+      const [ya, yb] = Lp.ylim, [xa, xb] = Lp.xlim;
+      Lp.tag(0.01 * (xb - xa), yb - 0.01 * (yb - ya), `step −f'/f'' = ${fmt(h, 4)}`, { color: C.orange, baseline: 'top' });   // right of the y axis
     }
     const inView = (x) => x >= Lp.xlim[0] && x <= Lp.xlim[1];
     for (let i = 0; i <= k; i++) if (inView(gd[i]) && fn.f(gd[i]) <= Lp.ylim[1]) Lp.point(gd[i], fn.f(gd[i]), { color: C.gray, shape: 's', r: 4 });
@@ -60,8 +62,10 @@ export function mount(el, PR) {
     Rp.line(gd.slice(0, k + 1).filter((x) => Math.abs(x) < 1e6).map((x, i) => [i, Math.min(err(x), 1.5)]), { color: C.gray, width: 2 });
     newt.slice(0, k + 1).forEach((x, i) => Rp.point(i, err(x), { color: C.base, r: 3 }));
     gd.slice(0, k + 1).forEach((x, i) => { if (Math.abs(x) < 1e6) Rp.point(i, Math.min(err(x), 1.5), { color: C.gray, shape: 's', r: 3 }); });
-    ui.readout.textContent = `k = ${k}:  Newton x_k = ${fmt(xk, 5)} (step −f'/f'' = ${f2 > 1e-300 ? fmt(-f1 / f2, 4) : '—'}),  ` +
-      `gradient descent x_k = ${Math.abs(gd[k]) < 1e6 ? fmt(gd[k], 5) : 'diverged'}  (η = ${fmt(eta.get())}),  x* = ${fmt(fn.xs, 4)}`;
+    const gdTxt = Math.abs(gd[k]) < 1e6 ? fmt(gd[k], 5) : 'diverged';
+    Rp.tag(0.2, -10.4, `Newton:  x_${k} = ${fmt(xk, 5)}`, { color: C.base, baseline: 'top' });
+    Rp.tag(0.2, -12.1, `GD (η = ${fmt(eta.get())}):  x_${k} = ${gdTxt}`, { color: C.gray, baseline: 'top' });
+    ui.readout.textContent = `k = ${k},  x* = ${fmt(fn.xs, 4)}`;
   }
   reset();
 }

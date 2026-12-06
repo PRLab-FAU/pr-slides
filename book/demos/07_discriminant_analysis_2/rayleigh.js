@@ -5,10 +5,11 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'The spread rᵀΣr of the data along a unit direction r',
     caption: 'Left: gray samples with covariance Σ, blue: level sets rᵀΣr = 0.4, 1, 2.5 of the quadratic form (not density contours!), ' +
-      'orange dashed: the constraint rᵀr = 1. Drag the tip of r. Right: the Rayleigh quotient R(φ) = rᵀΣr for every direction angle φ.',
+      'orange dashed: the constraint rᵀr = 1. Drag the tip of r. Green: the direction of Σr -- it coincides with r exactly at the ' +
+      'eigenvectors. Right: the Rayleigh quotient R(φ) = rᵀΣr for every direction angle φ (dashed: λ₁ and λ₂).',
   });
   const L = new Plot(ui.stage, { width: 340, height: 340, xlim: [-2.6, 2.6], ylim: [-2.6, 2.6], equal: true, xlabel: 'r₁', ylabel: 'r₂' });
-  const R = new Plot(ui.stage, { width: 340, height: 340, xlim: [0, 180], ylim: [0, 4.2], xlabel: 'φ (°)', ylabel: 'rᵀΣr' });
+  const R = new Plot(ui.stage, { width: 340, height: 340, xlim: [0, 180], ylim: [0, 4.9], xlabel: 'φ (°)', ylabel: 'rᵀΣr' });
   const l1 = slider(ui.controls, 'λ₁', { min: 0.2, max: 4, step: 0.05, value: 2.5 }, draw);
   const l2 = slider(ui.controls, 'λ₂', { min: 0.2, max: 4, step: 0.05, value: 0.4 }, draw);
   const a1 = slider(ui.controls, 'angle of u₁ (°)', { min: 0, max: 180, step: 1, value: 30 }, draw);
@@ -33,15 +34,21 @@ export function mount(el, PR) {
     for (const c of [0.4, 1, 2.5]) L.contour(q, c, { color: C.blue, width: 1.5, n: 80 });
     L.ellipse([0, 0], [[1, 0], [0, 1]], 1, { color: C.orange, width: 2, dash: [5, 4] });
     const t = phi * Math.PI / 180, r = [Math.cos(t), Math.sin(t)], val = q(r[0], r[1]);
+    const Sr0 = la.matvec(S, r), nS = Math.hypot(...Sr0);
+    L.arrow([0, 0], la.scale(Sr0, 1.45 / nS), { color: C.green, width: 2, label: 'Σr' });
     L.arrow([0, 0], r, { color: C.red, label: 'r' });
     R.clear(); R.axes();
     R.fn((p) => q(Math.cos(p * Math.PI / 180), Math.sin(p * Math.PI / 180)), { color: C.blue, width: 2.5 });
     R.line([[0, l1.get()], [180, l1.get()]], { color: C.orange, width: 1, dash: [4, 4] });
     R.line([[0, l2.get()], [180, l2.get()]], { color: C.green, width: 1, dash: [4, 4] });
+    R.line([[phi, 0], [phi, 4.9]], { color: C.black, width: 1, dash: [3, 3] });
     R.point(phi, val, { color: C.red });
-    const Sr = la.matvec(S, r), res = Math.hypot(Sr[0] - val * r[0], Sr[1] - val * r[1]);
-    ui.readout.textContent = `φ = ${fmt(phi)}°:  rᵀΣr = ${fmt(val)}  (between λ₂ = ${fmt(l2.get())} and λ₁ = ${fmt(l1.get())});  ` +
-      `‖Σr − (rᵀΣr) r‖ = ${fmt(res)}` + (res < 0.02 ? '  →  r is an eigenvector: Σr = λr' : '');
+    R.tag(phi > 90 ? phi - 3 : phi + 3, Math.min(val + 0.35, 4.4), `rᵀΣr = ${fmt(val)}`, { align: phi > 90 ? 'right' : 'left', color: C.red });
+    R.tag(180, 4.9, `λ₁ = ${fmt(l1.get())}`, { align: 'right', baseline: 'top', color: C.orange });
+    R.tag(0, 4.9, `λ₂ = ${fmt(l2.get())}`, { baseline: 'top', color: C.green });
+    const res = Math.hypot(Sr0[0] - val * r[0], Sr0[1] - val * r[1]);
+    L.tag(-2.6, 2.6, res < 0.02 ? 'Σr = λr: r is an eigenvector' : `‖Σr − (rᵀΣr) r‖ = ${fmt(res)}`, { baseline: 'top', color: res < 0.02 ? C.darkgreen : C.black });
+    ui.readout.textContent = '';
   }
   draw();
 }

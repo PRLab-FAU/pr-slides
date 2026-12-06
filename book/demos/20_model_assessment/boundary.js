@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'Boundary error: bias and variance multiply',
     caption: 'Left: p(g) over the training sets; black line: the true posterior F(x), dashed: the Bayes threshold ½; red area: ' +
       'training sets whose g falls on the other side of ½ than the Bayes decision. Right: boundary error over σ for the current ' +
-      'mean (blue) and for the mean mirrored at ½ (orange).',
+      'mean (blue) and for the mean mirrored at ½ (orange); dots and values: the current σ.',
   });
   const L = new Plot(ui.stage, { width: 340, height: 260, xlim: [0, 1], ylim: [0, 9], xlabel: 'g(x; D)', ylabel: 'p(g)' });
   const R = new Plot(ui.stage, { width: 340, height: 260, xlim: [0, 0.4], ylim: [0, 1], xlabel: 'σ = var(g)^½', ylabel: 'boundary error' });
@@ -32,11 +32,16 @@ export function mount(el, PR) {
     R.fn((t) => err(F, E, t), { color: C.base, width: 2.5, domain: [0.005, 0.4] });
     R.fn((t) => err(F, 1 - E, t), { color: C.orange, width: 2, domain: [0.005, 0.4] });
     R.line([[0, 0.5], [0.4, 0.5]], { color: C.gray, width: 1, dash: [4, 4] });
-    R.point(s, err(F, E, s), { color: C.base, r: 5 });
-    const b = Math.sign(F - 0.5 || 1) * (E - 0.5);
-    ui.readout.textContent = `Bayes decision: ${yB > 0 ? '+1' : '−1'};  boundary bias = ${fmt(b, 3)},  σ = ${fmt(s)}:  ` +
-      `p(g ≠ y_B) = Φ(${fmt(b / s, 3)}) = ${fmt(err(F, E, s), 3)}  --  ` +
-      (b > 0 ? 'correct side: less variance always helps' : b < 0 ? 'wrong side: more variance even helps' : 'on the threshold: a coin flip');
+    const b = Math.sign(F - 0.5 || 1) * (E - 0.5), e1 = err(F, E, s), e2 = err(F, 1 - E, s);
+    R.point(s, e2, { color: C.orange, r: 4 });
+    R.point(s, e1, { color: C.base, r: 5 });
+    const rt = s > 0.25;   // values beside the dots, on the side away from the right edge
+    const up1 = e1 > e2 ? 1 : -1;
+    R.tag(s + (rt ? -0.012 : 0.012), e1 + 0.06 * up1, `Φ(${fmt(b / s, 3)}) = ${fmt(e1, 3)}`, { align: rt ? 'right' : 'left', baseline: e1 > e2 ? 'bottom' : 'top', color: C.base, border: C.base });
+    R.tag(s + (rt ? -0.012 : 0.012), e2 - 0.06 * up1, fmt(e2, 3), { align: rt ? 'right' : 'left', baseline: e1 > e2 ? 'top' : 'bottom', color: C.orange, size: 10 });
+    L.tag(F > 0.5 ? 0.02 : 0.98, L.ylim[1] * 0.99, `boundary bias ${fmt(b, 3)}`, { align: F > 0.5 ? 'left' : 'right', baseline: 'top', size: 10 });
+    ui.readout.textContent = `Bayes decision ${yB > 0 ? '+1' : '−1'}: ` +
+      (b > 0 ? 'correct side, less variance always helps' : b < 0 ? 'wrong side, more variance even helps' : 'on the threshold, a coin flip');
   }
   draw();
 }

@@ -47,8 +47,14 @@ export function mount(el, PR) {
       bars.text(i + 0.5, Math.min(100 * v + 4, 96), fmt(100 * v, 3), { align: 'center', size: 11 });
       bars.text(i + 0.5, -6, name, { align: 'center', size: 10, color: C.black });
     });
-    ui.readout.textContent = `RR = ${TP + TN}/1000 = ${fmt(100 * acc, 3)} %,  UAR = (${TP}/${N1} + ${TN}/${N2})/2 = ${fmt(100 * uar, 3)} %,  ` +
-      `precision = ${TP}/${TP + FP} = ${fmt(p, 3)},  F = 2·TP/(2·TP + FP + FN) = ${fmt(F, 3)}`;
+    // the highlighted measure as a fraction of cell counts (one short line)
+    ui.readout.textContent = {
+      recall: `recall = TP/(TP + FN) = ${TP}/${TP + FN} = ${fmt(r, 3)}`,
+      spec: `specificity = TN/(TN + FP) = ${TN}/${TN + FP} = ${fmt(sp, 3)}`,
+      prec: `precision = TP/(TP + FP) = ${TP}/${TP + FP} = ${fmt(p, 3)}`,
+      acc: `accuracy (RR) = (TP + TN)/1000 = ${TP + TN}/1000 = ${fmt(acc, 3)}`,
+      f: `F = 2·TP/(2·TP + FP + FN) = ${2 * TP}/${2 * TP + FP + FN} = ${fmt(F, 3)}`,
+    }[meas.get()];
   }
   draw();
 }

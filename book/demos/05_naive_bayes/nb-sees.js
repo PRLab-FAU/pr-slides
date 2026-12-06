@@ -2,14 +2,17 @@
 // naive-Bayes model, the product of the two marginals (axis-aligned ellipses). Drag the two test points and compare
 // the true and the naive densities.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt, alpha, la } = PR;
+  const { C, Plot, layout, slider, fmt, alpha, la, bars, column } = PR;
   const ui = layout(el, {
     title: 'True class density vs. product of its marginals',
     caption: 'Blue solid: 1σ / 2σ contours of the true class density N(0, Σ) with σ₁ = σ₂ = 1 and correlation ρ. ' +
       'Orange dashed: what naive Bayes models, p(x₁|y) p(x₂|y). Gray curves: the marginals, identical for both models. ' +
-      'Drag the two black test points.',
+      'Drag the two black test points. Right: the densities at A and B under both models, and their ratio A/B.',
   });
   const plot = new Plot(ui.stage, { width: 400, height: 380, xlim: [-3.2, 3.2], ylim: [-3.2, 3.2], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const db = bars(col, { width: 300, height: 190, ylabel: 'density at the point' });
+  const rb = bars(col, { width: 300, height: 180, ylabel: 'ratio A/B' });
   const rho = slider(ui.controls, 'correlation ρ', { min: -0.95, max: 0.95, step: 0.05, value: 0.8 }, draw);
   const s2 = slider(ui.controls, 'σ₂', { min: 0.4, max: 1.6, step: 0.05, value: 1 }, draw);
   let P = [[1, 1], [1, -1]];
@@ -37,9 +40,15 @@ export function mount(el, PR) {
     const names = ['A', 'B'];
     P.forEach((p, i) => plot.point(p[0], p[1], { color: C.black, r: 4, label: `${names[i]} (${fmt(p[0], 2)}, ${fmt(p[1], 2)})` }));
     const t = P.map((p) => Math.exp(logN(p, S))), n = P.map((p) => Math.exp(logN(p, D)));
-    ui.readout.innerHTML =
-      `true density: A ${fmt(t[0])}, B ${fmt(t[1])} (ratio A/B = ${fmt(t[0] / t[1])})<br>` +
-      `naive Bayes: A ${fmt(n[0])}, B ${fmt(n[1])} (ratio A/B = ${fmt(n[0] / n[1])})`;
+    db.update([
+      { label: 'A, true', value: t[0], color: C.base }, { label: 'B, true', value: t[1], color: C.base },
+      { label: 'A, naive', value: n[0], color: C.orange }, { label: 'B, naive', value: n[1], color: C.orange },
+    ]);
+    rb.update([
+      { label: 'true', value: t[0] / t[1], color: C.base, sub: 'p(A) / p(B)' },
+      { label: 'naive Bayes', value: n[0] / n[1], color: C.orange, sub: 'p(A) / p(B)' },
+    ]);
+    ui.readout.textContent = '';
   }
   draw();
 }

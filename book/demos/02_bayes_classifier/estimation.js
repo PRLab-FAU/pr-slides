@@ -58,8 +58,10 @@ export function mount(el, PR) {
       bot.text(i + 0.5, -0.012, 'm = ' + MS[i], { align: 'center', size: 11 });
     });
     bot.point(Math.round(mi.get()) + 0.5, Math.min(err, 0.2), { color: C.black, shape: 'ring', r: 7 });
-    ui.readout.textContent = `m = ${X.length}: fitted prior ${fmt(M.p, 3)}, means ${fmt(M.m[0], 3)} / ${fmt(M.m[1], 3)}, std. dev. ${fmt(M.s[0], 3)} / ${fmt(M.s[1], 3)};  ` +
-      `boundaries ${bnd.map((b) => fmt(b, 3)).join(', ') || 'none'};  true error ${fmt(100 * err, 3)} % vs. Bayes error ${fmt(100 * BAYES, 3)} %`;
+    bnd.forEach((b, i) => top.tag(b, ymax * (0.97 - 0.11 * i), fmt(b, 3), { align: b > 3 ? 'right' : 'left', baseline: 'top', size: 10 }));
+    bot.line([[0, BAYES], [6, BAYES]], { color: C.gray, width: 1, dash: [4, 3] });
+    bot.tag(6, 0.2, `this set: ${fmt(100 * err, 3)} %  (Bayes error ${fmt(100 * BAYES, 3)} %)`, { align: 'right', baseline: 'top', size: 11 });
+    ui.readout.textContent = `fitted: prior ${fmt(M.p, 2)}, means ${fmt(M.m[0], 2)} / ${fmt(M.m[1], 2)}, std. dev. ${fmt(M.s[0], 2)} / ${fmt(M.s[1], 2)}`;
   }
   newSet();
 }

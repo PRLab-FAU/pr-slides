@@ -2,13 +2,16 @@
 // random labels), d random features. Select the 20 features with the largest class-mean difference -- on all data
 // (wrong) or inside each training fold (right) -- then 5-fold CV with a nearest-class-mean classifier.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, button, rng, fmt, alpha, column, bars } = PR;
   const ui = layout(el, {
     title: 'Cross-validation on pure noise: where does the feature selection happen?',
     caption: 'Histogram of the 5-fold CV accuracy over noise data sets. Red: feature selection on all 60 samples before ' +
-      'the CV loop. Green: selection repeated inside every training fold. The true accuracy is 50 % (dashed line).',
+      'the CV loop. Green: selection repeated inside every training fold. The true accuracy is 50 % (dashed line). ' +
+      'Right: the mean CV accuracy of both procedures -- only the green one is honest.',
   });
   const P = new Plot(ui.stage, { width: 460, height: 260, xlim: [0.2, 1.02], ylim: [0, 20], xlabel: 'CV accuracy', ylabel: '# data sets' });
+  const col = column(ui.stage);
+  const cmp = bars(col, { width: 300, height: 220, ylabel: 'mean CV accuracy (%)', ymax: 100, format: (v) => fmt(v, 3) + ' %' });
   const ds = slider(ui.controls, 'features d', { min: 100, max: 10000, step: 100, value: 10000, format: (v) => v.toFixed(0) }, () => {});
   let seed = 0, res = [];
   button(ui.controls, 'Run 20 noise data sets', run);
@@ -56,8 +59,10 @@ export function mount(el, PR) {
     });
     P.line([[0.5, 0], [0.5, 20]], { color: C.black, width: 1.5, dash: [5, 4] });
     const mean = (c) => res.reduce((s, v) => s + v[c], 0) / res.length;
-    ui.readout.textContent = `d = ${res.d}, 20 data sets:  selection outside the CV loop ${fmt(100 * mean(0), 3)} % mean accuracy,  ` +
-      `inside ${fmt(100 * mean(1), 3)} %  --  only the second number is honest`;
+    [[0, C.red], [1, C.green]].forEach(([c, col]) => P.line([[mean(c), 0], [mean(c), 20]], { color: col, width: 2 }));
+    cmp.update([{ label: 'selection outside', sub: 'the CV loop', value: 100 * mean(0), color: C.red },
+      { label: 'selection inside', sub: 'every fold', value: 100 * mean(1), color: C.green, highlight: true }, { label: 'true', value: 50, color: C.gray }]);
+    ui.readout.textContent = `d = ${res.d} features, 20 noise data sets`;
   }
   run();
 }

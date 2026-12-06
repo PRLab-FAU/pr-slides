@@ -194,7 +194,7 @@ identified by Sepp Hochreiter in 1991 and led to the LSTM.
 
 **Try this:**
 
-1. With 20 layers, the sigmoid loses a factor of about \(0.23\) per layer -- compare the readout with the slide (\(10^{-12}\)
+1. With 20 layers, the sigmoid loses a factor of about \(0.23\) per layer -- compare the tags in the lower right and the bar chart with the slide (\(10^{-12}\)
    at layer 1).
 2. Increase the weight gain to 4: the sigmoid still vanishes (\(f'\) is too small), but ReLU now explodes.
 3. Turn on residual connections: the skip path adds the identity to every factor, and the sigmoid gradient no longer

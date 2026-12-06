@@ -36,9 +36,10 @@ architecture still mirrors these blocks.
 
 **Try this:**
 
-1. Record a few patterns of both classes: the black star lands near the cloud of its class in feature space.
+1. Record a few patterns of both classes: the black cross lands near the cloud of its class in feature space, and the bar of the nearer class mean decides.
 2. Set the smoothing window to 1 and raise the noise: the zero-crossing count (feature \(c_1\)) explodes, the training
-   clouds smear out and errors appear. Then smooth again -- preprocessing rescues the features.
+   clouds smear out and errors appear (bottom left: training errors for every window). Then smooth again --
+   preprocessing rescues the features.
 3. The amplitude \(c_2\) does not help to separate the classes: not every feature carries class information.
 
 *Slides: Lecture Topics, The Pipeline Today, Lecture Topics -- How They Connect, Pattern Recognition -- What For?*

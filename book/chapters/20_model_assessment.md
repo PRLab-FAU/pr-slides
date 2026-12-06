@@ -206,7 +206,7 @@ the validation error first falls and then rises again -- stop at its minimum (ea
 1. At \(k = 1\) the training error is 0, but the CV error is far higher and close to the true error -- the training error is
    useless for model selection.
 2. Compare the \(k\) that CV picks with the minimum of the blue curve, and try different \(K\) and new samples: the CV curve
-   is noisy, as the binomial \(\sigma\) in the readout predicts.
+   is noisy, as the orange band of one binomial \(\sigma\) predicts.
 
 *Slides: Cross-Validation, Cross-Validation (cont.)*
 

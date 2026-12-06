@@ -7,7 +7,7 @@ export function mount(el, PR) {
     title: 'Leave one out: retrain without one sample, then classify it',
     caption: 'Left: gray = the SVM on all samples, black = retrained without the left-out sample (open marker), dashed = its margins. ' +
       'Ringed: support vectors of the full SVM. Right: yᵢ f₋ᵢ(xᵢ) of every sample when it is left out (orange: support vectors, ' +
-      'blue: others); below the red line = leave-one-out mistake.',
+      'blue: others), black ticks: yᵢ f(xᵢ) of the full SVM; below the red line = leave-one-out mistake.',
   });
   const DP = clipPlot(new Plot(ui.stage, { width: 380, height: 360, xlim: [-1, 4.5], ylim: [-1.2, 4.8], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
   const BP = clipPlot(new Plot(ui.stage, { width: 330, height: 300, xlim: [0.3, 7.7], ylim: [-1, 3], xlabel: 'sample', ylabel: 'yᵢ f₋ᵢ(xᵢ)' }));
@@ -37,17 +37,20 @@ export function mount(el, PR) {
       if (t === k) DP.point(p[0], p[1], { color: p[2] > 0 ? C.orange : C.base, shape: 'ring', r: 6, label: 'left out' });
       else drawSample(DP, C, p, p[2], { ring: sv[t] ? C.black : null });
     });
-    BP.setLimits([0.3, m + 0.7], [Math.min(-1, ...loo.map((q) => q.z - 0.2)), Math.max(3, ...loo.map((q) => q.z + 0.3))]);
+    BP.setLimits([0.3, m + 0.7], [Math.min(-1, ...loo.map((q) => q.z - 0.2)), Math.max(3, ...loo.map((q) => q.z + 0.3)) + 0.6]);
     BP.clear().axes({ xticks: data.map((_, t) => t + 1) });
     loo.forEach((q, t) => {
       const col = sv[t] ? C.orange : C.base;
       BP.line([[t + 0.7, 0], [t + 1.3, 0], [t + 1.3, q.z], [t + 0.7, q.z]], { color: t === k ? C.black : col, width: t === k ? 2 : 0, fill: alpha(col, 0.75) });
     });
     BP.line([[0.3, 0], [m + 0.7, 0]], { color: C.red, width: 1.5 });
+    X.forEach((x, t) => { const z0 = y[t] * full.f(x); BP.line([[t + 0.6, z0], [t + 1.4, z0]], { color: C.black, width: 2 }); });
     const errors = loo.filter((q) => q.z <= 0).length, nsv = sv.filter(Boolean).length;
     const moved = Math.hypot(cur.w[0] - full.w[0], cur.w[1] - full.w[1]) + Math.abs(cur.a0 - full.a0) > 1e-3;
-    ui.readout.textContent = `left out sample ${k + 1} (λ = ${fmt(full.lam[k])}): ${moved ? 'the boundary moves' : 'the same boundary comes back'}, ` +
-      `y f₋ᵢ(xᵢ) = ${fmt(loo[k].z)}${loo[k].z <= 0 ? ' -- mistake' : ' -- correct'}.   Leave-one-out error ${errors}/${m} ≤ #SV/m = ${nsv}/${m}.`;
+    BP.tag(BP.xlim[1], BP.ylim[1], `LOO error ${errors}/${m} ≤ #SV/m = ${nsv}/${m}`, { align: 'right', baseline: 'top', color: errors ? C.red : C.darkgreen, border: errors ? C.red : C.green });
+    DP.tag(DP.xlim[1] - 0.05, DP.ylim[0] + 0.45, `y f₋ᵢ(xᵢ) = ${fmt(loo[k].z)}: ${loo[k].z <= 0 ? 'mistake' : 'correct'}`, { align: 'right', baseline: 'bottom', size: 10, color: loo[k].z <= 0 ? C.red : C.darkgreen, border: loo[k].z <= 0 ? C.red : C.green });
+    DP.tag(DP.xlim[1] - 0.05, DP.ylim[0] + 0.05, `width 2/‖α‖₂ = ${fmt(2 / Math.hypot(...cur.w))} (all: ${fmt(2 / Math.hypot(...full.w))})`, { align: 'right', baseline: 'bottom', size: 10 });
+    ui.readout.textContent = `left out sample ${k + 1} (λ = ${fmt(full.lam[k])}): ${moved ? 'the boundary moves' : 'the same boundary comes back'}`;
   }
   fill(); draw();
 }

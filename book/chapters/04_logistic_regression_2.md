@@ -153,7 +153,7 @@ contribute almost nothing; a misclassified \(y_i=1\) pulls along \(+\boldsymbol 
 \(-\boldsymbol x_i\). It is the perceptron update made soft. Setting the gradient to zero has no closed-form solution because
 \(g\) is nonlinear -- hence the iteration. Deriving it by hand also pays off numerically: automatic differentiation would compute
 \(\frac{\partial\ell}{\partial s}\cdot\frac{\partial s}{\partial z}\) with a log and a division, while the cancelled form is just
-\(g(z)-y\) (see the readout of the log-loss demo above).
+\(g(z)-y\) (compare the chain-rule readout with the slope of the tangent in the log-loss demo above).
 
 <div class="pr-demo" data-demo="04_logistic_regression_2/gradient"></div>
 

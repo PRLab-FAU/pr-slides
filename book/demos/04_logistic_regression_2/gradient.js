@@ -2,14 +2,18 @@
 // ∂L/∂θ = Σᵢ (yᵢ − g(θᵀxᵢ)) xᵢ. Slide example: θ = (1, 0), six samples, gradient (−0.438, 2.792); a step with η = 0.25
 // gives θ ≈ (0.89, 0.70) and all six samples on the correct side.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, checkbox, fmt, alpha, sigmoid } = PR;
+  const { C, Plot, layout, slider, button, checkbox, fmt, alpha, sigmoid, bars, column } = PR;
   const ui = layout(el, {
     title: 'Each sample pulls θ along xᵢ, weighted by its error yᵢ − g(θᵀxᵢ)',
     caption: 'Blue dots: y = 1, orange squares: y = 0 (drag them). Thin arrows: the contributions (yᵢ − gᵢ)xᵢ; green: their ' +
       'sum, the gradient. Dark blue: θ (drag its tip) and the boundary θᵀx = 0 (dashed); dotted: the boundary after one ' +
-      'gradient ascent step θ + η·∂L/∂θ. Shaded: the side where g(θᵀx) > ½.',
+      'gradient ascent step θ + η·∂L/∂θ. Shaded: the side where g(θᵀx) > ½; red rings: misclassified. Right: the ' +
+      'cross-entropy −L(θ) and the number of misclassified samples now and after the step.',
   });
   const plot = new Plot(ui.stage, { width: 440, height: 400, xlim: [-2.8, 2.8], ylim: [-2.8, 2.9], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const lossB = bars(col, { width: 300, height: 200, ylabel: '−L(θ)' });
+  const errB = bars(col, { width: 300, height: 190, ylabel: 'misclassified', ymax: 7 });
   const SLIDE = [[2, 1, 1], [1.5, -1.5, 1], [-1, 1.5, 1], [-2, -0.5, 0], [-1.5, -1.8, 0], [1, -2, 0]];
   let data = SLIDE.map((p) => [...p]), theta = [1, 0];
   const eta = slider(ui.controls, 'step size η', { min: 0.05, max: 1, step: 0.05, value: 0.25 }, draw);
@@ -40,8 +44,10 @@ export function mount(el, PR) {
     }
     if (Math.hypot(...G) > 0.02) plot.arrow([0, 0], G, { color: C.green, width: 3, label: '∂L/∂θ' });
     plot.arrow([0, 0], theta, { color: C.blue, width: 3, label: 'θ' });
-    ui.readout.textContent = `θ = (${fmt(theta[0])}, ${fmt(theta[1])}),  ∂L/∂θ = (${fmt(G[0])}, ${fmt(G[1])}),  L(θ) = ${fmt(L(theta))},  ` +
-      `${errors(theta)} misclassified  →  after the step θ = (${fmt(t1[0])}, ${fmt(t1[1])}), L = ${fmt(L(t1))}, ${errors(t1)} misclassified`;
+    const sub = (t) => `θ = (${fmt(t[0], 2)}, ${fmt(t[1], 2)})`;
+    lossB.update([{ label: 'now', sub: sub(theta), value: -L(theta), color: C.blue }, { label: 'after the step', sub: sub(t1), value: -L(t1), color: C.light }]);
+    errB.update([{ label: 'now', value: errors(theta), color: C.red }, { label: 'after the step', value: errors(t1), color: C.gray }]);
+    ui.readout.textContent = `θ = (${fmt(theta[0])}, ${fmt(theta[1])}),  ∂L/∂θ = (${fmt(G[0])}, ${fmt(G[1])})`;
   }
   draw();
 }

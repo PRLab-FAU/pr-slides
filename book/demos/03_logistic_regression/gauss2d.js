@@ -2,13 +2,15 @@
 // "Shared Covariance, Tilted Boundary"): F(x) = xᵀAx + αᵀx + α₀ with A = ½(Σ₁⁻¹ − Σ₀⁻¹), α = Σ₀⁻¹μ₀ − Σ₁⁻¹μ₁.
 // Equal covariances -> A = 0, linear boundary; different covariances -> conic (ellipse, parabola, hyperbola).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, checkbox, fmt, alpha, la, sigmoid } = PR;
+  const { C, Plot, layout, slider, select, checkbox, fmt, alpha, la, sigmoid, column } = PR;
   const ui = layout(el, {
     title: 'Two Gaussian classes: quadratic or linear decision boundary',
     caption: 'Blue: class 0, orange: class 1, each with its mean (drag it) and 1σ ellipse. Shading: the decided class, ' +
-      'darker where the posterior is more confident. Black: the boundary F(x) = 0. Blue arrow (shared Σ only): α, the normal of the line.',
+      'darker where the posterior is more confident. Black: the boundary F(x) = 0. Blue arrow (shared Σ only): α, the normal of the line. ' +
+      'Right: the two eigenvalues of A -- their signs decide the type of the conic.',
   });
   const plot = new Plot(ui.stage, { width: 460, height: 380, xlim: [-3, 3], ylim: [-2.6, 2.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const E = new Plot(column(ui.stage), { width: 300, height: 260, xlim: [0, 2], ylim: [-2, 2], ylabel: 'eigenvalues of A' });
   let mu = [[-1, 0], [1, 0]];
   const PRESETS = {   // [mu0, mu1, [σ1, σ2, ρ] class 0, [σ1, σ2, ρ] class 1, shared]
     line: [[-1, 0], [1, 0], [1, 1, 0], [1, 1, 0], false],
@@ -49,16 +51,28 @@ export function mount(el, PR) {
     const tr = A[0][0] + A[1][1], det = la.det2(A), disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
     const ev = [tr / 2 + disc, tr / 2 - disc], tol = 1e-9 * Math.max(1, Math.abs(I0[0][0]) + Math.abs(I0[1][1]));
     const z = ev.map((e) => Math.abs(e) < tol);
-    let type;
-    if (z[0] && z[1]) type = 'A = 0: F is affine, the boundary is a straight line';
-    else if (z[0] || z[1]) type = 'A singular: a parabola';
-    else if (ev[0] * ev[1] > 0) type = 'A definite: an ellipse (circle)';
-    else type = 'A indefinite: a hyperbola (two branches, one decision region is not connected)';
+    let type, name;
+    if (z[0] && z[1]) { type = 'A = 0: F is affine'; name = 'straight line'; }
+    else if (z[0] || z[1]) { type = 'A singular'; name = 'parabola'; }
+    else if (ev[0] * ev[1] > 0) { type = 'A definite'; name = 'ellipse (circle)'; }
+    else { type = 'A indefinite'; name = 'hyperbola: two branches'; }
     if (z[0] && z[1]) {
       const m = [(mu[0][0] + mu[1][0]) / 2, (mu[0][1] + mu[1][1]) / 2], n = Math.hypot(...al) || 1;
-      plot.arrow(m, [m[0] + al[0] / n, m[1] + al[1] / n], { color: C.blue, label: 'α' });
+      plot.arrow(m, [m[0] + al[0] / n, m[1] + al[1] / n], { color: C.blue });
+      plot.tag(m[0] + al[0] / n + 0.1, m[1] + al[1] / n, `α = (${fmt(al[0])}, ${fmt(al[1])})`, { color: C.blue });
     }
-    ui.readout.textContent = `eig(A) = (${fmt(ev[0])}, ${fmt(ev[1])}) → ${type};  α = (${fmt(al[0])}, ${fmt(al[1])}),  α₀ = ${fmt(a0)}`;
+    // right: signed bars of the two eigenvalues of A, the conic type above them
+    const M = Math.max(0.5, Math.abs(ev[0]), Math.abs(ev[1])) * 1.45;
+    E.setLimits([0, 2], [-M, M]);
+    E.clear().axes({ xticks: [] });
+    E.line([[0, 0], [2, 0]], { color: C.black, width: 1 });
+    ev.forEach((e, i) => {
+      const v = z[i] ? 0 : e, col = v > 0 ? C.base : v < 0 ? C.orange : C.gray;
+      if (v) E.line([[i + 0.25, 0], [i + 0.75, 0], [i + 0.75, v], [i + 0.25, v]], { color: col, width: 1, fill: alpha(col, 0.75) });
+      E.text(i + 0.5, v >= 0 ? v + 0.03 * M : v - 0.03 * M, `λ${i ? '₂' : '₁'} = ${fmt(v)}`, { align: 'center', baseline: v >= 0 ? 'bottom' : 'top', size: 12 });
+    });
+    E.tag(1, M * 0.97, `${type} → ${name}`, { align: 'center', baseline: 'top', size: 11 });
+    ui.readout.textContent = `α = (${fmt(al[0])}, ${fmt(al[1])}),  α₀ = ${fmt(a0)}`;
   }
   load('curved');
 }

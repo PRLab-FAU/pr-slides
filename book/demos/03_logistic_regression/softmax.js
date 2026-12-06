@@ -5,7 +5,7 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'Softmax: scores in, probabilities out',
     caption: 'Left: the class probabilities p(y=k|x) as bars, with the score F_k written above each bar. Right: the three ' +
-      'probabilities as functions of the scale a for the current scores; the vertical line marks the current a.',
+      'probabilities as functions of the scale a for the current scores; the vertical line and the dots mark the current a.',
   });
   const L = new Plot(ui.stage, { width: 300, height: 280, xlim: [0.4, 3.6], ylim: [0, 1.1], xlabel: 'class k', ylabel: 'p(y=k|x)' });
   const R = new Plot(ui.stage, { width: 340, height: 280, xlim: [0, 5], ylim: [0, 1.05], xlabel: 'scale a', ylabel: 'p(y=k|x)' });
@@ -28,9 +28,9 @@ export function mount(el, PR) {
     R.hyperplane([0, 1], -1 / 3, { color: C.lightgray, width: 1, dash: [4, 4] });
     for (let k = 0; k < 3; k++) R.fn((t) => softmax(sc, t)[k], { color: CLASS[k], width: 2.5, domain: [0, 5] }, 120);
     R.hyperplane([1, 0], -s, { color: C.black, width: 1, dash: [3, 3] });
-    const e = sc.map((f) => Math.exp(s * f)), sum = e.reduce((u, v) => u + v, 0);
-    ui.readout.textContent = `e^(aF) = (${e.map((v) => fmt(v)).join(', ')}), sum = ${fmt(sum)}  ⇒  p = (${p.map((v) => v.toFixed(3)).join(', ')}),  ` +
-      `Σp = ${fmt(p.reduce((u, v) => u + v, 0))}.  Two-class check: e^(aF₁)/(e^(aF₁)+e^(aF₂)) = g(a(F₁−F₂)) = ${fmt(1 / (1 + Math.exp(-s * (sc[0] - sc[1]))))}`;
+    p.forEach((pk, k) => R.point(s, pk, { color: CLASS[k], r: 4 }));
+    ui.readout.textContent = `Σp = ${fmt(p.reduce((u, v) => u + v, 0))};  two-class check: e^(aF₁)/(e^(aF₁)+e^(aF₂)) = g(a(F₁−F₂)) = ` +
+      fmt(1 / (1 + Math.exp(-s * (sc[0] - sc[1]))));
   }
   draw();
 }

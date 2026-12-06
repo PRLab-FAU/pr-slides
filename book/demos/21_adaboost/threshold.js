@@ -6,7 +6,8 @@ export function mount(el, PR) {
   const ui = layout(el, {
     title: 'One feature, one threshold: how the boosting weights move θ_j',
     caption: 'Left: weighted densities of the feature value for faces (blue) and non-faces (orange); shaded: missed faces ' +
-      '(blue) and false positives (orange); vertical line: θ_j. Right: weighted error over θ, the dot is the current θ.',
+      '(blue) and false positives (orange); vertical line: θ_j. Right: weighted error over θ, the dot is the current θ, split ' +
+      'into missed faces and false positives.',
   });
   const L = new Plot(ui.stage, { width: 360, height: 260, xlim: [-3, 5], ylim: [0, 0.42], xlabel: 'feature value f_j(x)', ylabel: 'weighted density' });
   const R = new Plot(ui.stage, { width: 300, height: 260, xlim: [-3, 5], ylim: [0, 1], xlabel: 'θ', ylabel: 'weighted error' });
@@ -28,9 +29,11 @@ export function mount(el, PR) {
     L.arrow([th, 0.39], [th + 1.2, 0.39], { color: C.blue, label: 'face' });
     R.clear().axes();
     R.fn((t) => err(t, w), { color: C.black, width: 2.5 });
-    R.point(th, err(th, w), { color: C.red, r: 5 });
-    ui.readout.textContent = `face weight ${fmt(w)} : non-face weight ${fmt(1 - w)}:  θ_j = ${fmt(th, 3)},  weighted error ${fmt(err(th, w), 3)} ` +
-      `(missed faces ${fmt(w * cdf((th - 2) / 0.8), 2)}, false positives ${fmt((1 - w) * (1 - cdf(th)), 2)})`;
+    const e = err(th, w), xt = Math.max(-1.6, Math.min(3.4, th));
+    R.point(th, e, { color: C.red, r: 5 });
+    R.tag(xt, e - 0.05, `θ_j = ${fmt(th, 3)}: error ${fmt(e, 3)}`, { align: 'center', baseline: 'top', size: 10, color: C.red });
+    R.tag(xt, e - 0.13, `missed ${fmt(w * cdf((th - 2) / 0.8), 2)} + FP ${fmt((1 - w) * (1 - cdf(th)), 2)}`, { align: 'center', baseline: 'top', size: 10 });
+    ui.readout.textContent = `face weight ${fmt(w)} : non-face weight ${fmt(1 - w)}`;
   }
   draw();
 }

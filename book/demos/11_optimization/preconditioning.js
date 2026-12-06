@@ -1,15 +1,18 @@
 // Preconditioning = gradient descent after whitening (slides "L_P-Norm (cont.)", "Preconditioning in Pictures",
 // "Preconditioning Is Not Free"). f(x) = 1/2 x^T P x, P = [[3, 1], [1, 1]], x = (1, -1)^T.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, fmt, la } = PR;
+  const { C, Plot, layout, slider, select, fmt, la, bars } = PR;
   const ui = layout(el, {
     title: 'Steepest descent in the L_P norm = gradient descent in whitened coordinates',
     caption: 'Left: x-space with the level sets of f(x) = ½xᵀHx (H: the Hessian). Right: the whitened space x′ = P^½x. Drag x in ' +
       'either plot. Blue: the gradient step −t∇f; orange: the preconditioned step −tP⁻¹∇f, which is the gradient step −t∇f′ of ' +
-      'the right plot mapped back. With P = H the level sets on the right are circles and t = 1 reaches the minimum.',
+      'the right plot mapped back. With P = H the level sets on the right are circles and t = 1 reaches the minimum. ' +
+      'Bottom: f before and after the two steps, and the condition number κ before and after whitening.',
   });
-  const left = new Plot(ui.stage, { width: 330, height: 300, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
-  const right = new Plot(ui.stage, { width: 330, height: 300, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x′₁', ylabel: 'x′₂' });
+  const left = new Plot(ui.stage, { width: 340, height: 280, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const right = new Plot(ui.stage, { width: 340, height: 280, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x′₁', ylabel: 'x′₂' });
+  const fB = bars(ui.stage, { width: 340, height: 170, ylabel: 'f' });
+  const kB = bars(ui.stage, { width: 340, height: 170, ylabel: 'condition number κ' });
   const Hs = { slide: [[3, 1], [1, 1]], valley: [[1, 0], [0, 10]], rot: [[5.5, 4.5], [4.5, 5.5]] };
   const hs = select(ui.controls, 'Hessian H', [['slide', '[[3, 1], [1, 1]] (slide)'], ['valley', 'diag(1, 10)'], ['rot', '[[5.5, 4.5], [4.5, 5.5]]']], 'slide', draw); hs.set('slide');
   const ps = select(ui.controls, 'preconditioner P', [['H', 'P = H'], ['diag', 'P = diag(H)'], ['I', 'P = I (plain gradient)']], 'H', draw); ps.set('H');
@@ -37,9 +40,11 @@ export function mount(el, PR) {
     right.point(0, 0, { color: C.green, r: 5 });
     right.arrow(x2, la.sub(x2, la.scale(g2, tt)), { color: C.orange, label: '−t∇f′' });
     right.point(x2[0], x2[1], { color: C.black, r: 5, label: 'x′' });
-    const ev = la.eigSym(H2).values;
-    ui.readout.textContent = `∇f = (${fmt(g[0])}, ${fmt(g[1])}),  P⁻¹∇f = (${fmt(pg[0])}, ${fmt(pg[1])});  after the step: f = ${fmt(f(xg))} (gradient) vs. ` +
-      `${fmt(f(xp))} (preconditioned), from ${fmt(f(x))};  condition number κ = ${fmt(ev[0] / ev[1])} after whitening (κ = ${fmt(la.eigSym(H).values[0] / la.eigSym(H).values[1])} before)`;
+    const ev = la.eigSym(H2).values, ev0 = la.eigSym(H).values;
+    fB.update([{ label: 'at x', value: f(x), color: C.gray }, { label: 'gradient step', value: f(xg), color: C.base },
+      { label: 'preconditioned', value: f(xp), color: C.orange, highlight: true }]);
+    kB.update([{ label: 'before (H)', value: ev0[0] / ev0[1], color: C.gray }, { label: 'after whitening', value: ev[0] / ev[1], color: C.orange, highlight: true }]);
+    ui.readout.textContent = `∇f = (${fmt(g[0])}, ${fmt(g[1])}),  P⁻¹∇f = (${fmt(pg[0])}, ${fmt(pg[1])})`;
   }
   draw();
 }

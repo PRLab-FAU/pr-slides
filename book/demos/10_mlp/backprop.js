@@ -1,21 +1,26 @@
 // Backpropagation by hand (slides "Backpropagation Algorithm" ... "Backpropagation by Hand").
 // 2-2-1 network, sigmoid units, zero biases, MSE error 1/2 (t - y)^2; forward pass, sensitivities, updates.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, sigmoid } = PR;
+  const { C, Plot, layout, slider, button, sigmoid, trace, bars, column } = PR;
   const ui = layout(el, {
     title: 'One forward and one backward pass',
     caption: 'Blue numbers above the units: outputs y (forward pass). Orange numbers below: sensitivities δ (backward pass). ' +
       'Edge labels: weights; the green numbers in brackets are the updates Δw = η δⱼ yᵢ. Biases are fixed at 0 as on the slide. ' +
-      'Press “Apply update” repeatedly to train on this one sample.',
+      'Press “Apply update” repeatedly to train on this one sample. Right: the error ε = ½(t − y)² after each update ' +
+      '(restarts when x or t changes) and the size of the six updates |Δw|.',
   });
   const plot = new Plot(ui.stage, { width: 460, height: 300, xlim: [-0.7, 4.9], ylim: [-1.9, 2.3], margin: 8 });
-  const x1 = slider(ui.controls, 'x₁', { min: -2, max: 2, step: 0.1, value: 1 }, draw);
-  const x2 = slider(ui.controls, 'x₂', { min: -2, max: 2, step: 0.1, value: 0 }, draw);
-  const t = slider(ui.controls, 'target t', { min: 0, max: 1, step: 0.05, value: 1 }, draw);
+  const col = column(ui.stage);
+  const errT = trace(col, { width: 300, height: 150, xlabel: 'updates', ylabel: 'ε' });
+  const upd = bars(col, { width: 300, height: 150, ylabel: '|Δw|', format: (v) => (v < 5e-5 ? '0' : v.toFixed(4)) });
+  const restart = () => { hist = []; draw(); };   // new sample or target: start a new error curve
+  const x1 = slider(ui.controls, 'x₁', { min: -2, max: 2, step: 0.1, value: 1 }, restart);
+  const x2 = slider(ui.controls, 'x₂', { min: -2, max: 2, step: 0.1, value: 0 }, restart);
+  const t = slider(ui.controls, 'target t', { min: 0, max: 1, step: 0.05, value: 1 }, restart);
   const eta = slider(ui.controls, 'η', { min: 0.1, max: 10, step: 0.1, value: 1 }, draw);
   const W0 = [[0.5, -0.5], [0.5, 0.5]], V0 = [1, -1];   // W[i][j]: input i -> hidden j; V[j]: hidden j -> output
-  let W, V, k;
-  function reset() { W = W0.map((r) => [...r]); V = [...V0]; k = 0; draw(); }
+  let W, V, k, hist = [];
+  function reset() { W = W0.map((r) => [...r]); V = [...V0]; k = 0; hist = []; draw(); }
   function pass() {
     const x = [x1.get(), x2.get()];
     const net1 = [0, 1].map((j) => x[0] * W[0][j] + x[1] * W[1][j]), y1 = net1.map(sigmoid);
@@ -50,14 +55,20 @@ export function mount(el, PR) {
     plot.text(4, 0.85, f4(p.y2), { align: 'center', color: C.base });
     plot.text(4, -0.25, `δ = ${f4(p.d2)}`, { align: 'center', color: C.orange });
     plot.text(4, 1.25, `t = ${t.get()}`, { align: 'center' });
-    ui.readout.textContent = `updates applied: ${k};  forward: net⁽¹⁾ = (${f4(p.net1[0])}, ${f4(p.net1[1])}), net⁽²⁾ = ${f4(p.net2)}, ` +
-      `y⁽²⁾ = ${f4(p.y2)};  error ε = ½(t − y)² = ${p.err.toExponential(3)};  backward: δ⁽²⁾ = (t − y) y(1 − y) = ${f4(p.d2)}`;
+    plot.tag(4.85, -1.85, `ε = ½(t − y)² = ${p.err.toExponential(3)}`, { align: 'right', baseline: 'bottom' });
+    // error per update and the size of the six updates of the next step
+    const vals = [...hist, p.err];
+    errT.update([{ values: vals, color: C.blue }], { xlim: [0, Math.max(10, vals.length - 1)], ylim: [0, Math.max(1e-6, ...vals) * 1.3] });
+    errT.plot.tag(errT.plot.xlim[1], errT.plot.ylim[1], `ε = ${p.err.toExponential(2)}`, { align: 'right', baseline: 'top', size: 10 });
+    upd.update([['w₁₁', p.dW[0][0]], ['w₁₂', p.dW[0][1]], ['w₂₁', p.dW[1][0]], ['w₂₂', p.dW[1][1]], ['v₁', p.dV[0]], ['v₂', p.dV[1]]]
+      .map(([label, v]) => ({ label, value: Math.abs(v), color: C.darkgreen })));
+    ui.readout.textContent = `updates applied: ${k};  net⁽¹⁾ = (${f4(p.net1[0])}, ${f4(p.net1[1])}), net⁽²⁾ = ${f4(p.net2)}`;
   }
   button(ui.controls, 'Apply update', () => {
     const p = pass();
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) W[i][j] += p.dW[i][j];
     for (let j = 0; j < 2; j++) V[j] += p.dV[j];
-    k++; draw();
+    hist.push(p.err); k++; draw();
   });
   button(ui.controls, 'Reset weights', () => { x1.set(1); x2.set(0); t.set(1); eta.set(1); reset(); });
   reset();

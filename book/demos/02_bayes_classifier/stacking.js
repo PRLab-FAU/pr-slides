@@ -45,8 +45,11 @@ export function mount(el, PR) {
     top.line([[x0, a], [x0, ev]], { color: C.orange, width: 4 });
     bot.line([[x0, 0], [x0, a / ev]], { color: C.blue, width: 4 });
     bot.line([[x0, a / ev], [x0, 1]], { color: C.orange, width: 4 });
-    ui.readout.textContent = `x = ${fmt(x0)}: evidence p(x) = ${fmt(a, 3)} + ${fmt(b, 3)} = ${fmt(ev, 3)};  p(y=1|x) = ${fmt(a, 3)}/${fmt(ev, 3)} = ${fmt(a / ev, 3)}, ` +
-      `p(y=2|x) = ${fmt(b / ev, 3)};  boundary at x = ${bnd.map((v) => fmt(v, 3)).join(' and ') || 'none'}`;
+    const right = x0 < 1.5, al = right ? 'left' : 'right', dx = right ? 0.12 : -0.12;
+    top.tag(x0 + dx, ev, `p(x) = ${fmt(a, 3)} + ${fmt(b, 3)} = ${fmt(ev, 3)}`, { align: al, baseline: 'bottom', size: 11 });
+    bot.tag(x0 + dx, Math.min(0.88, Math.max(0.12, a / ev)), `p(y=1|x) = ${fmt(a, 3)}/${fmt(ev, 3)} = ${fmt(a / ev, 3)}`, { align: al, size: 11, color: C.blue });
+    bnd.forEach((v, i) => bot.tag(v, 0.98 - 0.13 * i, `boundary ${fmt(v, 3)}`, { align: v > 3 ? 'right' : 'left', baseline: 'top', size: 10 }));
+    ui.readout.textContent = '';
   }
   draw();
 }

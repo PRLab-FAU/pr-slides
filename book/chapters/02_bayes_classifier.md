@@ -47,7 +47,7 @@ restricting to one row or column and dividing by its sum**. The slides use 51 fl
 
 1. Select *class conditional* and click the green-heads cell: \(p(\text{heads}|\text{green}) = 1/19\). Switch to
    *posterior*: \(p(\text{green}|\text{heads}) = 1/18\) -- a different question, a different denominator.
-2. Compare the readout of *posterior* with the Bayes-rule check next to it: they always agree.
+2. Compare the *posterior* in the line under the demo with the Bayes-rule check below the table: they always agree.
 
 *Slides: Bayesian Classifier, Reading the Terms: A Fruit Example, Bayesian Classifier (cont.) (coin table)*
 
@@ -146,6 +146,14 @@ still applies, only the models get harder.) There are two routes. **Generative**
 **Discriminative** modelling estimates \(p(y|\boldsymbol x)\) directly and only cares about the boundary (logistic
 regression). Both yield a posterior, so the Bayesian decision rule works with either.
 
+The discriminative model in the demo is a **polynomial logistic regression**
+\(p(y{=}1|\boldsymbol x) = \sigma(\boldsymbol\alpha^T\boldsymbol\phi(\boldsymbol x))\): the feature vector
+\(\boldsymbol\phi(\boldsymbol x)\) holds all monomials \(x_1^a x_2^b\) with \(a+b\le\) degree (degree 1: \(x_1, x_2, 1\),
+the linear boundary \(\boldsymbol\alpha^T\boldsymbol x+\alpha_0=0\); degree 2 adds \(x_1^2, x_1x_2, x_2^2\); in general
+\((d+1)(d+2)/2\) parameters). It is fitted by Newton's method with a small L2 penalty. A higher degree bends the
+boundary and always fits the training samples at least as well -- but with few samples it starts to model the noise:
+the **leave-one-out error** (train without one sample, test on it, for every sample) shows how well the model generalizes.
+
 <div class="pr-demo" data-demo="02_bayes_classifier/generative-discriminative"></div>
 
 **Try this:**
@@ -153,7 +161,10 @@ regression). Both yield a posterior, so the Bayesian decision rule works with ei
 1. Drag one blue dot far to the lower left: the blue Gaussian grows and the generative boundary bends, the logistic
    boundary barely moves -- it only reacts to samples near the boundary.
 2. Add several orange squares in one corner: the generative model must describe them too (11 parameters), the
-   discriminative one keeps 3.
+   discriminative one of degree 1 keeps 3.
+3. Press *Few noisy samples* and raise the degree from 1 to 6: the boundary curls around single samples, the training
+   error drops and the training log-likelihood climbs towards 0, while the leave-one-out curves (orange) get worse --
+   overfitting. With 28 parameters for 18 samples the model can explain almost anything.
 
 *Slides: Bayesian Classifier (cont.) (notes, generative vs. discriminative modeling)*
 
@@ -217,7 +228,7 @@ AdaBoost (chapter 21).
 <div class="pr-demo" data-demo="02_bayes_classifier/surrogate"></div>
 
 **Try this:** start at \(t=-2.5\) and press *Gradient step* repeatedly: the logistic loss walks \(t\) into the gap between the
-classes. Read the slope of the training error in the readout -- it is 0 everywhere except at the jumps.
+classes. Watch the slope bars on the right: the slope of the training error is 0 everywhere except at the jumps.
 
 *Slides: The (0,1)-Loss in Practice*
 

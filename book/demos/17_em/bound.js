@@ -3,14 +3,18 @@
 //  Geek Breaks "EM's guarantee (1/3)-(3/3)").
 // Data: the 7 samples of the slide, model 0.5 N(0, 1) + 0.5 N(theta, 1), only theta unknown.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, fmt, linspace } = PR;
+  const { C, Plot, layout, slider, button, fmt, linspace, trace, bars, column } = PR;
   const ui = layout(el, {
     title: 'The lower bound of EM: E-step touches, M-step climbs',
     caption: 'Black: the log-likelihood log p(x; θ). Coloured parabolas: the bound Q(θ⁽ⁱ⁾; θ) + H(θ⁽ⁱ⁾; θ⁽ⁱ⁾) built in the ' +
       'E-step at θ⁽ⁱ⁾ (dot) -- it touches the curve there and lies below it everywhere else. The M-step jumps to the top of ' +
-      'the bound (arrow); the true log-likelihood there is even higher, by the entropy gain H(θ⁽ⁱ⁾; θ⁽ⁱ⁺¹⁾) − H(θ⁽ⁱ⁾; θ⁽ⁱ⁾) ≥ 0.',
+      'the bound (arrow); the true log-likelihood there is even higher, by the entropy gain H(θ⁽ⁱ⁾; θ⁽ⁱ⁺¹⁾) − H(θ⁽ⁱ⁾; θ⁽ⁱ⁾) ≥ 0. ' +
+      'Right: log p(x; θ⁽ⁱ⁾) over the iterations, and the last step split into Δ log p = ΔQ + ΔH.',
   });
-  const plot = new Plot(ui.stage, { width: 480, height: 340, xlim: [-1, 5], ylim: [-36, -10], xlabel: 'θ', ylabel: 'log p(x; θ)' });
+  const plot = new Plot(ui.stage, { width: 450, height: 340, xlim: [-1, 5], ylim: [-36, -7], xlabel: 'θ', ylabel: 'log p(x; θ)' });
+  const col = column(ui.stage);
+  const tr = trace(col, { width: 300, height: 170, xlabel: 'iteration i', ylabel: 'log p(x; θ⁽ⁱ⁾)' });
+  const db = bars(col, { width: 300, height: 160, ylabel: 'last step' });
   const X = [-1.2, -0.5, 0.3, 2.5, 3.1, 3.8, 4.4];
   const logN = (x, m) => -0.5 * (x - m) ** 2 - 0.5 * Math.log(2 * Math.PI);
   const logp = (t) => X.reduce((s, x) => { const a = Math.log(0.5) + logN(x, 0), b = Math.log(0.5) + logN(x, t), M = Math.max(a, b); return s + M + Math.log(Math.exp(a - M) + Math.exp(b - M)); }, 0);
@@ -40,7 +44,7 @@ export function mount(el, PR) {
     const shown = hist.slice(Math.max(0, hist.length - 6));
     shown.forEach((t, j) => {
       const idx = hist.length - shown.length + j, col = COLS[idx % COLS.length], q = post(t), H0 = ent(q, t);
-      plot.line(grid.map((u) => [u, Q(q, u) + H0]).filter((p) => p[1] > -40), { color: col, width: idx === hist.length - 1 ? 2 : 1.2, dash: idx === hist.length - 1 ? null : [4, 3] });
+      plot.line(grid.map((u) => [u, Q(q, u) + H0]).filter((p) => p[1] > plot.ylim[0]), { color: col, width: idx === hist.length - 1 ? 2 : 1.2, dash: idx === hist.length - 1 ? null : [4, 3] });
       plot.point(t, logp(t), { color: col, r: 5 });
       if (idx + 1 < hist.length) {
         const tn = hist[idx + 1], b = Q(q, tn) + H0;
@@ -48,14 +52,21 @@ export function mount(el, PR) {
         if (logp(tn) - b > 0.4) plot.arrow([tn, b], [tn, logp(tn)], { color: col, width: 1.5, head: 7 });
       }
     });
-    const i = hist.length - 1, t = hist[i];
-    let txt = `i = ${i}:  θ⁽ⁱ⁾ = ${fmt(t, 4)},  log p(x; θ⁽ⁱ⁾) = ${fmt(logp(t), 5)}`;
+    const i = hist.length - 1, t = hist[i], lp = hist.map(logp);
+    plot.tag(plot.xlim[0], plot.ylim[1], `i = ${i}:  θ⁽ⁱ⁾ = ${fmt(t, 3)},  log p = ${fmt(logp(t), 4)}`, { baseline: 'top', size: 12 });
+    const lo = Math.min(...lp), hi = Math.max(...lp), pad = Math.max(1, (hi - lo) * 0.15);
+    tr.update([{ points: lp.map((v, j) => [j, v]), color: C.black }], { xlim: [0, Math.max(5, i)], ylim: [lo - pad, hi + pad] });
+    lp.forEach((v, j) => tr.plot.point(j, v, { color: COLS[j % COLS.length], r: 3.5 }));
     if (i > 0) {
       const tp = hist[i - 1], q = post(tp);
       const dQ = Q(q, t) - Q(q, tp), dH = ent(q, t) - ent(q, tp);
-      txt += `  --  last step: ΔQ = ${fmt(dQ, 3)},  ΔH = KL ≥ 0: ${fmt(dH, 3)},  Δ log p = ΔQ + ΔH = ${fmt(dQ + dH, 3)}`;
-    }
-    ui.readout.textContent = txt;
+      db.update([
+        { label: 'ΔQ', value: dQ, color: C.base },
+        { label: 'ΔH = KL ≥ 0', value: dH, color: C.orange },
+        { label: 'Δ log p = ΔQ + ΔH', parts: [[dQ, C.base], [dH, C.orange]] },
+      ]);
+    } else db.update([{ label: 'ΔQ', value: 0 }, { label: 'ΔH = KL ≥ 0', value: 0 }, { label: 'Δ log p', value: 0 }]);
+    ui.readout.textContent = '';
   }
   reset();
 }

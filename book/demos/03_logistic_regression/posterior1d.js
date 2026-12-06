@@ -1,15 +1,18 @@
 // Decision boundary F(x) = 0 for two 1-D Gaussians (slides "Decision Boundary (cont.)": two Gaussians and their
 // posteriors, and the 1-D example with unequal variances: μ₀ = 0, σ₀ = 0.6, μ₁ = 1, σ₁ = 1.6, zeros at -1.17 and 0.84).
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, fmt, alpha, gaussPdf, sigmoid } = PR;
+  const { C, Plot, layout, slider, select, fmt, alpha, gaussPdf, sigmoid, column } = PR;
   const ui = layout(el, {
     title: 'Two 1-D Gaussian classes: from class-conditionals to posteriors',
     caption: 'Top: p(y=0)·p(x|y=0) (blue) and p(y=1)·p(x|y=1) (orange). Bottom: posterior p(y=0|x) = g(F(x)) (blue) and ' +
-      'p(y=1|x) (orange, dashed). Shaded: decision for class 0 (blue) or class 1 (orange); dashed lines: the zeros of F.',
+      'p(y=1|x) (orange, dashed). Shaded: decision for class 0 (blue) or class 1 (orange); dashed lines: the zeros of F. ' +
+      'Right: F(x) itself, a parabola for σ₀ ≠ σ₁ and a line for σ₀ = σ₁; its zeros are the thresholds.',
   });
-  const opts = { width: 460, height: 190, xlim: [-4, 5], xlabel: 'x' };
-  const top = new Plot(ui.stage, { ...opts, ylim: [0, 1], ylabel: 'p(y)p(x|y)' });
-  const bot = new Plot(ui.stage, { ...opts, ylim: [-0.05, 1.08], ylabel: 'p(y|x)' });
+  const opts = { width: 440, height: 190, xlim: [-4, 5], xlabel: 'x' };
+  const left = column(ui.stage);
+  const top = new Plot(left, { ...opts, ylim: [0, 1], ylabel: 'p(y)p(x|y)' });
+  const bot = new Plot(left, { ...opts, ylim: [-0.05, 1.08], ylabel: 'p(y|x)' });
+  const Fp = new Plot(column(ui.stage), { width: 300, height: 300, xlim: [-4, 5], ylim: [-5, 5], xlabel: 'x', ylabel: 'F(x)' });
   const PRESETS = {
     unequal: [0, 0.6, 1, 1.6, 0.5], narrow: [-2, 0.25, 1, 0.25, 0.5], shared: [0, 1, 2, 1, 0.5], wide: [0, 1, 0, 2, 0.5],
   };
@@ -43,9 +46,26 @@ export function mount(el, PR) {
     bot.fn((x) => sigmoid(F(x)), { color: C.base, width: 2.5 }, 400);
     bot.fn((x) => sigmoid(-F(x)), { color: C.orange, width: 2, dash: [6, 4] }, 400);
     for (const r of roots) for (const P of [top, bot]) P.hyperplane([1, 0], -r, { color: C.black, width: 1.5, dash: [3, 3] });
-    ui.readout.textContent = `F(x) = ${fmt(a)}·x² + ${fmt(b)}·x + ${fmt(c)};  F(x) = 0 at ` +
-      (roots.length ? roots.map((r) => 'x = ' + fmt(r)).join(' and ') : 'no point: one class wins everywhere') +
-      (Math.abs(a) < 1e-12 ? '  (σ₀ = σ₁: F is linear, one threshold)' : '  (σ₀ ≠ σ₁: F is quadratic, up to two thresholds)');
+    // right: F(x) with its zeros; the y range follows F on the view, with headroom for the formula
+    let lo = Infinity, hi = -Infinity;
+    for (let x = -4; x <= 5; x += 0.05) { lo = Math.min(lo, F(x)); hi = Math.max(hi, F(x)); }
+    lo = Math.max(lo, -20); hi = Math.min(hi, 20);
+    const span = Math.max(hi - lo, 2);
+    Fp.setLimits([-4, 5], [Math.min(lo, -1) - 0.08 * span, Math.max(hi, 1) + 0.3 * span]);
+    Fp.clear().field(region, 6).axes();
+    Fp.line([[-4, 0], [5, 0]], { color: C.gray, width: 1 });
+    Fp.fn((x) => { const v = F(x); return v < Fp.ylim[0] || v > Fp.ylim[1] ? NaN : v; }, { color: C.black, width: 2.5 });
+    const sg = (v) => (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v));
+    Fp.tag(-3.9, Fp.ylim[1] - 0.02 * (Fp.ylim[1] - Fp.ylim[0]),
+      Math.abs(a) < 1e-12 ? `F = ${fmt(b)}·x${sg(c)}` : `F = ${fmt(a)}·x²${sg(b)}·x${sg(c)}`, { baseline: 'top' });
+    roots.forEach((r, i) => {
+      if (r < -4 || r > 5) return;
+      Fp.point(r, 0, { color: C.black, r: 4 });
+      for (const P of [Fp, bot]) P.tag(r + (i === 0 && roots.length > 1 ? -0.15 : 0.15), P === Fp ? Fp.ylim[0] + 0.01 * (Fp.ylim[1] - Fp.ylim[0]) : 0.2, `x = ${fmt(r)}`,
+        { align: i === 0 && roots.length > 1 ? 'right' : 'left', baseline: P === Fp ? 'bottom' : 'top' });
+    });
+    ui.readout.textContent = roots.length ? (Math.abs(a) < 1e-12 ? 'σ₀ = σ₁: F is linear, one threshold' : 'σ₀ ≠ σ₁: F is quadratic, up to two thresholds')
+      : 'F(x) = 0 nowhere: one class wins everywhere';
   }
   draw();
 }

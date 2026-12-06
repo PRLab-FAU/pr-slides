@@ -8,7 +8,8 @@ export function mount(el, PR) {
     title: 'Boosting weak linear classifiers: a round class border',
     caption: 'Left: training data (blue dots y = +1, orange squares y = −1); marker size ∝ current weight w_i, black cross: ' +
       'flipped (wrong) label, shaded: sign of f_T; the last weak learner is drawn as a dashed line. Right, over the rounds: ' +
-      'training error (black), the bound ∏ Z_t (orange, dashed) and the error on 2000 clean test samples (blue).',
+      'training error (black), the bound ∏ Z_t (orange, dashed) and the error on 2000 clean test samples (blue), with the ' +
+      'current values.',
   });
   const L = new Plot(ui.stage, { width: 340, height: 340, xlim: [-2.6, 2.6], ylim: [-2.6, 2.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
   const R = new Plot(ui.stage, { width: 340, height: 340, xlim: [0, 50], ylim: [0, 1], xlabel: 'round T', ylabel: 'error' });
@@ -84,8 +85,12 @@ export function mount(el, PR) {
     R.line(hist.map((q) => [q[0], q[1]]), { color: C.black, width: 2 });
     const [, trE, teE, bd] = hist[hist.length - 1];
     const flipped = X.reduce((s, p, i) => s + (y[i] !== p[2] ? w[i] : 0), 0);
-    ui.readout.textContent = `T = ${n}:  training error ${fmt(trE, 3)} ≤ bound ∏ Z_t = ${fmt(bd, 3)},  test error ${fmt(teE, 3)}` +
-      (noise.get() > 0 ? `;  ${Math.round(100 * noise.get())} % flipped labels hold ${fmt(100 * flipped, 3)} % of the total weight` : '');
+    R.point(n, trE, { color: C.black, r: 3.5 }).point(n, teE, { color: C.base, r: 3.5 }).point(n, Math.min(1, bd), { color: C.orange, r: 3.5 });
+    R.tag(tmax, 0.98, `T = ${n}:  training error ${fmt(trE, 3)}`, { align: 'right', baseline: 'top', size: 10 });
+    R.tag(tmax, 0.9, `≤ bound ∏ Z_t = ${fmt(bd, 3)}`, { align: 'right', baseline: 'top', size: 10, color: C.orange });
+    R.tag(tmax, 0.82, `test error ${fmt(teE, 3)}`, { align: 'right', baseline: 'top', size: 10, color: C.base });
+    if (noise.get() > 0) L.tag(-2.5, -2.5, `flipped labels hold ${fmt(100 * flipped, 3)} % of the weight`, { baseline: 'bottom', size: 10, border: C.gray });
+    ui.readout.textContent = '';
   }
   let anim = null;
   anim = PR.animator(() => { const go = step() && learners.length % 400 !== 0; draw(); return go && learners.length < 300; }, 60);

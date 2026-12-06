@@ -3,13 +3,17 @@
 // L₁: the optimum of the LP lies at a line through two data points (checked exhaustively). L_∞: for a fixed slope the best
 // intercept is the midrange, the remaining 1-D convex problem is solved by golden-section search. Huber: IRLS.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, checkbox, button, fmt } = PR;
+  const { C, Plot, layout, slider, checkbox, button, fmt, column, bars } = PR;
   const ui = layout(el, {
     title: 'L₂, L₁ and L_∞ regression with a draggable outlier',
     caption: 'Black: the data of the slide (true line 0.5t + 1, gray dashed), red ring: the outlier (initially at t = 7). Drag any point, click ' +
-      'to add one. Blue: L₂ (least squares), green: L₁ (sum of absolute residuals), orange: L_∞ (largest residual), purple dashed: Huber.',
+      'to add one. Blue: L₂ (least squares), green: L₁ (sum of absolute residuals), orange: L_∞ (largest residual), purple dashed: Huber. ' +
+      'The orange bar in the plot is the largest residual of the L_∞ fit. Right: slope and intercept of each fit; dashed: the true line.',
   });
-  const plot = new Plot(ui.stage, { width: 520, height: 360, xlim: [-0.5, 8.5], ylim: [0, 10], xlabel: 't', ylabel: 'b' });
+  const plot = new Plot(ui.stage, { width: 480, height: 360, xlim: [-0.5, 8.5], ylim: [0, 10], xlabel: 't', ylabel: 'b' });
+  const col = column(ui.stage);
+  const bs = bars(col, { width: 300, height: 170, ylabel: 'slope' });
+  const bi = bars(col, { width: 300, height: 170, ylabel: 'intercept' });
   const SLIDE = [[0, 1.2], [1, 1.2], [2, 2.1], [3, 2.8], [4, 2.8], [5, 3.6], [6, 3.9], [7, 8.5], [8, 5.0]];
   let D = [];
   const huber = checkbox(ui.controls, 'Huber', false, draw);
@@ -51,9 +55,15 @@ export function mount(el, PR) {
     plot.fn((t) => 0.5 * t + 1, { color: C.gray, width: 1.5, dash: [6, 4] });
     fits.forEach(([n, [s, c], col]) => plot.fn((t) => s * t + c, { color: col, width: n === 'Huber' ? 2 : 2.5, dash: n === 'Huber' ? [6, 3] : null }));
     D.forEach(([t, b], i) => plot.point(t, b, { color: C.black, r: 4, ring: i === 7 ? C.red : null }));
-    const maxr = (s, c) => Math.max(...D.map(([t, b]) => Math.abs(s * t + c - b)));
-    ui.readout.textContent = fits.map(([n, [s, c]]) => `${n}: slope ${fmt(s)}, intercept ${fmt(c)}`).join('   ') +
-      `   (L_∞ fit: max residual ${fmt(maxr(...fits[2][1]))})`;
+    // largest residual of the L_∞ fit, drawn as a bar at the worst point
+    const [si, ci] = fits[2][1], res = D.map(([t, b]) => Math.abs(si * t + ci - b)), k = res.indexOf(Math.max(...res));
+    plot.line([[D[k][0], D[k][1]], [D[k][0], si * D[k][0] + ci]], { color: C.orange, width: 4 });
+    const rt = D[k][0] > 5;   // tag on the side with more room
+    plot.tag(D[k][0] + (rt ? -0.2 : 0.2), (D[k][1] + si * D[k][0] + ci) / 2, `max |r| = ${fmt(res[k], 3)}`, { size: 11, color: C.orange, align: rt ? 'right' : 'left' });
+    const items = (j) => fits.map(([n, x, c]) => ({ label: n, value: x[j], color: c }));
+    bs.update(items(0)); bi.update(items(1));
+    [[bs, 0.5], [bi, 1]].forEach(([B, v]) => B.plot.line([[0, v], [fits.length, v]], { color: C.gray, width: 1.5, dash: [6, 4] }));
+    ui.readout.textContent = '';
   }
   reset(); draw();
 }

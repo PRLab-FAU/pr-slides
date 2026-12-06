@@ -2,15 +2,20 @@
 // staircase f_3): m = 10 points x = 1..10, labels + + + − − − + + − −, decision stumps. Each round: best stump for the
 // weights, err_t, α_t = log((1 − err_t)/err_t), misclassified weights × e^α_t, normalize.
 export function mount(el, PR) {
-  const { C, Plot, layout, button, fmt, alpha } = PR;
+  const { C, Plot, layout, button, fmt, alpha, column, bars, trace } = PR;
   const ui = layout(el, {
     title: 'AdaBoost with decision stumps, one round at a time',
     caption: 'Top: bar height = current weight w_i of each sample (blue +1, orange −1), black line: the best stump for these ' +
       'weights (the arrow marks its +1 side), red rings: the samples it misclassifies. Bottom: the additive model ' +
-      'f_t(x) = Σ β_s G_s(x) with β = α/2; shaded: sign of f_t. Click a bar to flip the label of that sample.',
+      'f_t(x) = Σ β_s G_s(x) with β = α/2; shaded: sign of f_t. Right: α_t of the stumps chosen so far (below: the stump ' +
+      'and its weighted error err_t; the last four rounds) and the training errors of f_t after every round. ' +
+      'Click a bar to flip the label of that sample.',
   });
-  const W = new Plot(ui.stage, { width: 460, height: 210, xlim: [0.3, 10.7], ylim: [-0.07, 0.42], xlabel: 'x', ylabel: 'w_i' });
-  const F = new Plot(ui.stage, { width: 460, height: 210, xlim: [0.3, 10.7], ylim: [-2.6, 2.6], xlabel: 'x', ylabel: 'f_t(x)' });
+  const left = column(ui.stage), right = column(ui.stage);
+  const W = new Plot(left, { width: 460, height: 210, xlim: [0.3, 10.7], ylim: [-0.07, 0.42], xlabel: 'x', ylabel: 'w_i' });
+  const ab = bars(right, { width: 300, height: 220, ylabel: 'α_t', format: (v) => fmt(v, 3) });
+  const te = trace(right, { width: 300, height: 190, xlabel: 'round t', ylabel: 'training errors of f_t' });
+  const F = new Plot(left, { width: 460, height: 210, xlim: [0.3, 10.7], ylim: [-2.6, 2.6], xlabel: 'x', ylabel: 'f_t(x)' });
   const xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], SLIDE = [1, 1, 1, -1, -1, -1, 1, 1, -1, -1];
   let y = [...SLIDE], w, stumps, next, done;
   const G = (s, x) => (s.side < 0 ? (x < s.th ? 1 : -1) : (x > s.th ? 1 : -1));
@@ -61,9 +66,21 @@ export function mount(el, PR) {
       xs.forEach((x, i) => F.point(x, f(x), { color: y[i] > 0 ? C.base : C.orange, shape: y[i] > 0 ? 'o' : 's', ring: Math.sign(f(x)) !== y[i] ? C.red : null }));
     }
     const errs = xs.filter((x, i) => Math.sign(f(x)) !== y[i]).length;
-    const rows = stumps.map((s, t) => `t=${t + 1}: G=+1 if x ${s.side < 0 ? '<' : '>'} ${s.th}, err ${fmt(s.err, 3)}, α ${fmt(s.alpha, 3)}`);
-    ui.readout.textContent = (rows.length ? rows.join('  |  ') + `  --  ${errs} training error(s) after ${stumps.length} stump(s)` : 'round 1: all weights 1/m = 0.1') +
-      (done && errs === 0 ? ' -- done' : done ? ' -- stopped (no stump better than guessing)' : '');
+    // alpha_t per round (the last four) and the training errors after every round
+    const t0 = Math.max(0, stumps.length - 4);
+    if (stumps.length) {
+      ab.update(stumps.slice(t0).map((s, k) => ({ label: `x ${s.side < 0 ? '<' : '>'} ${s.th}`, sub: `t=${t0 + k + 1}, err ${s.err.toFixed(3)}`,
+        value: s.alpha, color: C.blue, highlight: t0 + k === stumps.length - 1 })));
+    } else {
+      ab.plot.setLimits([0, 1], [0, 1]); ab.plot.clear().axes({ xticks: [], yticks: [] });
+      ab.plot.text(0.5, 0.5, 'no stump yet', { align: 'center', color: C.gray });
+    }
+    const curve = [];   // f_0 = 0 decides nothing: all ten samples count as errors
+    for (let t = 0; t <= stumps.length; t++) { const ft = (x) => stumps.slice(0, t).reduce((a, st) => a + st.alpha / 2 * G(st, x), 0); curve.push(xs.filter((x, i) => Math.sign(ft(x)) !== y[i]).length); }
+    te.update([{ values: curve, color: C.red }], { xlim: [0, Math.max(4, stumps.length)], ylim: [0, 11.5] });
+    te.plot.tag(te.plot.xlim[1], 11.3, `${errs} error(s) after ${stumps.length} stump(s)`, { align: 'right', baseline: 'top', size: 10, color: C.red });
+    ui.readout.textContent = stumps.length ? (done && errs === 0 ? 'done: all ten samples correct' : done ? 'stopped: no stump better than guessing' : '')
+      : 'round 1: all weights 1/m = 0.1';
   }
   W.onClick((x) => { const i = Math.round(x) - 1; if (i >= 0 && i < 10) { y[i] = -y[i]; reset(); } });
   const anim = PR.animator(step, 700);

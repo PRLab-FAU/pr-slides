@@ -7,10 +7,10 @@ export function mount(el, PR) {
     title: 'Mutual information of two rotated components',
     caption: 'Left: mnemonic -- the circles are H(y₁) and H(y₂), their overlap the mutual information (pulled apart: ' +
       'independent). Right, over θ: MI(y) (orange) and J(y₁) + J(y₂) (blue), both estimated from 20 000 samples (m-spacing estimator); their sum ' +
-      'is the constant C = 2 H(y_Gauss) − H(y) (gray).',
+      'is the constant C = 2 H(y_Gauss) − H(y) (gray). Dots and values: the current θ.',
   });
   const V = new Plot(ui.stage, { width: 280, height: 220, xlim: [-2.6, 2.6], ylim: [-1.6, 1.6], equal: true });
-  const K = new Plot(ui.stage, { width: 360, height: 260, xlim: [0, 90], ylim: [-0.05, 0.45], xlabel: 'θ [°]', ylabel: 'nats' });
+  const K = new Plot(ui.stage, { width: 360, height: 260, xlim: [0, 90], ylim: [-0.05, 0.58], xlabel: 'θ [°]', ylabel: 'nats' });
   const src = select(ui.controls, 'sources', [['u', 'uniform'], ['l', 'Laplace'], ['g', 'Gaussian']], 'u', () => { build(); draw(); }); src.set('u');
   const th = slider(ui.controls, 'rotation θ', { min: 0, max: 90, step: 1, value: 45, format: (v) => v + '°' }, draw);
   const M = 20000, HG = 0.5 * Math.log(2 * Math.PI * Math.E);
@@ -48,9 +48,13 @@ export function mount(el, PR) {
     K.line([[0, C0], [90, C0]], { color: C.gray, width: 1.5, dash: [5, 4] });
     K.line(curve.map(([d, q]) => [d, q.MI]), { color: C.orange, width: 2.5 });
     K.line(curve.map(([d, q]) => [d, q.J]), { color: C.base, width: 2.5 });
-    K.line([[th.get(), -0.05], [th.get(), 0.45]], { color: C.black, width: 1 });
-    ui.readout.textContent = `θ = ${th.get()}°:  H(y₁) = ${fmt(v.H1, 4)},  H(y₂) = ${fmt(v.H2, 4)},  H(y) = ${fmt(v.Hy, 4)},  ` +
-      `MI = ${fmt(v.MI, 2)},  J(y₁) + J(y₂) = ${fmt(v.J, 2)},  MI + ΣJ = ${fmt(v.MI + v.J, 3)} (C = ${fmt(C0, 3)})`;
+    K.line([[th.get(), -0.05], [th.get(), 0.46]], { color: C.black, width: 1 });
+    K.point(th.get(), v.MI, { color: C.orange, r: 4 }).point(th.get(), v.J, { color: C.base, r: 4 });
+    K.tag(1, 0.57, `MI = ${fmt(v.MI, 2)}`, { baseline: 'top', color: C.orange, size: 10 });
+    K.tag(1, 0.52, `J(y₁) + J(y₂) = ${fmt(v.J, 2)}`, { baseline: 'top', color: C.base, size: 10 });
+    K.tag(89, 0.57, `MI + ΣJ = ${fmt(v.MI + v.J, 3)}`, { align: 'right', baseline: 'top', color: C.gray, size: 10 });
+    K.tag(89, 0.52, `C = ${fmt(C0, 3)}`, { align: 'right', baseline: 'top', color: C.gray, size: 10 });
+    ui.readout.textContent = `θ = ${th.get()}°:  H(y₁) = ${fmt(v.H1, 4)},  H(y₂) = ${fmt(v.H2, 4)},  H(y) = ${fmt(v.Hy, 4)}`;
   }
   build(); draw();
 }

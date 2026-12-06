@@ -7,11 +7,11 @@ export function mount(el, PR) {
     title: 'Rotate two independent sources: what changes?',
     caption: 'Left: y = R(θ) s for 10 000 samples of two independent unit-variance sources. Middle: histogram of y₁ with ' +
       'the standard normal (dashed). Right, over θ: kurt(y₁) (blue) and the dependence test E{y₁²y₂²} − E{y₁²}E{y₂²} ' +
-      '(orange) from the samples; dashed: the formulas. E{y₁y₂} = 0 for every θ.',
+      '(orange) from the samples; dashed: the formulas; dots and values: the current θ. E{y₁y₂} = 0 for every θ (left).',
   });
   const A = new Plot(ui.stage, { width: 300, height: 300, xlim: [-3.5, 3.5], ylim: [-3.5, 3.5], equal: true, xlabel: 'y₁', ylabel: 'y₂' });
   const H = new Plot(ui.stage, { width: 260, height: 300, xlim: [-4, 4], ylim: [0, 0.75], xlabel: 'y₁', ylabel: 'histogram' });
-  const K = new Plot(ui.stage, { width: 340, height: 300, xlim: [0, 180], ylim: [-1.5, 3.5], xlabel: 'θ [°]', ylabel: 'statistic' });
+  const K = new Plot(ui.stage, { width: 340, height: 300, xlim: [0, 180], ylim: [-1.5, 4.6], xlabel: 'θ [°]', ylabel: 'statistic' });
   const src = select(ui.controls, 'sources', [['u', 'uniform (κ = −1.2)'], ['l', 'Laplace (κ = +3)'], ['g', 'Gaussian (κ = 0)'],
     ['ug', 's₁ uniform, s₂ Gaussian']], 'u', () => { build(); draw(); }); src.set('u');
   const th = slider(ui.controls, 'rotation θ', { min: 0, max: 180, step: 1, value: 45, format: (v) => v + '°' }, draw);
@@ -61,11 +61,14 @@ export function mount(el, PR) {
     K.fn((d) => (kap[0] + kap[1]) / 4 * Math.sin(2 * rad(d)) ** 2, { color: C.orange, width: 1.5, dash: [4, 3] });
     K.line(curve.map((p) => [p[0], p[1]]), { color: C.base, width: 2.5 });
     K.line(curve.map((p) => [p[0], p[2]]), { color: C.orange, width: 2.5 });
-    K.line([[deg, -1.5], [deg, 3.5]], { color: C.black, width: 1 });
+    K.line([[deg, -1.5], [deg, 4.6]], { color: C.black, width: 1 });
     const [k4, dep, c12] = stats(c, s);
-    ui.readout.textContent = `θ = ${deg}°:  E{y₁y₂} = ${fmt(c12, 2)} (uncorrelated),  kurt(y₁) = ${fmt(k4)} ` +
-      `(formula ${fmt(kap[0] * c ** 4 + kap[1] * s ** 4)}),  E{y₁²y₂²} − 1 = ${fmt(dep)} (formula ${fmt((kap[0] + kap[1]) / 4 * Math.sin(2 * a) ** 2)})` +
-      (src.get() === 'g' ? '  --  Gaussian: every angle looks the same, the axes cannot be found' : '');
+    K.point(deg, k4, { color: C.base, r: 4 }).point(deg, dep, { color: C.orange, r: 4 });
+    K.tag(2, 4.55, `kurt(y₁) = ${fmt(k4)} (formula ${fmt(kap[0] * c ** 4 + kap[1] * s ** 4)})`, { baseline: 'top', size: 10, color: C.base });
+    K.tag(2, 3.95, `E{y₁²y₂²} − 1 = ${fmt(dep)} (formula ${fmt((kap[0] + kap[1]) / 4 * Math.sin(2 * a) ** 2)})`, { baseline: 'top', size: 10, color: C.orange });
+    H.tag(3.9, 0.73, `kurt = ${fmt(k4)}`, { align: 'right', baseline: 'top', size: 10, color: C.base });
+    A.tag(-3.4, -3.4, `E{y₁y₂} = ${fmt(c12, 2)}`, { baseline: 'bottom', size: 10 });
+    ui.readout.textContent = src.get() === 'g' ? 'Gaussian: every angle looks the same, the axes cannot be found' : '';
   }
   build(); draw();
 }

@@ -28,9 +28,11 @@ export function mount(el, PR) {
     curve.line([[-3, se], [0, se]], { color: C.gray, width: 1.5, dash: [5, 4] });
     curve.fn((l) => post(10 ** l, se, f), { color: C.base, width: 2.5 });
     curve.point(lp.get(), post(pi, se, f), { color: C.orange, r: 6 });
-    const ev = se * pi + f * (1 - pi);
-    ui.readout.textContent = `${nIll} ill (${tp} positive), ${1000 - nIll} healthy (${fp} positive): of ${tp + fp} positives ${tp} are ill.  ` +
-      `p(pos) = ${fmt(se, 3)}·${fmt(pi, 3)} + ${fmt(f, 3)}·${fmt(1 - pi, 3)} = ${fmt(ev, 3)},  p(ill|pos) = ${fmt(se * pi, 3)}/${fmt(ev, 3)} = ${fmt(post(pi, se, f), 3)}`;
+    const pp = post(pi, se, f);
+    const lo = lp.get() <= -1;   // below right of the point while the curve is low, above left when it is high
+    curve.tag(lp.get() + (lo ? 0.1 : -0.1), pp + (lo ? -0.04 : 0.04), `p(ill|pos) = ${fmt(pp, 3)}`, { align: lo ? 'left' : 'right', baseline: lo ? 'top' : 'bottom', size: 11, color: C.orange });
+    curve.tag(-3, se, 'sensitivity', { baseline: 'bottom', size: 10, color: C.gray });
+    ui.readout.textContent = `of ${tp + fp} positive tests ${tp} are ill (${nIll} ill, ${1000 - nIll} healthy)`;
   }
   draw();
 }

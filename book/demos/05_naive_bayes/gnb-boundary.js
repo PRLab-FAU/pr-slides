@@ -2,13 +2,17 @@
 // "Naive Bayes (cont.)": quadratic without mixed terms, linear if the variances are equal per feature).
 // Default values are the example of the slide: sigma_0 = (0.5, 0.7), sigma_1 = (1.0, 0.7) -> parabola.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, fmt, alpha, column } = PR;
   const ui = layout(el, {
     title: 'Gaussian naive Bayes: one 1-D function per feature',
     caption: 'Blue dots: class y = 0, orange: class y = 1 (equal priors); ellipses: 1σ (solid) and 2σ (dashed) of the ' +
-      'axis-aligned class models. Black: the decision boundary α₀ + Σᵢ α₀,ᵢ(xᵢ) = 0. Drag the two class means.',
+      'axis-aligned class models. Black: the decision boundary α₀ + Σᵢ α₀,ᵢ(xᵢ) = 0. Drag the two class means. ' +
+      'Right: the two 1-D functions α₀,ᵢ(xᵢ) = aᵢxᵢ² + bᵢxᵢ + cᵢ whose sum is the log-odds -- a straight line where aᵢ = 0, ' +
+      'a parabola otherwise.',
   });
   const plot = new Plot(ui.stage, { width: 440, height: 360, xlim: [-3, 3.4], ylim: [-2.6, 2.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const col = column(ui.stage);
+  const fp = [0, 1].map((i) => new Plot(col, { width: 300, height: 175, xlim: [-3, 3], ylim: [-8, 11.5], xlabel: `x${'₁₂'[i]}`, ylabel: `α₀,${'₁₂'[i]}(x${'₁₂'[i]})` }));
   let mu = [[-1, -0.6], [1, 0.6]];
   mu.forEach((_, k) => plot.draggable(() => mu[k], (u, v) => { mu[k] = [u, v]; draw(); }));
   const opt = { min: 0.2, max: 1.6, step: 0.05 };
@@ -37,8 +41,17 @@ export function mount(el, PR) {
       return { a: 1 / (2 * v1) - 1 / (2 * v0), b: mu[0][i] / v0 - mu[1][i] / v1 };
     });
     const quad = coef.filter((c) => Math.abs(c.a) > 1e-9).length;
-    const kind = quad === 0 ? 'linear (equal variances in both features)' : quad === 1 ? 'quadratic in one feature only (a parabola)' : 'quadratic, axis-aligned (no x₁x₂ term)';
-    ui.readout.textContent = `a₁ = ${fmt(coef[0].a)}, b₁ = ${fmt(coef[0].b)};  a₂ = ${fmt(coef[1].a)}, b₂ = ${fmt(coef[1].b)}  --  boundary: ${kind}`;
+    const kind = quad === 0 ? 'linear' : quad === 1 ? 'parabola' : 'quadratic, axis-aligned';
+    plot.tag(plot.xlim[0], plot.ylim[1], `boundary: ${kind}`, { align: 'left', baseline: 'top', size: 12 });
+    // the additive model: one 1-D function per feature (clipped to the plot)
+    fp.forEach((P, i) => {
+      const f = (t) => Math.max(-8, Math.min(8, logN1(t, mu[0][i], sd[0][i]) - logN1(t, mu[1][i], sd[1][i])));
+      P.clear(); P.axes();
+      P.line([[-3, 0], [3, 0]], { color: C.gray, width: 1 });
+      P.fn(f, { color: C.black, width: 2.5 });
+      P.tag(3, 11.5, `a${'₁₂'[i]} = ${fmt(coef[i].a, 3)}, b${'₁₂'[i]} = ${fmt(coef[i].b, 3)}`, { align: 'right', baseline: 'top', size: 11 });
+    });
+    ui.readout.textContent = '';
   }
   draw();
 }

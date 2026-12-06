@@ -2,13 +2,16 @@
 // true θ: 1 for j ≤ 3, 0.5 else (scaled to signal variance 1), noise σ = 0.3. Model: linear regression on the first p
 // features, minimum-norm least squares (pseudo-inverse) for p ≥ m. Expected test error = (bias)² + variance + σ².
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, rng, la, fmt } = PR;
+  const { C, Plot, layout, slider, button, rng, la, fmt, column, bars } = PR;
   const ui = layout(el, {
     title: 'Test error over the number of parameters p (log scale)',
     caption: 'Black: expected test error, orange: (bias)², blue: variance, gray dashed: noise σ² = 0.09, averaged over R ' +
-      'training sets of m = 20 samples. The peak at the interpolation threshold p = m = 20 leaves the plot (values clipped at 3).',
+      'training sets of m = 20 samples. The peak at the interpolation threshold p = m = 20 leaves the plot (values clipped at 3). ' +
+      'Rings: the classical minimum (p < m) and the best model beyond the threshold (p > m). Right: the three test errors compared.',
   });
   const P = new Plot(ui.stage, { width: 460, height: 300, xlim: [-0.05, 3.35], ylim: [0, 3], xlabel: '#parameters p', ylabel: 'test error' });
+  const col = column(ui.stage);
+  const cmp = bars(col, { width: 300, height: 220, ylabel: 'expected test error', ymax: 1.5 });
   const Rs = slider(ui.controls, 'training sets R', { min: 20, max: 400, step: 20, value: 100, format: (v) => v.toFixed(0) }, () => {});
   let seed = 0, res = [];
   button(ui.controls, 'Run simulation', run);
@@ -61,8 +64,14 @@ export function mount(el, PR) {
     res.forEach((q) => P.point(lx(q.p), cl(q.tot), { color: C.black, r: 2.5 }));
     const under = res.filter((q) => q.p < m), over = res.filter((q) => q.p > m), at = res.find((q) => q.p === m);
     const b1 = under.reduce((a, q) => (q.tot < a.tot ? q : a)), b2 = over.reduce((a, q) => (q.tot < a.tot ? q : a));
-    ui.readout.textContent = `R = ${res.R}:  classical minimum ${fmt(b1.tot, 3)} at p = ${b1.p};  at p = m = 20: ${fmt(at.tot, 3)} ` +
-      `(variance ${fmt(at.v, 3)});  beyond the threshold: ${fmt(b2.tot, 3)} at p = ${b2.p}`;
+    P.point(lx(b1.p), b1.tot, { color: C.black, r: 3, ring: C.green }).point(lx(b2.p), b2.tot, { color: C.black, r: 3, ring: C.green });
+    P.tag(lx(b1.p), b1.tot + 0.15, `p = ${b1.p}: ${fmt(b1.tot, 3)}`, { align: 'center', baseline: 'bottom', size: 10, color: C.darkgreen });
+    P.tag(lx(b2.p), b2.tot + 0.15, `p = ${b2.p}: ${fmt(b2.tot, 3)}`, { align: 'center', baseline: 'bottom', size: 10, color: C.darkgreen });
+    P.tag(lx(m) + 0.25, 2.9, `p = m = 20: ${fmt(at.tot, 3)} (variance ${fmt(at.v, 3)})`, { baseline: 'top', size: 10 });
+    cmp.update([{ label: 'classical min', sub: `p = ${b1.p}`, value: b1.tot, color: C.green, highlight: b1.tot <= b2.tot },
+      { label: 'threshold', sub: 'p = m = 20', value: at.tot, color: C.red },
+      { label: 'beyond', sub: `p = ${b2.p}`, value: b2.tot, color: C.green, highlight: b2.tot < b1.tot }]);
+    ui.readout.textContent = `averaged over R = ${res.R} training sets`;
   }
   run();
 }

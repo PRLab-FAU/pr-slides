@@ -1,15 +1,18 @@
 // From threshold to ROC curve (slides "Which mistake is worse? (1/2), (2/2)", "Performance Evaluation (cont.)",
 // "From Threshold to ROC Curve"): negatives N(0, 1), positives N(d, 1), decide "positive" if x > θ.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, button, fmt, alpha, trace, bars } = PR;
   const ui = layout(el, {
     title: 'One threshold, two errors -- and the ROC curve',
     caption: 'Left: densities of the negatives (orange, healthy) and the positives (blue, ill), threshold θ. Blue area: false ' +
       'negatives (ill, but x ≤ θ), orange area: false positives (healthy, but x > θ). Right: the ROC curve (true positive ' +
-      'rate over false positive rate) for all θ; the black dot is the current θ, the shaded area the AUC.',
+      'rate over false positive rate) for all θ; the black dot is the current θ, the shaded area the AUC. Bottom left: expected ' +
+      'cost (equal priors) of every θ for the chosen cost ratio, green ring: the cheapest θ. Bottom right: the two error rates.',
   });
-  const dens = new Plot(ui.stage, { width: 380, height: 260, xlim: [-3, 6], ylim: [0, 0.45], xlabel: 'x (e.g. eye pressure)', ylabel: 'p(x|y)' });
-  const roc = new Plot(ui.stage, { width: 280, height: 280, xlim: [0, 1], ylim: [0, 1], equal: true, xlabel: 'FPR = 1 − specificity', ylabel: 'TPR' });
+  const dens = new Plot(ui.stage, { width: 380, height: 250, xlim: [-3, 6], ylim: [0, 0.45], xlabel: 'x (e.g. eye pressure)', ylabel: 'p(x|y)' });
+  const roc = new Plot(ui.stage, { width: 280, height: 250, xlim: [0, 1], ylim: [0, 1], equal: true, xlabel: 'FPR = 1 − specificity', ylabel: 'TPR' });
+  const costT = trace(ui.stage, { width: 380, height: 170, xlabel: 'θ', ylabel: 'expected cost' });
+  const errB = bars(ui.stage, { width: 280, height: 170, ylabel: '%', ymax: 115, format: (v) => fmt(v, 3) + ' %' });
   const th = slider(ui.controls, 'threshold θ', { min: -2, max: 5, step: 0.01, value: 1.6 }, draw);
   const d = slider(ui.controls, 'separation d (mean of positives)', { min: 0, max: 4, step: 0.05, value: 2.5 }, draw);
   const lc = slider(ui.controls, 'cost of a miss : false alarm', { min: -1, max: 1.5, step: 0.05, value: 0, format: (v) => fmt(10 ** v, 3) + ' : 1' }, draw);
@@ -37,9 +40,18 @@ export function mount(el, PR) {
     roc.point(fpr, tpr, { color: C.black, r: 5 });
     const auc = Phi(m / Math.SQRT2);
     roc.text(0.55, 0.3, 'AUC = ' + fmt(auc, 3), { size: 12 });
-    const cost = 0.5 * (c * fnr + fpr);
-    ui.readout.textContent = `θ = ${fmt(t)}: TPR (recall) ${fmt(tpr, 3)}, FPR ${fmt(fpr, 3)}, missed ill ${fmt(100 * fnr, 3)} %, ` +
-      `false alarms ${fmt(100 * fpr, 3)} %;  expected cost (equal priors) ${fmt(cost, 3)};  AUC = Φ(d/√2) = ${fmt(auc, 3)}`;
+    roc.tag(fpr + 0.03, tpr - 0.03, `(${fmt(fpr, 2)}, ${fmt(tpr, 2)})`, { baseline: 'top', size: 11 });
+    // expected cost of every threshold (equal priors): 0.5 (c · P(miss) + P(false alarm))
+    const costOf = (u) => 0.5 * (c * Phi(u - m) + 1 - Phi(u));
+    const TS = Array.from({ length: 141 }, (_, i) => -2 + i * 0.05), cs = TS.map(costOf);
+    const best = m > 0.01 ? Math.max(-2, Math.min(5, m / 2 - Math.log(c) / m)) : (c > 1 ? -2 : 5);
+    const cmax = Math.max(...cs) * 1.35;
+    costT.update([{ points: TS.map((u, i) => [u, cs[i]]), color: C.black }], { xlim: [-2, 5], ylim: [0, cmax], mark: t });
+    costT.plot.point(t, costOf(t), { color: C.black, r: 4.5 });
+    costT.plot.point(best, costOf(best), { color: C.green, shape: 'ring', r: 7 });
+    costT.plot.tag(5, cmax, `θ = ${fmt(t)}: cost ${fmt(costOf(t), 3)} (best θ = ${fmt(best, 2)})`, { align: 'right', baseline: 'top', size: 10 });
+    errB.update([{ label: 'missed ill (FNR)', value: 100 * fnr, color: C.base }, { label: 'false alarms (FPR)', value: 100 * fpr, color: C.orange }]);
+    ui.readout.textContent = '';
   }
   draw();
 }

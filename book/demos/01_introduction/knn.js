@@ -4,15 +4,17 @@ const IRIS = '513514022 493014022 473213022 463115022 503614022 543917042 463414
   .split(' ').map((t) => [0, 2, 4, 6].map((i) => +t.slice(i, i + 2) / 10).concat(+t[8]));   // [sl, sw, pl, pw, class]
 
 export function mount(el, PR) {
-  const { C, CLASS, Plot, layout, slider, select, button, fmt, alpha } = PR;
+  const { C, CLASS, Plot, layout, slider, select, button, fmt, alpha, column, bars } = PR;
   const sel = (...a) => { const s = PR.select(...a); s.set(a[3]); return s; };   // select with its initial value set
   const ui = layout(el, {
     title: 'k nearest neighbours: a nonparametric classifier',
     caption: 'The classifier keeps all training samples. A query point x (black cross, drag it) gets the majority class of ' +
       'its k nearest samples (connected by lines; the circle passes through the k-th neighbour). Background: the decision ' +
-      'for every point of the plane. Click into the plot to add a sample of the selected class.',
+      'for every point of the plane. Click into the plot to add a sample of the selected class. Right: the votes of the k ' +
+      'nearest samples for x; the winning class decides (ties: the class of the closest tied sample).',
   });
-  const plot = new Plot(ui.stage, { width: 460, height: 380, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const plot = new Plot(ui.stage, { width: 450, height: 380, xlim: [-2, 2], ylim: [-2, 2], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
+  const vb = bars(column(ui.stage), { width: 280, height: 220, ylabel: 'votes for x', format: (v) => v.toFixed(0) });
   // the samples of the slide "Types of Classifiers" (class 0 blue, class 1 orange)
   const SLIDE = [[0.62, 0.3, 1], [-0.25, 0.62, 1], [1.5, 1.0, 1], [1.3, -1.1, 1], [0.9, 1.5, 1],
     [0.3, -0.3, 0], [-1.2, -0.5, 0], [-1.0, -1.2, 0], [-1.6, 0.6, 0], [-0.3, -1.4, 0]];
@@ -52,10 +54,10 @@ export function mount(el, PR) {
     if (nn.length) { const rad = nn[nn.length - 1][0]; clipped(() => plot.ellipse(q, [[rad * rad, 0], [0, rad * rad]], 1, { color: C.black, width: 1.5, dash: [5, 4] })); }
     for (const p of X) plot.point(p[0], p[1], { color: CLASS[p[2]], shape: p[2] === 1 ? 's' : 'o', r: 4.5 });
     plot.point(q[0], q[1], { color: C.black, shape: 'x', r: 7, label: 'x' });
-    if (!nn.length) { ui.readout.textContent = 'no training samples'; return; }
-    const { v, c } = vote(nn), names = ['blue', 'orange', 'green'];
-    ui.readout.textContent = `x = (${fmt(q[0])}, ${fmt(q[1])}): the ${nn.length} nearest samples vote ` +
-      v.map((n, i) => (n ? `${n} ${names[i]}` : '')).filter(Boolean).join(' : ') + `  →  ${names[c]};  ${X.length} stored training samples`;
+    if (!nn.length) { vb.plot.clear(); ui.readout.textContent = 'no training samples'; return; }
+    const { v, c } = vote(nn), names = ['blue', 'orange', 'green'], K = ds.get() === 'petal' || X.some((p) => p[2] === 2) ? 3 : 2;
+    vb.update(v.slice(0, K).map((n, i) => ({ label: names[i], value: n, color: CLASS[i], highlight: i === c, sub: i === c ? 'decides' : '' })));
+    ui.readout.textContent = '';
   }
   load();
 }

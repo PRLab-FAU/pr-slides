@@ -61,9 +61,12 @@ export function mount(el, PR) {
     right.line([[0.2, 0.240], [3.1, 0.240]], { color: C.gray, dash: [5, 4], width: 1.5 });
     curves.forEach((cv, i) => { right.line(cv.map((e, j) => [Math.log10(MS[j]), e]), { color: PR.CLASS[i], width: 2 }); cv.forEach((e, j) => right.point(Math.log10(MS[j]), e, { color: PR.CLASS[i], r: 3 })); });
     right.point(Math.log10(MS[Math.round(mi.get())]), Math.min(0.45, err), { color: C.black, shape: 'ring', r: 7 });
-    const floor = d === 1 ? Phi(-0.5) : Phi(-Math.SQRT2 / 2);
-    ui.readout.textContent = `m = ${MS[Math.round(mi.get())]}, ${d} feature${d > 1 ? 's' : ''}: true error of this learned rule ${fmt(100 * err, 3)} %, ` +
-      `mean over training sets ${fmt(100 * curves[d - 1][Math.round(mi.get())], 3)} %, floor (Bayes error) ${fmt(100 * floor, 3)} %`;
+    right.tag(0.2, 0.309, 'floor 30.9 %', { baseline: 'bottom', size: 10, color: C.gray });
+    right.tag(0.2, 0.240, 'floor 24.0 %', { baseline: 'bottom', size: 10, color: C.gray });
+    const xm = Math.log10(MS[Math.round(mi.get())]);
+    right.tag(Math.min(xm + 0.08, 2.2), Math.min(0.45, err) + 0.012, `this set: ${fmt(100 * err, 3)} %`, { baseline: 'bottom', size: 11 });
+    right.tag(0.2, 0.45, `mean for m = ${MS[Math.round(mi.get())]}: ${fmt(100 * curves[d - 1][Math.round(mi.get())], 3)} %`, { baseline: 'top', size: 11, color: PR.CLASS[d - 1] });
+    ui.readout.textContent = '';
   }
   newSet();
 }

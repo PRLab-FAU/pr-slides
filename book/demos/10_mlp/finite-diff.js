@@ -1,14 +1,16 @@
 // Gradients by wiggling (Geek Breaks "Gradients by wiggling? (1/2) Finite differences" and "(2/2) Backpropagation is cheap").
 // Network of "Backpropagation by Hand": compare (eps(w + h) - eps(w)) / h with the exact backpropagation derivative.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, checkbox, sigmoid, fmt } = PR;
+  const { C, Plot, layout, slider, select, checkbox, sigmoid, fmt, bars, column } = PR;
   const ui = layout(el, {
     title: 'Finite differences vs. the exact gradient',
     caption: 'Network, input x = (1, 0) and target t = 1 of “Backpropagation by Hand”. The curve shows the absolute error of ' +
       'the finite difference against the exact derivative −δⱼ yᵢ from backpropagation, for steps h = 10⁻¹ … 10⁻¹⁶ ' +
-      '(computed live in double precision). The black dot marks the step chosen with the slider.',
+      '(computed live in double precision). The black dot marks the step chosen with the slider, the green ring the best h. ' +
+      'Right: forward passes needed for the gradient of all N = 6 weights.',
   });
-  const plot = new Plot(ui.stage, { width: 460, height: 300, xlim: [0.5, 16.5], ylim: [-13, 0.5], xlabel: '−log₁₀ h', ylabel: 'log₁₀ |error|' });
+  const plot = new Plot(ui.stage, { width: 460, height: 300, xlim: [0.5, 16.5], ylim: [-13, 1.5], xlabel: '−log₁₀ h', ylabel: 'log₁₀ |error|' });
+  const cost = bars(column(ui.stage), { width: 300, height: 170, ylabel: 'forward passes', ymax: 15, format: (v) => v.toFixed(0) });
   const names = [['w11', 'w₁₁⁽¹⁾ (x₁ → y₁)'], ['w12', 'w₁₂⁽¹⁾ (x₁ → y₂)'], ['w21', 'w₂₁⁽¹⁾ (x₂ → y₁)'], ['w22', 'w₂₂⁽¹⁾ (x₂ → y₂)'], ['v1', 'w₁₁⁽²⁾ (y₁ → out)'], ['v2', 'w₂₁⁽²⁾ (y₂ → out)']];
   const which = select(ui.controls, 'weight', names, 'w11', draw); which.set('w11');
   const lh = slider(ui.controls, '−log₁₀ h', { min: 1, max: 16, step: 1, value: 8 }, draw);
@@ -42,10 +44,17 @@ export function mount(el, PR) {
     const e0 = Math.round(lh.get()), cur = pts[e0 - 1];
     plot.point(cur[0], cur[1], { color: C.black, r: 6 });
     const best = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+    plot.point(best[0], best[1], { color: C.green, shape: 'ring', r: 9 });
     plot.text(3, -11.5, 'truncation error', { color: C.gray }).text(16, -1, 'rounding error', { color: C.gray, align: 'right' });
-    const h = 10 ** -e0, est = fd(name, h);
-    ui.readout.textContent = `exact (backprop) ∂ε/∂w = ${g.toFixed(7)};  h = 1e-${e0}: finite difference ${est.toPrecision(10)}, ` +
-      `error ${fmt(Math.abs(est - g), 2)};  best h ≈ 1e-${best[0]}.  ${g === 0 ? 'This weight multiplies x₂ = 0: ε does not depend on it, both derivatives are exactly 0. ' : ''}Cost for all N = 6 weights: ${central.get() ? '2N = 12' : 'N + 1 = 7'} forward passes vs. about 3 for backpropagation.`;
+    const h = 10 ** -e0, est = fd(name, h), ae = Math.abs(est - g);
+    plot.tag(cur[0], cur[1] + 0.5, `error ${ae === 0 ? '0' : ae.toExponential(1)}`, { align: cur[0] > 12 ? 'right' : 'left', baseline: 'bottom', border: C.black });
+    plot.tag(16.5, 1.5, `best h ≈ 1e-${best[0]}`, { align: 'right', baseline: 'top', color: C.darkgreen });
+    if (g === 0) plot.tag(1, 1.5, 'x₂ = 0: ε does not depend on this weight', { baseline: 'top', color: C.gray });
+    const N = 6;
+    cost.update([{ label: 'forward diff.', value: N + 1, sub: 'N + 1', color: central.get() ? C.lightgray : C.orange },
+      { label: 'central diff.', value: 2 * N, sub: '2N', color: central.get() ? C.orange : C.lightgray },
+      { label: 'backprop', value: 3, sub: '≈ 3 passes', color: C.base, highlight: true }]);
+    ui.readout.textContent = `∂ε/∂w = ${g.toFixed(7)} (backprop),  ${est.toPrecision(10)} (h = 1e-${e0})`;
   }
   draw();
 }

@@ -2,11 +2,12 @@
 // II(x, y) = Σ_{x' ≤ x, y' ≤ y} I(x', y'), sum within D = 4 + 1 − (2 + 3)): any rectangle sum costs four look-ups,
 // whatever its size; a two-rectangle feature needs 6, a three-rectangle 8, a four-rectangle 9.
 export function mount(el, PR) {
-  const { C, Plot, layout, select } = PR;
+  const { C, Plot, layout, select, bars } = PR;
   const ui = layout(el, {
     title: 'Rectangle features on a 24 × 24 window',
     caption: 'Left: a synthetic face (intensities 0-255) and the feature: value = Σ gray − Σ white. Drag the two red corners. ' +
-      'Right: the integral image (dark = small, bright = large); 1-4 are the four look-ups for the whole rectangle D.',
+      'Right: the integral image (dark = small, bright = large); 1-4 are the four look-ups for the whole rectangle D. ' +
+      'Bottom: the cost -- look-ups in the integral image vs. pixels to add for the direct sum over D.',
   });
   const N = 24;
   const I = Array.from({ length: N }, (_, r) => Array.from({ length: N }, (_, c) => {
@@ -23,6 +24,7 @@ export function mount(el, PR) {
   for (let r = 1; r <= N; r++) for (let c = 1; c <= N; c++) II[r][c] = I[r - 1][c - 1] + II[r - 1][c] + II[r][c - 1] - II[r - 1][c - 1];
   const opt = { width: 320, height: 320, xlim: [0, N], ylim: [0, N], equal: true, margin: 14 };
   const L = new Plot(ui.stage, opt), R = new Plot(ui.stage, opt);
+  const cost = bars(ui.stage, { width: 340, height: 170, ylabel: 'operations' });
   const type = select(ui.controls, 'feature type', [['v2', 'two rectangles, top / bottom'], ['h2', 'two rectangles, left / right'],
     ['h3', 'three rectangles'], ['d4', 'four rectangles']], 'v2', draw); type.set('v2');
   let c0 = 4, r0 = 6, c1 = 20, r1 = 14;
@@ -62,8 +64,12 @@ export function mount(el, PR) {
     [[r0, c0, '1'], [r0, c1, '2'], [r1, c0, '3'], [r1, c1, '4']].forEach(([r, c, s]) => R.point(c, N - r, { color: C.red, r: 4, label: s }));
     let direct = 0; for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) direct += I[r][c];
     const [v1, v2, v3, v4] = [II[r0][c0], II[r0][c1], II[r1][c0], II[r1][c1]];
-    ui.readout.textContent = `feature value Σ gray − Σ white = ${value} (${nLook} look-ups);  whole rectangle D (${c1 - c0} × ${r1 - r0} pixels): ` +
-      `4 + 1 − (2 + 3) = ${v4} + ${v1} − (${v2} + ${v3}) = ${v4 + v1 - v2 - v3}  =  direct sum over ${(c1 - c0) * (r1 - r0)} pixels: ${direct}`;
+    L.tag(0.2, N - 0.2, `Σ gray − Σ white = ${value}`, { baseline: 'top', border: C.gray });
+    R.tag(0.2, N - 0.2, `D = 4 + 1 − (2 + 3) = ${v4 + v1 - v2 - v3}`, { baseline: 'top', border: C.red });
+    R.tag(N - 0.2, 0.2, `direct sum: ${direct}`, { align: 'right', baseline: 'bottom', size: 10 });
+    cost.update([{ label: 'D via II', sub: 'look-ups', value: 4, color: C.green }, { label: 'feature via II', sub: 'look-ups', value: nLook, color: C.green },
+      { label: 'D directly', sub: `${c1 - c0} × ${r1 - r0} pixels`, value: (c1 - c0) * (r1 - r0), color: C.red }]);
+    ui.readout.textContent = `whole rectangle D: ${v4} + ${v1} − (${v2} + ${v3}) = ${v4 + v1 - v2 - v3}`;
   }
   draw();
 }

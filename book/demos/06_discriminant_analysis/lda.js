@@ -9,10 +9,12 @@ export function mount(el, PR) {
     caption: 'Left: original space; right: sphered space φ(x) = D^(−1/2) Uᵀ x, where both classes have identity ' +
       'covariance (circles: 1σ). Blue dots: class 0, orange squares: class 1. Black: LDA boundary. The star x and its ' +
       'projection (red) onto the line between the transformed means: only this projection decides. Drag the means ' +
-      '(left) and the star (either plot).',
+      '(left) and the star (either plot). Bottom: histograms of the projections φ(x)ᵀ(μ′₁ − μ′₀) of the samples; black: ' +
+      'the threshold; red: the star -- its side of the threshold is the decision.',
   });
   const Lp = new Plot(ui.stage, { width: 340, height: 320, xlim: [-3.5, 3.5], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
-  const Rp = new Plot(ui.stage, { width: 320, height: 320, xlim: [-4.5, 4.5], ylim: [-4.5, 4.5], equal: true, xlabel: 'φ₁', ylabel: 'φ₂' });
+  const Rp = new Plot(ui.stage, { width: 340, height: 320, xlim: [-4.5, 4.5], ylim: [-4.5, 4.5], equal: true, xlabel: 'φ₁', ylabel: 'φ₂' });
+  const Pp = new Plot(ui.stage, { width: 470, height: 190, xlim: [-5, 5], ylim: [0, 1], xlabel: 'φ(x)ᵀ(μ′₁ − μ′₀)', ylabel: 'count' });
   const pr = slider(ui.controls, 'prior p(y=0)', { min: 0.05, max: 0.95, step: 0.01, value: 0.5 }, draw);
   let seed = 21;
   button(ui.controls, 'New sample', () => { seed++; noise(); draw(); });
@@ -64,8 +66,22 @@ export function mount(el, PR) {
     mt.forEach((q, k) => Rp.point(q[0], q[1], { color: C.black, shape: '+', r: 7, label: k ? 'μ′₁' : 'μ′₀' }));
     Rp.point(xs[0], xs[1], { color: C.black, shape: 'x', r: 6, label: 'φ(x)' });
     const y = cls(xs);
-    ui.readout.innerHTML = `Σ̂ = [${fmt(S[0][0])}, ${fmt(S[0][1])}; ${fmt(S[1][0])}, ${fmt(S[1][1])}], d₁₁ = ${fmt(dv[0])}, d₂₂ = ${fmt(dv[1])}<br>` +
-      `φ(x)ᵀ(μ′₁ − μ′₀) = ${fmt(la.dot(xs, a))} vs. threshold ½(‖μ′₁‖² − ‖μ′₀‖²) + log(p(0)/p(1)) = ${fmt(thr)}  →  class ${y}`;
+    // the one dimension that decides: projections onto μ′₁ − μ′₀, threshold, star
+    const Zs = X.map((Xk) => Xk.map((q) => la.dot(phi(q), a))), zx = la.dot(xs, a);
+    const all = [...Zs.flat(), zx, thr], lo = Math.min(...all), hi = Math.max(...all), pad = 0.08 * (hi - lo), bw = (hi - lo + 2 * pad) / 30;
+    const hist = Zs.map((zs) => { const c = new Array(30).fill(0); zs.forEach((z) => c[Math.min(29, Math.floor((z - lo + pad) / bw))]++); return c; });
+    const top = Math.max(...hist.flat()) * 1.45 + 1;
+    Pp.setLimits([lo - pad, hi + pad], [0, top]);
+    Pp.clear(); Pp.axes({ grid: false });
+    hist.forEach((c, k) => c.forEach((n, i) => { if (!n) return; const x0 = lo - pad + i * bw; Pp.line([[x0, 0], [x0, n], [x0 + bw, n], [x0 + bw, 0]], { color: PR.CLASS[k], width: 1, fill: alpha(PR.CLASS[k], 0.35) }); }));
+    Pp.line([[thr, 0], [thr, top]], { color: C.black, width: 2 });
+    Pp.line([[zx, 0], [zx, top * 0.8]], { color: C.red, width: 2, dash: [4, 3] });
+    Pp.point(zx, top * 0.8, { color: C.red, shape: 'x', r: 6 });
+    const frac = (v) => (v - Pp.xlim[0]) / (Pp.xlim[1] - Pp.xlim[0]), off = 0.03 * (hi - lo);
+    const tl = frac(thr) < 0.6, sl = frac(zx) < 0.6;
+    Pp.tag(thr + (tl ? off : -off), top, `threshold ${fmt(thr)}`, { align: tl ? 'left' : 'right', baseline: 'top' });
+    Pp.tag(zx + (sl ? off : -off), top * 0.8, `x: ${fmt(zx)} → class ${y}`, { align: sl ? 'left' : 'right', color: C.red });
+    ui.readout.textContent = `Σ̂ = [${fmt(S[0][0])}, ${fmt(S[0][1])}; ${fmt(S[1][0])}, ${fmt(S[1][1])}],  d₁₁ = ${fmt(dv[0])}, d₂₂ = ${fmt(dv[1])}`;
   }
   noise(); draw();
 }

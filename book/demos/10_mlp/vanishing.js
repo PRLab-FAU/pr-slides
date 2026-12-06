@@ -2,14 +2,16 @@
 // Random deep network: L layers of n units, no biases, weights N(0, gain * v / n) with v = 1 (sigmoid, tanh) or 2 (ReLU);
 // random inputs, random error at the output; size of the sensitivities delta^(l) relative to the output layer.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, button, checkbox, legend, rng, fmt } = PR;
+  const { C, Plot, layout, slider, button, checkbox, legend, rng, fmt, bars, column } = PR;
   const ui = layout(el, {
     title: 'How the sensitivities shrink on the way back',
     caption: 'For every activation: log₁₀ of ‖δ⁽ˡ⁾‖ / ‖δ⁽ᴸ⁾‖ against the layer l (input side left), averaged (geometric mean) over ' +
       'three random networks with 32 units per layer and 48 random inputs. The gain scales the weight variance; gain 1 is the ' +
-      'initialization of the slide (1/n, for ReLU 2/n).',
+      'initialization of the slide (1/n, for ReLU 2/n). Lower right: the ratio at layer 1. Right: the average factor ' +
+      'per layer (dashed: 1, no change).',
   });
   const plot = new Plot(ui.stage, { width: 460, height: 320, xlim: [1, 20], ylim: [-14, 2], xlabel: 'layer l', ylabel: 'log₁₀ ‖δ⁽ˡ⁾‖/‖δ⁽ᴸ⁾‖' });
+  const fac = bars(column(ui.stage), { width: 300, height: 200, ylabel: 'factor per layer', format: (v) => '×' + fmt(v, 2) });
   legend(ui.stage, [[C.base, 'sigmoid', '-'], [C.orange, 'tanh', '-'], [C.green, 'ReLU', '-']]);
   const L = slider(ui.controls, 'layers L', { min: 2, max: 30, step: 1, value: 20 }, compute);
   const gain = slider(ui.controls, 'weight gain', { min: 0.25, max: 4, step: 0.05, value: 1 }, compute);
@@ -67,8 +69,16 @@ export function mount(el, PR) {
       plot.line(pts, { color: a.color, width: 2.5 });
       for (const p of pts) plot.point(p[0], p[1], { color: a.color, r: 2.5 });
     }
-    const f1 = (k) => `${k}: ${(10 ** curves[k][1]).toExponential(1)} (×${fmt(10 ** (curves[k][1] / (LL - 1)), 2)} per layer)`;
-    ui.readout.textContent = `layer 1 relative to layer ${LL}:  ` + Object.keys(ACT).map(f1).join(';  ');
+    // ratio at layer 1, listed in the empty lower right corner
+    Object.entries(ACT).forEach(([k, a], i) => plot.tag(LL, -14 + 0.3 + (2 - i) * 1.1, `layer 1, ${k}: ${(10 ** curves[k][1]).toExponential(1)}`, { color: a.color, align: 'right', baseline: 'bottom', size: 10 }));
+    fac.update(Object.entries(ACT).map(([k, a]) => ({ label: k, value: 10 ** (curves[k][1] / (LL - 1)), color: a.color })));
+    const top = fac.plot.ylim[1];
+    if (top > 1) {
+      fac.plot.line([[0, 1], [3, 1]], { color: C.black, width: 1, dash: [4, 3] });
+      // write the values again on white boxes so that the dashed line does not run through them
+      Object.keys(ACT).forEach((k, i) => { const v = 10 ** (curves[k][1] / (LL - 1)); fac.plot.tag(i + 0.5, Math.min(v, top * 0.97) + top * 0.02, '×' + fmt(v, 2), { align: 'center', baseline: 'bottom', size: 12 }); });
+    }
+    ui.readout.textContent = '';
   }
   button(ui.controls, 'New random networks', () => { seed++; compute(); });
   compute();

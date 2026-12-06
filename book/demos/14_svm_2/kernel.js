@@ -1,13 +1,17 @@
 // Outlook: kernels (slide "Outlook: Kernels"): the dual and f(x) = Σ λᵢ yᵢ k(xᵢ, x) + α₀ use the samples only through
 // inner products, so xᵢᵀxⱼ can be replaced by a kernel k(xᵢ, xⱼ) -- same SMO solver, curved boundary.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, rng, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, select, button, rng, fmt, alpha, bars, column } = PR;
   const ui = layout(el, {
     title: 'Replace xᵢᵀxⱼ by a kernel k(xᵢ, xⱼ): the same dual, a curved boundary',
     caption: 'Blue squares y = -1, orange dots y = +1 (a ring around a blob: not linearly separable). Shaded: sign of f(x) = ' +
-      'Σ λᵢ yᵢ k(xᵢ, x) + α₀; black: f = 0, dashed: f = ±1; ringed: support vectors. Click to add a sample of the selected class.',
+      'Σ λᵢ yᵢ k(xᵢ, x) + α₀; black: f = 0, dashed: f = ±1; ringed: support vectors (red ring: misclassified). Click to add a ' +
+      'sample of the selected class. Right: number of support vectors (red part: training errors, which always have λᵢ = c) of ' +
+      'the three kernels for the same data, σ and c (the chosen kernel is highlighted).',
   });
   const plot = clipPlot(new Plot(ui.stage, { width: 440, height: 400, xlim: [-3, 3], ylim: [-3, 3], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const col = column(ui.stage);
+  const svB = bars(col, { width: 300, height: 240, ylabel: 'support vectors (red part: training errors)', format: (v) => String(Math.round(v)) });
   const kern = select(ui.controls, 'kernel', [['lin', 'linear xᵀx′'], ['poly', 'polynomial (1 + xᵀx′)²'], ['rbf', 'RBF exp(-‖x - x′‖²/(2σ²))']], 'poly', draw);
   const sig = slider(ui.controls, 'σ (RBF)', { min: 0.2, max: 3, step: 0.05, value: 1 }, draw);
   const cs = slider(ui.controls, 'c', { min: -1, max: 2, step: 0.1, value: 1, format: (v) => fmt(10 ** v) }, draw);
@@ -21,27 +25,41 @@ export function mount(el, PR) {
   let data = makeData();
   button(ui.controls, 'Reset data', () => { data = makeData(); draw(); });
   plot.onClick((u, v) => { data.push([u, v, +cls.get()]); draw(); });
+  const KNAMES = [['lin', 'linear'], ['poly', 'polynomial'], ['rbf', 'RBF']];
+  const kernel = (kind, s2) => (kind === 'lin' ? (a, b) => a[0] * b[0] + a[1] * b[1] :
+    kind === 'poly' ? (a, b) => (1 + a[0] * b[0] + a[1] * b[1]) ** 2 :
+      (a, b) => Math.exp(-((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) / s2));
   function draw() {
     const kind = kern.get(), s2 = 2 * sig.get() ** 2;
-    const K = kind === 'lin' ? (a, b) => a[0] * b[0] + a[1] * b[1] :
-      kind === 'poly' ? (a, b) => (1 + a[0] * b[0] + a[1] * b[1]) ** 2 :
-        (a, b) => Math.exp(-((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) / s2);
     const X = data.map((p) => [p[0], p[1]]), y = data.map((p) => p[2]);
-    const s = svm(X, y, 10 ** cs.get(), K, 5000);
     plot.clear();
-    if (s.single) { plot.axes(); data.forEach((p) => drawSample(plot, C, p, p[2])); ui.readout.textContent = 'Add samples of both classes.'; return; }
+    if (!(y.some((v) => v > 0) && y.some((v) => v < 0))) {
+      plot.axes(); data.forEach((p) => drawSample(plot, C, p, p[2]));
+      svB.plot.clear();
+      ui.readout.textContent = 'Add samples of both classes.'; return;
+    }
+    // all three kernels on the same data (for the comparison on the right)
+    const res = {};
+    for (const [k] of KNAMES) {
+      const sk = svm(X, y, 10 ** cs.get(), kernel(k, s2), 5000);
+      res[k] = { s: sk, err: X.filter((x, t) => y[t] * sk.f(x) <= 0).length, nsv: sk.lam.filter((l) => l > 1e-6).length };
+    }
+    const s = res[kind].s;
     const f = (u, v) => s.f([u, v]);
     plot.field((u, v) => (f(u, v) > 0 ? alpha(C.orange, 0.15) : alpha(C.base, 0.15)), 6);
     plot.axes();
     plot.contour(f, -1, { color: C.base, width: 1.2, dash: [5, 4], n: 60 });
     plot.contour(f, 1, { color: C.orange, width: 1.2, dash: [5, 4], n: 60 });
     plot.contour(f, 0, { color: C.black, width: 2.5, n: 60 });
-    data.forEach((p, t) => drawSample(plot, C, p, p[2], { ring: s.lam[t] > 1e-6 ? C.black : null }));
-    const err = X.filter((x, t) => y[t] * s.f(x) <= 0).length, nsv = s.lam.filter((l) => l > 1e-6).length;
-    ui.readout.textContent = `${nsv} support vectors of ${data.length}, ${err} training errors.  ` +
-      (kind === 'lin' ? 'Linear kernel: a straight line cannot separate ring and blob.' :
-        kind === 'poly' ? 'k = (1 + xᵀx′)² is the inner product of quadratic features φ(x): a linear SVM in ℝ⁶, a conic section in ℝ².' :
-          'RBF kernel: an inner product in an infinite-dimensional feature space; small σ = very flexible boundary.');
+    data.forEach((p, t) => drawSample(plot, C, p, p[2], { ring: y[t] * s.f(X[t]) <= 0 ? C.red : s.lam[t] > 1e-6 ? C.black : null }));
+    // every training error has λ = c, i.e. it is a support vector: stack the errors inside the support-vector bar
+    svB.update(KNAMES.map(([k, name]) => ({
+      label: name, sub: `${res[k].err} error${res[k].err === 1 ? '' : 's'}`, highlight: k === kind,
+      parts: [[res[k].err, k === kind ? C.red : '#eeb4bd'], [Math.max(0, res[k].nsv - res[k].err), k === kind ? C.base : C.lightgray]],
+    })));
+    ui.readout.textContent = kind === 'lin' ? 'Linear kernel: a straight line cannot separate ring and blob.' :
+      kind === 'poly' ? '(1 + xᵀx′)² = φ(x)ᵀφ(x′), quadratic features: a conic section in ℝ²' :
+        'RBF: infinite-dimensional features; small σ = very flexible boundary';
   }
   draw();
 }

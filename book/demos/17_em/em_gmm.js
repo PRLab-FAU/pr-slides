@@ -2,15 +2,18 @@
 // (slides: "GMM -- Maximization", "GMM Parameter Estimation (cont.)", "EM for GMM in Action", "Drawbacks of EM").
 // E-step: p_ik = p_k N(x_i|mu_k,Sigma_k) / p(x_i);  M-step: weighted means, covariances, p_k = mean responsibility.
 export function mount(el, PR) {
-  const { C, CLASS, Plot, layout, slider, button, select, checkbox, rng, fmt } = PR;
+  const { C, CLASS, Plot, layout, slider, button, select, checkbox, rng, fmt, trace, bars, column } = PR;
   const ui = layout(el, {
     title: 'EM for a Gaussian mixture model, step by step',
     caption: 'Left: samples coloured by their responsibilities (a mix of blue, orange, green, … in the proportions p_ik; ' +
       'gray = no E-step yet), the 1σ ellipses (solid) and 2σ ellipses (dashed) of the components, × = means. Click to add samples. ' +
-      'Right: the log-likelihood L after every M-step -- it never goes down. Each Step is one half: E-step, then M-step.',
+      'Right, top: the log-likelihood L after every M-step -- it never goes down; gray dashed: the converged L of the earlier ' +
+      'runs (other initializations). Right, bottom: the mixture weights p_k. Each Step is one half: E-step, then M-step.',
   });
   const plot = new Plot(ui.stage, { width: 400, height: 360, xlim: [-5, 5], ylim: [-4.5, 4.5], equal: true, xlabel: 'x₁', ylabel: 'x₂' });
-  const lplot = new Plot(ui.stage, { width: 280, height: 360, xlim: [0, 10], ylim: [-1, 0], xlabel: 'iteration', ylabel: 'L' });
+  const col = column(ui.stage);
+  const tr = trace(col, { width: 300, height: 200, xlabel: 'iteration', ylabel: 'log-likelihood L' });
+  const wb = bars(col, { width: 300, height: 140, ylabel: 'weight p_k', ymax: 1, format: (v) => v.toFixed(2) });
   const RGB = CLASS.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
   const mixColor = (w) => `rgb(${[0, 1, 2].map((c) => Math.round(w.reduce((s, wk, k) => s + wk * RGB[k][c], 0))).join(',')})`;
 
@@ -79,17 +82,16 @@ export function mount(el, PR) {
       plot.ellipse(m, S[k], 2, { color: CLASS[k], width: 1.2, dash: [5, 4] });
       plot.point(m[0], m[1], { color: C.black, shape: 'x', r: 7 });
     });
-    lplot.clear();
     if (Lh.length) {
-      const lo = Math.min(...Lh), hi = Math.max(...Lh), pad = Math.max(1, (hi - lo) * 0.08);
-      lplot.setLimits([0, Math.max(10, Lh.length - 1)], [lo - pad, hi + pad]);
-      lplot.axes();
-      lplot.line(Lh.map((v, j) => [j, v]), { color: C.blue, width: 2 });
-      Lh.forEach((v, j) => lplot.point(j, v, { color: C.blue, r: 2.5 }));
-    } else lplot.axes();
-    const last = Lh.length ? fmt(Lh[Lh.length - 1], 5) : '–';
-    ui.readout.textContent = `iteration ${it}, ${done ? 'converged' : 'next: ' + phase + '-step'},  L = ${last},  p_k = (${p ? p.map((v) => v.toFixed(2)).join(', ') : ''})` +
-      (finals.length ? `  --  converged L of the runs so far: ${finals.slice(-6).map((v) => fmt(v, 5)).join(', ')}` : '');
+      const n = Math.max(10, Lh.length - 1), prev = finals.slice(-6);
+      const all = [...Lh, ...prev], lo = Math.min(...all), hi = Math.max(...all), pad = Math.max(1, (hi - lo) * 0.08);
+      tr.update([...prev.map((v) => ({ points: [[0, v], [n, v]], color: C.lightgray, dash: [4, 3] })), { values: Lh, color: C.blue }],
+        { xlim: [0, n], ylim: [lo - pad, hi + pad * 3] });
+      tr.plot.tag(tr.plot.xlim[1], tr.plot.ylim[1], `iteration ${it}, ${done ? 'converged' : 'next: ' + phase + '-step'}, L = ${fmt(Lh[Lh.length - 1], 5)}`,
+        { align: 'right', baseline: 'top', size: 10, color: done ? C.darkgreen : C.black });
+    } else tr.update([]);
+    wb.update(p ? p.map((v, k) => ({ label: `p${'₁₂₃₄₅'[k]}`, value: v, color: CLASS[k] })) : []);
+    ui.readout.textContent = finals.length > 1 ? `converged L of the runs: ${finals.slice(-5).map((v) => fmt(v, 5)).join(', ')}` : '';
   }
   const anim = PR.animator(step, 200);
   button(ui.controls, 'Step', () => { anim.stop(); step(); });

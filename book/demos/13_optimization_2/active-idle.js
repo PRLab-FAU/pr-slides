@@ -25,16 +25,18 @@ export function mount(el, PR) {
     P.point(av, 0, { color: C.base, shape: 'ring', r: 5, label: 'a' });
     P.point(xs, ps, { color: C.black, r: 5, label: 'x*' });
     const pu = (u) => Math.max(0, bv - u - av) ** 2;
-    Q.clear().axes({ origin: true });
+    Q.clear().axes();
+    Q.line([[0, -0.3], [0, 5]], { color: '#999', width: 1 });
     clipped(Q, () => {
       Q.fn(pu, { color: C.base, width: 2.5 });
       Q.fn((u) => ps - lam * u, { color: C.orange, width: 1.8, dash: [6, 4] });
     });
     Q.point(0, ps, { color: C.black, r: 5 });
-    ui.readout.textContent = `x* = ${fmt(xs)}, f₁(x*) = ${fmt(f1)}, λ* = ${fmt(lam)}, λ* f₁(x*) = ${fmt(lam * f1)}  -- ` +
-      (lam > 0 ? `active wall: it pushes, stationarity 2(x* - a) - λ* = 0 gives λ* = ${fmt(lam)}; ` +
-        `one unit of extra room lowers p* = ${fmt(ps)} at rate λ* (shadow price).` :
-        `idle wall: the unconstrained minimum is feasible, λ* = 0 and moving the wall a little changes nothing.`);
+    Q.tag(0.05, ps + 0.1, `p*(0) = ${fmt(ps)}`, { baseline: 'bottom', size: 10 });
+    Q.tag(0.98, 4.9, lam > 0 ? `active wall: λ* = 2(b - a) = ${fmt(lam)}` : 'idle wall: λ* = 0', { align: 'right', baseline: 'top', color: lam > 0 ? C.red : C.darkgreen, border: lam > 0 ? C.red : C.green });
+    Q.tag(0.98, 4.45, `x* = ${fmt(xs)},  f₁(x*) = ${fmt(f1)}`, { align: 'right', baseline: 'top', size: 10 });
+    Q.tag(0.98, 4.05, `slope at u = 0: -λ* = ${fmt(-lam)}`, { align: 'right', baseline: 'top', size: 10, color: C.orange });
+    ui.readout.textContent = `λ* f₁(x*) = ${fmt(lam)} · ${fmt(f1)} = 0  (complementary slackness)`;
   }
   draw();
 }

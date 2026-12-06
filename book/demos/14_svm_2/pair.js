@@ -3,17 +3,19 @@
 // 0 ≤ λ ≤ c, and the dual W is a parabola along it. Slide example: pair (2,3), (1,1) from λ = 0: W(t) = 2t - 2.5t²,
 // t = 0.4, W = 0.4; with c = 0.3 the step is clipped to t = 0.3, W = 0.375.
 export function mount(el, PR) {
-  const { C, Plot, layout, slider, select, button, checkbox, fmt, alpha } = PR;
+  const { C, Plot, layout, slider, select, button, checkbox, fmt, alpha, trace } = PR;
   const ui = layout(el, {
     title: 'Optimize two multipliers at a time: segment in the box, parabola along the segment',
-    caption: 'Left: hard-margin toy data, the chosen pair is ringed (i red, j green), numbers are the current λ. Middle: the plane ' +
-      '(λᵢ, λⱼ) with the box [0, c]² (shaded) and the segment the pair can move along (λᵢyᵢ + λⱼyⱼ stays constant). ' +
-      'Right: the dual W along the segment; gray ring: unconstrained maximum, orange: the clipped step. ' +
-      '<i>Apply step</i> moves the pair, then choose the next pair.',
+    caption: 'Top left: hard-margin toy data, the chosen pair is ringed (i red, j green), numbers are the current λ. Top right: the ' +
+      'plane (λᵢ, λⱼ) with the box [0, c]² (shaded) and the segment the pair can move along (λᵢyᵢ + λⱼyⱼ stays constant). ' +
+      'Bottom left: the dual W along the segment; gray ring: unconstrained maximum, orange: the clipped step, red dashed: the ends ' +
+      'of the segment. Bottom right: W after each applied step (dashed: the optimum W*). <i>Apply step</i> moves the pair, then ' +
+      'choose the next pair.',
   });
-  const DP = clipPlot(new Plot(ui.stage, { width: 300, height: 300, xlim: [-0.8, 4.3], ylim: [-1, 4.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
-  const BP = clipPlot(new Plot(ui.stage, { width: 260, height: 260, xlim: [-0.1, 1.2], ylim: [-0.1, 1.2], equal: true, xlabel: 'λᵢ', ylabel: 'λⱼ' }));
-  const WP = clipPlot(new Plot(ui.stage, { width: 300, height: 260, xlim: [-0.2, 0.9], ylim: [-0.2, 0.6], xlabel: 'step s', ylabel: 'W' }));
+  const DP = clipPlot(new Plot(ui.stage, { width: 340, height: 300, xlim: [-0.8, 4.3], ylim: [-1, 4.6], equal: true, xlabel: 'x₁', ylabel: 'x₂' }));
+  const BP = clipPlot(new Plot(ui.stage, { width: 300, height: 300, xlim: [-0.1, 1.2], ylim: [-0.1, 1.2], equal: true, xlabel: 'λᵢ', ylabel: 'λⱼ' }));
+  const WP = clipPlot(new Plot(ui.stage, { width: 340, height: 250, xlim: [-0.2, 0.9], ylim: [-0.2, 0.6], xlabel: 'step s', ylabel: 'W' }));
+  const HP = trace(ui.stage, { width: 300, height: 250, xlabel: 'applied steps', ylabel: 'W' });
   const TOY = [[1, 1, -1], [3, 1, -1], [0, 0, -1], [2, -0.5, -1], [2, 3, 1], [1, 4, 1], [3.5, 3.5, 1]];
   const X = TOY.map((p) => [p[0], p[1]]), y = TOY.map((p) => p[2]);
   const opts = TOY.map((p, k) => [String(k), `${k + 1}: (${p[0]}, ${p[1]}), y = ${p[2] > 0 ? '+1' : '-1'}`]);
@@ -26,12 +28,21 @@ export function mount(el, PR) {
     if (i === j) return;
     const sg = S.segment(i, j);
     if (isFinite(sg.s)) S.apply(i, j, sg.s);
-    steps++; draw();
+    steps++; hist.push(S.W()); draw();
   });
   button(ui.controls, 'Reset λ = 0', reset);
-  let S, steps = 0;
-  function reset() { S = makeSMO(X, y, hard.get() ? Infinity : cs.get()); steps = 0; draw(); }
+  let S, steps = 0, hist = [0], Wstar = 0.5;
+  function reset() {
+    const c = hard.get() ? Infinity : cs.get();
+    S = makeSMO(X, y, c); steps = 0; hist = [S.W()]; Wstar = svm(X, y, c).W; draw();
+  }
   function clipped(Q, f) { const c = Q.ctx; c.save(); c.beginPath(); c.rect(Q.m, Q.m, Q.W - 2 * Q.m, Q.H - 2 * Q.m); c.clip(); f(); c.restore(); }
+  function drawHistory() {
+    HP.update([{ points: [[0, Wstar], [Math.max(4, hist.length), Wstar]], color: C.gray, dash: [5, 4] }, { values: hist, color: C.base }],
+      { xlim: [0, Math.max(4, hist.length)], ylim: [Math.min(0, ...hist) - 0.02, Wstar * 1.3 + 0.02] });
+    HP.plot.tag(HP.plot.xlim[1], Wstar, `W* = ${fmt(Wstar, 3)}`, { align: 'right', baseline: 'bottom', size: 10, color: C.gray });
+    HP.plot.tag(HP.plot.xlim[0] + 0.1, HP.plot.ylim[1], `after ${steps} step${steps === 1 ? '' : 's'}: W = ${fmt(S.W(), 4)}`, { baseline: 'top', color: C.base, border: C.base });
+  }
   function draw() {
     const i = +si.get(), j = +sj.get(), c = S.c, lam = S.lam, W0 = S.W();
     // data
@@ -42,6 +53,7 @@ export function mount(el, PR) {
       drawSample(DP, C, x, y[t], { ring: t === i ? C.red : t === j ? C.green : null });
       DP.text(x[0] + 0.15, x[1] - 0.25, lam[t] > 1e-9 ? fmt(lam[t], 3) : '0', { size: 10, color: lam[t] > 1e-9 ? C.black : C.gray });
     });
+    drawHistory();
     if (i === j) { BP.clear(); WP.clear(); ui.readout.textContent = 'Choose two different samples i ≠ j.'; return; }
     const sg = S.segment(i, j), top = isFinite(c) ? c * 1.15 : 1.2;
     BP.setLimits([-0.1 * top, top], [-0.1 * top, top], true);
@@ -58,23 +70,23 @@ export function mount(el, PR) {
     if (isFinite(sg.sOpt)) { const q = pt(sg.sOpt); BP.point(q[0], q[1], { color: C.gray, shape: 'ring', r: 6 }); }
     BP.point(lam[i], lam[j], { color: C.black, r: 4 });
     if (isFinite(sg.s)) { const q = pt(sg.s); BP.point(q[0], q[1], { color: C.orange, r: 5 }); }
+    const same = y[i] === y[j];
+    BP.tag(BP.xlim[1], BP.ylim[1], `${same ? 'λᵢ + λⱼ' : 'λᵢ - λⱼ'} = ${fmt(same ? lam[i] + lam[j] : lam[i] - lam[j], 3)} stays`, { align: 'right', baseline: 'top', size: 10, color: same ? C.blue : C.orange });
     // W along the segment
     const Wf = (s) => W0 + sg.g * s - 0.5 * sg.eta * s * s;
     const sx = [Math.min(lo, 0) - 0.1, Math.max(isFinite(sg.sOpt) ? sg.sOpt : 0, Math.min(hi, 1), 0.4) + 0.2];
     const ys = [Wf(sx[0]), Wf(sx[1]), Wf(0), isFinite(sg.sOpt) ? Wf(sg.sOpt) : Wf(0)];
-    const yl = [Math.min(...ys, 0) - 0.05, Math.max(...ys) + 0.1];
+    const yl = [Math.min(...ys, 0) - 0.05, Math.max(...ys) + 0.1 + 0.25 * (Math.max(...ys) - Math.min(...ys, 0))];
     WP.setLimits(sx, yl);
     WP.clear().axes({ origin: true });
     WP.fn(Wf, { color: C.base, width: 2.5 });
     for (const e of [sg.lo, sg.hi]) if (isFinite(e) && e > sx[0] && e < sx[1] && hi > lo + 1e-12) WP.line([[e, yl[0]], [e, yl[1]]], { color: C.red, width: 1, dash: [4, 4] });
     if (isFinite(sg.sOpt)) WP.point(sg.sOpt, Wf(sg.sOpt), { color: C.gray, shape: 'ring', r: 6 });
-    if (isFinite(sg.s)) WP.point(sg.s, Wf(sg.s), { color: C.orange, r: 5, label: `s = ${fmt(sg.s)}` });
-    const same = y[i] === y[j];
-    ui.readout.textContent = `${same ? 'equal labels: λᵢ + λⱼ' : 'different labels: λᵢ - λⱼ'} stays ${fmt(same ? lam[i] + lam[j] : lam[i] - lam[j])}. ` +
-      `W(s) = ${fmt(W0)} + ${fmt(sg.g)} s - ½·${fmt(sg.eta)} s²  (η = ‖xᵢ - xⱼ‖² = ${fmt(sg.eta)}),  ` +
-      (hi <= lo + 1e-12 ? 'the pair cannot move (segment is a single point).' :
-        `maximum at s = ${fmt(sg.sOpt)}, allowed s ∈ [${fmt(sg.lo)}, ${isFinite(sg.hi) ? fmt(sg.hi) : '∞'}] → step ${fmt(sg.s)}, W → ${fmt(Wf(sg.s))}.`) +
-      `  Steps so far: ${steps}, W = ${fmt(W0)} (optimum 0.5).`;
+    if (isFinite(sg.s)) WP.point(sg.s, Wf(sg.s), { color: C.orange, r: 5 });
+    WP.tag(sx[0], yl[1], `W(s) = ${fmt(W0, 3)} + ${fmt(sg.g, 3)}s - ½·${fmt(sg.eta, 3)}s²`, { baseline: 'top', size: 10 });
+    if (hi > lo + 1e-12 && isFinite(sg.s)) WP.tag(sx[1], yl[1] - (yl[1] - yl[0]) * 0.1, `step s = ${fmt(sg.s)} → W = ${fmt(Wf(sg.s))}`, { align: 'right', baseline: 'top', size: 10, color: C.orange, border: C.orange });
+    ui.readout.textContent = hi <= lo + 1e-12 ? 'The pair cannot move: the segment is a single point.' :
+      `allowed s ∈ [${fmt(sg.lo)}, ${isFinite(sg.hi) ? fmt(sg.hi) + ']' : '∞)'}, maximum of W at s = ${fmt(sg.sOpt)}`;
   }
   reset();
 }
