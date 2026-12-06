@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let problems = [];
+const warnings = [];
 let current = '';
 
 // ---------------------------------------------------------------- fake DOM
@@ -120,10 +121,12 @@ for (const ch of chapters) {
       problems.push(`${current}: ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err}`);
     }
     const ms = Date.now() - t0;
-    if (ms > 4000) problems.push(`${current}: slow (${ms} ms for mount + all interactions)`);
+    // timing depends on the machine (CI runners are slower): report, but do not fail
+    if (ms > 4000) warnings.push(`${current}: slow (${ms} ms for mount + all interactions)`);
   }
 }
 const unique = [...new Set(problems)];
 console.log(`${count} demos checked, ${unique.length} problem(s)`);
 for (const p of unique.slice(0, 60)) console.log('  ' + p);
+for (const w of warnings) console.log('  warning: ' + w);
 process.exit(unique.length ? 1 : 0);
